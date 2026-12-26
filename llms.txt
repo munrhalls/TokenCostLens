@@ -1,6 +1,6 @@
 # TokenCostLens
 
-> Local web app that shows what Claude Code and Codex CLI conversations cost at list price (tokens x published price), by conversation, turn, AI call and kind of token. Runs on Windows, macOS and Linux with Node 22.23 or later. No dependencies, no account, nothing leaves the computer.
+> Local web app that shows what Claude Code and Codex CLI conversations cost at list price (tokens x published price), by typed prompt, conversation, AI call and kind of token. Runs on Windows, macOS and Linux with Node 22.23 or later. No dependencies, no account, nothing leaves the computer.
 
 - Get it: `git clone https://github.com/munrhalls/TokenCostLens.git`. MIT license.
 - Start: `node server.mjs`, then open http://127.0.0.1:4317/. Another port: `node server.mjs 4318`.

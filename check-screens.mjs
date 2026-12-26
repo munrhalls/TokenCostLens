@@ -141,6 +141,14 @@ async function check(browser,[name,address,numbers,...clicks]) {
       if (text.length<20 || text.startsWith('This line is not')) say('no log line behind '+button)
       await page.$eval('.log button',e => e.click())
     }
+    // From the prompt to its whole conversation, and that page must show costs.
+    if (name==='trace-overview') {
+      const other = await browser.newPage()
+      const answer = await other.goto(await page.$eval('a.whole',a => a.href),{ waitUntil:'networkidle0', timeout:25000 })
+      const text = await other.evaluate(() => document.body.innerText)
+      if (answer.status()!==200 || !/\$\d/.test(text) || !text.includes('Check these numbers')) say('the whole conversation does not open')
+      await other.close()
+    }
     for (const word of new Set(shown.text.match(new RegExp(SKETCH,'g')) ?? [])) if (!mineOnly.has(word)) say('leftover “'+word+'”')
     if (shown.text.length<250) say('nearly empty')
     for (const width of [960,1280,1920]) {

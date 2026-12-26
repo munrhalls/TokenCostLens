@@ -73,6 +73,13 @@ export const server = createServer(async (req, res) => {
       const found = await logEntry(url.searchParams)
       return found ? json(found) : res.writeHead(404).end()
     }
+    // From a prompt to the page of its conversation: the part of the session that was running at that time.
+    if (url.pathname === '/conversation') {
+      const at = Number(url.searchParams.get('at'))+1000, own = (await recentScan(url)).entries.filter(e => e.id === url.searchParams.get('session'))
+      const entry = own.filter(e => e.start <= at).sort((a,b) => b.start-a.start)[0] ?? own.at(-1)
+      if (!entry) return res.writeHead(404).end()
+      return res.writeHead(302, { Location:`/conversations/${encodeURIComponent(entry.id)}/${entry.start}?turn=${Math.max(0,entry.turns.findLastIndex(t => t.start <= at))+1}` }).end()
+    }
     const one = url.pathname.match(/^\/conversations\/([^/]+)\/(\d+)\.json$/)
     if (one) {
       const scanned = await recentScan(url), index = scanned.entries.findIndex(e => encodeURIComponent(e.id) === one[1] && String(e.start) === one[2]), entry = scanned.entries[index]
@@ -81,7 +88,7 @@ export const server = createServer(async (req, res) => {
       return json({ entry, check:checkResult(result,index), logged:result?.turns.filter(t => t.entryIndex === index).map(t => t.log) })
     }
     if (url.pathname === '/about.json') return json(aboutData(await recentScan(url),places()))
-    // The app before Costs. 
+    // The app before Costs.
     if (url.pathname === '/app') return res.writeHead(302, { Location:'/' }).end()
     if (url.pathname === '/') return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(lensShell)
     const page = { '/how-it-works':howItWorks, '/how-it-works/claude':howItWorksClaude, '/evidence':evidenceCodex, '/evidence/claude':evidenceClaude, '/research':() => research(), '/about':about }[url.pathname]

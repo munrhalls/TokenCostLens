@@ -137,5 +137,5 @@ export function trace(found) {
   // A run opened from Repeated keeps the way back.
   if (state.has('from') && pane === 'overview') return repeatedRun(item,tabs)
   const body = pane === 'time' ? runTime(item,calls,sum) : pane === 'elapsed' ? elapsed(item,calls,sum) : pane === 'calls' ? callList(item,calls,peak) : pane === 'diagram' ? diagram(item,calls,peak,sum) : overview(item,calls,peak,sum)
-  return modal(`<div class="full${text.length > 90 ? ' long' : ''}">${esc(text)}</div>`,sub,chain(item)+tabs+'<div data-shows="prompt">'+body+'</div>',link({ ...closed }))
+  return modal(`<div class="full${text.length > 90 ? ' long' : ''}">${esc(text)}</div>`,sub,chain(item)+tabs+'<div data-shows="prompt">'+body+'</div>'+`<div class="foot"><a class="whole" href="/conversation?${esc(new URLSearchParams({ session: item.session, at: item.start }))}">${small('Open the whole conversation　→')}</a></div>`,link({ ...closed }))
 }

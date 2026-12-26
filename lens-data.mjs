@@ -1,6 +1,7 @@
 // The server side of the screens: every prompt in one compact answer, and one recorded log line on request.
 import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
+import { readLimits } from './limits.mjs'
 import { readPrompts } from './prompts.mjs'
 
 export const lensShell = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TokenCostLens</title>
@@ -31,9 +32,9 @@ const short = text => { const all = String(text ?? '').trim(), line = all.split(
 let last, pending
 export function usage(fresh) {
   if (last && !fresh && Date.now()-last.data.now < 60000) return last
-  return pending ??= readPrompts().then(items => {
+  return pending ??= Promise.all([readPrompts(),readLimits()]).then(([items,limits]) => {
     const { files, data } = pack(items)
-    return last = { files, data: { now: Date.now(), ...data } }
+    return last = { files, data: { now: Date.now(), limits, ...data } }
   }).finally(() => { pending = undefined })
 }
 

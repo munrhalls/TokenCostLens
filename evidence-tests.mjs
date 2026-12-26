@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import { load } from './how-parts.mjs'
 import { BAR_STYLE, page, tabs } from './how-it-works.mjs'
-import { COLORS } from './costs-page.mjs'
+import { COLORS } from './costs.mjs'
 
-// The advanced part of both evidence pages: how the app itself is tested. Every claim names
-// the test behind it, and tests/pages/evidence-tests.test.mjs fails when that test is gone.
-// Measured on 23 Dec 2026, dollars on 25 Dec. Counts only. How: tests/README.md.
+// The advanced part of both evidence pages: how the app itself is tested. The tests
+// it describes were replaced on 26 Dec 2026 by check-raw.mjs, check-totals.mjs and check-screens.mjs.
+// Measured on 23 Dec 2026, dollars on 25 Dec. Counts only.
 export const MEASURED = {
   compared:{ codex:{ calls:2721, files:157 }, claude:{ calls:10698, files:381 } },
   mistakes:{ planted:100, caught:85, harmless:13, added:2 },
@@ -79,7 +79,6 @@ export const OWN = `<section class="own"><h2>Now check your own conversation</h2
 const box = (letter,title,body,last = '') => `<section class="step adv ${last}"><div class="no">${letter}</div><div class="box"><h2>${title}</h2>${body}</div></section>`
 const gives = (without,now) => `<div class="two"><div class="bad"><h3>Without this</h3><p>${without}</p></div><div class="good"><h3>What it gives you</h3><p>${now}</p></div></div>`
 const three = list => `<div class="three">${list.map(([title,text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join('')}</div>`
-const files = list => `<p class="limit">For developers: ${[...new Set(list)].map(f => `<code>tests/${f}</code>`).join(' · ')}</p>`
 
 export function advanced(provider) {
   const p = PROVIDERS[provider], { compared, mistakes:m, repeats } = MEASURED, own = compared[provider]
@@ -91,22 +90,19 @@ export function advanced(provider) {
 ${box('A',`Does the app read every ${p.name} log right?`,`<p>If the app misreads the log, everything after it is wrong too. So there is a second small reader that shares no code with the first. Both read the same files, and every AI call must come out the same, in the same turn. This also runs in the app each time you load it, and every conversation page shows the result.</p>
 <div class="fork"><div class="src">The log files</div><div class="mid"><div>The app reads them</div><div>The second reader reads them</div></div><div class="end">Same numbers for every AI call?</div></div>
 <p>${p.trap}</p>
-${gives('The app would be checking itself. One mistake in its reader would look right everywhere.',`On my computer, on 23 December 2026: ${num(own.files)} ${p.name} log files, ${num(own.calls)} AI calls, <b>0 differences</b>. No call missing, none counted twice.${p.extra}</p><p>Later that day the second reader also learned to check turns, times and conversations. ${p.found}`)}
-${files([TRUTH,PLANTED,p.local[0]])}`)}
+${gives('The app would be checking itself. One mistake in its reader would look right everywhere.',`On my computer, on 23 December 2026: ${num(own.files)} ${p.name} log files, ${num(own.calls)} AI calls, <b>0 differences</b>. No call missing, none counted twice.${p.extra}</p><p>Later that day the second reader also learned to check turns, times and conversations. ${p.found}`)}`)}
 <p class="so">So good logs are read right. Next: what if a log is not good?</p>
 
 ${box('B','Does the app notice when a log is damaged?',`<p>A wrong number that looks normal is the worst kind. So the tests take a small real log with all text removed, damage it on purpose, and check what the app does.</p>
 <table class="harm"><tr><th>What the test does to the log</th><th>What the app must do</th></tr>${p.damage.map(([harm,must]) => `<tr><td>${harm}</td><td>${must}</td></tr>`).join('')}</table>
-${gives('The app could quietly show a wrong number from a broken log.','These same checks run in the app each time you load it. You find the result on each conversation page and under “Check these numbers”.')}
-${files(p.damage.map(row => row[2]))}`)}
+${gives('The app could quietly show a wrong number from a broken log.','These same checks run in the app each time you load it. You find the result on each conversation page and under “Check these numbers”.')}`)}
 <p class="so">So damage like this gets noticed. Next: are the numbers still right on your screen?</p>
 
 ${box('C','Do the numbers stay right up to your screen?',`<p>You do not see single calls first. You see whole conversations, for a period you choose. So the tests follow the numbers up and compare them with the log lines again at each level.</p>
 <ol class="climb">${['AI call','Turn','Conversation','Period'].map(name => `<li>${name}<small>= log lines</small></li>`).join('')}</ol>
 <p>Periods are tricky, so they get their own tests: a turn that starts at the first or the last moment, work that goes on past midnight, and the days when the clock changes.${p.screen}</p>
 <p>Last, the tests read the screens themselves: does each row show the amount of its own conversation, turn or call, and does a click open that one?</p>
-${gives('Every call could be right and the total for your week still wrong.','At every level, the total equals the sum of its AI calls in the log. Nothing was lost or added on the way up, and the screens print those same numbers.')}
-${files([TRUTH,PERIODS[0],'local/costs.test.mjs'])}`)}
+${gives('Every call could be right and the total for your week still wrong.','At every level, the total equals the sum of its AI calls in the log. Nothing was lost or added on the way up, and the screens print those same numbers.')}`)}
 <p class="so">So the numbers are tested from file to screen. Next: why believe the tests?</p>
 
 ${box('D','Would the tests notice a real mistake?',`<p>A test that never fails proves nothing. So I tested the tests. In a throwaway copy, I put ${m.planted} mistakes at random places in the app’s counting code, one at a time. Each time I looked: do the tests raise the alarm? The code that draws the screens was not part of this count.</p>
@@ -125,8 +121,7 @@ ${box('F','Are the dollars worked out right?',`<p>Dollars are tokens × price. A
 <div class="fork"><div class="src">The log files</div><div class="mid"><div>The app: tokens × its prices</div><div>The second calculator: tokens × prices typed again</div></div><div class="end">Same dollars for every AI call?</div></div>
 <table class="harm"><tr><th>What the test does</th><th>What must happen</th></tr>${ESTIMATE.map(([what,must]) => `<tr><td>${what}</td><td>${must}</td></tr>`).join('')}</table>
 ${gives('One wrong price would quietly change the order of your conversations.',`On my computer, on 25 December 2026: ${num(MEASURED.dollars[provider])} AI calls priced twice, <b>0 differences</b>.</p><p>I also put ${MEASURED.dollars.planted} mistakes in the code that prices, sorts and shows the dollars, one at a time. The tests caught every one of them.`)}
-<p class="limit">This proves the arithmetic. It says nothing about your limit: step 6.</p>
-${files([PRICED,...ESTIMATE.map(row => row[2])])}`)}
+<p class="limit">This proves the arithmetic. It says nothing about your limit: step 6.</p>`)}
 <p class="so">One step is left, as before: the limits.</p>
 
 ${box('G','What can the tests not tell you?','<p>Tests make mistakes unlikely. They do not make them impossible.</p>'+three([

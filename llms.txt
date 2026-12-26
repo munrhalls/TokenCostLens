@@ -7,12 +7,12 @@
 - Browsers: Chrome, Edge, Safari, Firefox, Opera, Brave and Vivaldi on a desktop, in windows 960px and wider. Oldest versions: Chromium 106, Firefox 104, Safari 16. No phones. Tests: README, section Browsers.
 - Reads: `~/.claude/projects` and `~/.codex/sessions` (`%USERPROFILE%` on Windows), or the folders in `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. Never writes to them.
 - Writes: only `data/` in its own folder (the IDs of the AI calls it has seen).
-- Data as JSON: `GET http://127.0.0.1:4317/costs.json` lists every conversation with its turns and AI calls. `GET /conversations/<id>/<start>.json` gives one. Both hold prompts, so keep them on the computer.
-- Test: `node --test`.
+- Data as JSON: `GET http://127.0.0.1:4317/usage.json` lists every typed prompt with its AI calls (packed: lens.mjs unpacks it). `GET /conversations/<id>/<start>.json` gives one. Both hold prompts, so keep them on the computer.
+- Test: `npm test`.
 - Use it for: which conversations, turns, AI calls, tools, models and projects cost the most at list price, over any period.
 - Not for: your bill, the percentage of a limit, use on other computers, or Claude and ChatGPT on the web.
 
 ## Docs
 
 - [README](README.md): setup, screens, systems, browsers and accounting decisions
-- [Tests](tests/README.md): how every number is compared with the raw logs
+- [Raw check](check-raw.mjs): recomputes every number from the raw logs without the app’s code

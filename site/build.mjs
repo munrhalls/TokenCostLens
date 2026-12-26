@@ -10,8 +10,8 @@ import { gzipSync } from 'node:zlib'
 const root = fileURLToPath(new URL('..',import.meta.url))
 // Only what the app runs or serves. claude-quota.mjs is not part of the app.
 const styles = name => [960,1200,1280,1400].map(width => `design/${name}/${width}/${name}.html`)
-export const FILES = [...readdirSync(root).filter(f => f.endsWith('.mjs') && f!=='claude-quota.mjs'),
-  'costs.css','topbar.css','claude-example.json','codex-example.json','research.json','package.json','LICENSE',
+export const FILES = [...readdirSync(root).filter(f => f.endsWith('.mjs') && f!=='claude-quota.mjs' && !f.startsWith('check-')),
+  'costs.css','lens.css','lens-repeated.css','topbar.css','claude-example.json','codex-example.json','research.json','package.json','LICENSE',
   ...styles('how-it-works'),...styles('conversation-detail'),'design/evidence/01-evidence.html','design/about/about-local.svg',
   ...['icon.svg','logo.svg','jost.woff2','OFL.txt'].map(f => 'design/topbar/'+f)].sort()
 export const PAGE = { 'index.html':'site/index.html', 'site.css':'site/site.css', 'site.js':'site/site.js', 'run.sh':'site/run.sh', 'run.ps1':'site/run.ps1', 'costs.png':'site/costs.png', 'conversation.png':'site/conversation.png', 'turn.png':'site/turn.png', 'preview.png':'site/preview.png', 'costs-phone.png':'site/costs-phone.png', 'conversation-phone.png':'site/conversation-phone.png', 'turn-phone.png':'site/turn-phone.png',

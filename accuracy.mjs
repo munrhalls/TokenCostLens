@@ -4,7 +4,6 @@ import { compact, dayName, period, PERIODS, view } from './costs.mjs'
 // The app tries to prove its own numbers wrong. Every expected number comes from a second
 // reader (log-claude.mjs or log-codex.mjs) that shares no code with the app's reader, and
 // follows it from log line to AI call, turn, conversation and period.
-// tests/disqualification.md lists which check guards which number.
 const pass = 'Verified', partial = 'Partial', fail = 'Disqualified'
 const kinds = ['carried','write','fresh','output'], fields = ['total',...kinds]
 function worst(...grades) {

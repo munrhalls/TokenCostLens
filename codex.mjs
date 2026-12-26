@@ -80,9 +80,21 @@ function tool(p) {
   return { name: p.name, argument: String(argument).trim().split('\n')[0].slice(0, 160) }
 }
 
-const text = blocks => blocks.filter(b => b.text).map(b => b.text).join('\n')
+const said = blocks => blocks.filter(b => b.text).map(b => b.text).join('\n')
 
-export function parseCodex(source, findings = [], file) {
+function fullArgument(p) {
+  if (!p.arguments) return String(p.input ?? '')
+  try {
+    const a = JSON.parse(p.arguments)
+    return String(a.cmd ?? a.command ?? a.path ?? a.pattern ?? a.q ?? p.arguments)
+  } catch { return String(p.arguments) }
+}
+
+// `raw` receives what prompts.mjs needs: every turn with the turn that set it off, its calls and tools.
+export function parseCodex(source, findings = [], file, raw = {}) {
+  Object.assign(raw, { turns: [], calls: [], runs: [], ends: new Map(), first: '' })
+  const byId = new Map()
+  let open, last, latest, pending = []
   const turns = []
   const trace = { provider: 'Codex' }
   const seen = new Map()
@@ -108,6 +120,9 @@ export function parseCodex(source, findings = [], file) {
       addCall(turnCounts, cost)
     }
     addCall(threadCounts, cost)
+    raw.calls.push({ id: responseId ?? file+':'+line, turn: turn.id, time, model: turn.model ?? latest?.model, effort: turn.effort ?? latest?.effort,
+      tools: pending, thinking: thinking || cost.reasoning > 0, usage: cost, evidence: { usage: u }, line })
+    pending = []
     turn.calls.push({ time, effort: turn.effort, tools, thinking: thinking || cost.reasoning > 0, usage: cost,
       evidence: { line, responseId, usage: u,
         turn: record?.turn_token_usage, thread: record?.thread_token_usage } })
@@ -115,11 +130,11 @@ export function parseCodex(source, findings = [], file) {
     thinking = false
   }
   const lines = source.split('\n')
-  for (const [i, raw] of lines.entries()) {
+  for (const [i, text] of lines.entries()) {
     line = i+1
-    if (!raw.trim()) continue
+    if (!text.trim()) continue
     let row
-    try { row = JSON.parse(raw) }
+    try { row = JSON.parse(text) }
     catch {
       report(i === lines.length - 1 ? 'incomplete-line' : 'invalid-json')
       continue
@@ -130,6 +145,26 @@ export function parseCodex(source, findings = [], file) {
     }
     const { type, payload: p } = row
     const time = Date.parse(row.timestamp)
+    if (type === 'event_msg' && p.type === 'task_started' && validId(p.turn_id) && Number.isFinite(time)) {
+      open = { id: p.turn_id, root: p.root_turn_id ?? p.turn_id, before: last, start: time, session: trace.id,
+        script: Boolean(trace.scripted), helper: Boolean(trace.subagent) }
+      byId.set(open.id,open)
+      raw.turns.push(open)
+      last = open.id
+      pending = []
+    }
+    if (p.type === 'item_completed' && p.item?.type === 'UserMessage' && open && open.prompt === undefined) open.prompt = said(p.item.content)
+    if (p.type === 'item_completed' && p.item?.type === 'UserMessage') raw.first ||= said(p.item.content)
+    if (p.type === 'agent_message') raw.first ||= said(p.content ?? [])
+    if ((p.type === 'task_complete' || p.type === 'turn_aborted') && byId.has(p.turn_id) && Number.isFinite(p.duration_ms)) {
+      raw.runs.push({ turn: p.turn_id, from: time-p.duration_ms, to: time })
+    }
+    if (type === 'response_item' && (p.type === 'function_call' || p.type === 'custom_tool_call')) {
+      pending.push({ id: p.call_id, name: p.name, argument: fullArgument(p), start: time, line })
+    }
+    if (p.type === 'function_call_output' || p.type === 'custom_tool_call_output') raw.ends.set(p.call_id,time)
+    // A turn without a context of its own goes on with the last one in the log.
+    if (type === 'turn_context') latest = p
     if (type === 'session_meta') {
       // The log of a subagent also holds its parent's record, after its own.
       if (trace.id) {
@@ -185,13 +220,13 @@ export function parseCodex(source, findings = [], file) {
       turn.model = p.model
       turn.effort = p.effort
     } else if (type === 'response_item') {
-      if (p.type === 'message' && p.role === 'assistant' && p.phase !== 'commentary') turn.result = text(p.content)
-      if (p.type === 'agent_message' && !turn.prompt && !turn.calls.length) turn.prompt = text(p.content)
+      if (p.type === 'message' && p.role === 'assistant' && p.phase !== 'commentary') turn.result = said(p.content)
+      if (p.type === 'agent_message' && !turn.prompt && !turn.calls.length) turn.prompt = said(p.content)
       if (p.type === 'reasoning') thinking = true
       if (p.type === 'function_call' || p.type === 'custom_tool_call') tools.push(tool(p))
     } else if (type === 'event_msg') {
       if (p.type === 'item_completed' && p.item.type === 'UserMessage' && !turn.prompt) {
-        turn.prompt = text(p.item.content)
+        turn.prompt = said(p.item.content)
         turn.promptTime = time
         if (!turn.calls.length) turn.start = time
       }
@@ -215,12 +250,16 @@ export function parseCodex(source, findings = [], file) {
       }
     }
   }
+  raw.session = trace.id
+  raw.project = trace.project
+  // Tools after a turn's last usage record belong to its last call.
+  if (pending.length) raw.calls.at(-1)?.tools.push(...pending)
   trace.title = turns.find(t => t.prompt)?.prompt.trim().split('\n')[0].slice(0, 90) || trace.id
   return entriesFor(trace, turns.filter(t => t.prompt || t.calls.length || t.result))
 }
 
 // `logs` receives what the second reader found, for accuracy.mjs.
-export async function readCodex(findings = [], logs = []) {
+export async function readCodex(findings = [], logs = [], typed) {
   const root = join(codexHome(), 'sessions')
   const entries = []
   for (const path of await logFiles(root, 'Codex', findings)) {
@@ -228,11 +267,12 @@ export async function readCodex(findings = [], logs = []) {
     try {
       const file = join(root, path)
       const log = await readLog(() => parsed(file, async found => {
-        const text = String(await readFile(file))
-        return { entries: parseCodex(text, found, basename(path)), log: codexLog(text) }
+        const text = String(await readFile(file)), raw = {}
+        return { entries: parseCodex(text, found, basename(path), raw), raw, log: codexLog(text) }
       }), 'Codex', basename(path, '.jsonl'), findings)
       if (!log) continue
       entries.push(...log.value.entries)
+      typed?.push({ file, ...log.value.raw })
       logs.push({ provider: 'Codex', ...log.value.log })
       findings.push(...log.findings)
     } catch (error) {

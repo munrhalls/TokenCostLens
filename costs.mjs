@@ -4,6 +4,10 @@ import { CREDITS_PER_DOLLAR, KINDS, terms, weigh } from './estimate.mjs'
 export const ORDERS = ['costliest','cheapest','chronological']
 export const LEVELS = ['conversations','turns','calls','kinds']
 export const KIND_KEYS = KINDS.map(([key]) => key)
+// How every page draws and names the four kinds of token.
+export const COLORS = { carried:'#d0d0d0', write:'#4d4d4d', fresh:'#8c8c8c', output:'#000' }
+export const NAMES = { carried:'Cache read', write:'Cache write', fresh:'New input', output:'Output' }
+export const LABEL = 'Estimated cost at list price. Not your bill, not your limit.'
 const add = list => list.reduce((a,b) => a+b,0)
 const LONGEST = 240
 

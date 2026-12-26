@@ -1,0 +1,74 @@
+/* Repeated: styles for its own pages only. */
+.rep .subnav{margin:0 0 18px}
+.rep .subnav .switch{background:none;padding:0;gap:26px}
+.rep .subnav .switch span{border-radius:0;padding:5px 0 7px;border-bottom:3px solid transparent;color:#656563}
+.rep .subnav .switch .on{color:#121211;border-color:var(--c);box-shadow:none;background:none}
+.rep .panel{padding:21px 28px}
+.rep .figure{font-size:42px}
+.rep .fine{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.rep .link{font-size:16px;color:#50504e;text-decoration:underline;text-underline-offset:4px}
+.rep .sectionTitle{margin:25px 0 13px}
+.rep .list{padding:0;overflow:hidden;border-radius:12px}
+.rep .rr{display:grid;align-items:center;gap:18px;text-align:right;padding:0 24px;min-height:65px;font-size:19px}
+.rep .rr>:first-child{text-align:left}
+.rep .rr+.rr,.rep .pair+.pair,.rep .token+.token{border-top:1px solid #e8e8e5}
+.rep .th{color:#565653;background:#f0f0ee;font-size:16px;min-height:46px}
+.rep .ranks .rr{grid-template-columns:1fr 85px 70px 176px 282px 42px}
+.rep .measured{display:flex;align-items:center;gap:10px}
+.rep .measured .meter{flex:1}
+.rep .measured strong{min-width:102px;font-size:21px}
+.rep .end{margin:14px 0 0}
+.rep footer{padding-top:12px}
+.rep .code{font-family:"DejaVu Sans Mono",monospace;font-size:.92em;letter-spacing:-.3px}
+.rep .modal{padding:27px 38px 30px}
+.rep .backdrop{min-height:0;padding:38px}
+.rep .crumb{color:#4b4c49;font-size:17px}
+.rep .modal h1{margin-top:14px;font-size:34px}
+.rep .metrics{display:flex;gap:48px;margin:22px 0;padding:17px 0;border-block:1px solid var(--line)}
+.rep .metrics>div+div{padding-left:42px;border-left:1px solid var(--line)}
+.rep .num{font-size:29px;font-weight:500}
+.rep .inner{border:1px solid var(--line);border-radius:12px;padding:17px 22px 6px}
+.rep .inner h3{margin:0}
+.rep .inner .spread{margin-bottom:9px}
+.rep .pair{display:grid;grid-template-columns:1fr 112px 69px 20px;align-items:center;text-align:right;gap:14px;min-height:45px}
+.rep .pair>:first-child{text-align:left}
+.rep .duo{margin-top:14px}
+.rep .runs .rr{grid-template-columns:1fr 206px 114px 143px 145px 42px}
+.rep .runs .rr>:nth-child(2),.rep .where .rr>:nth-child(2){text-align:left}
+.rep .modal .rr:not(.th){min-height:56px}
+.rep .where .rr{grid-template-columns:167px 1fr 91px 104px 104px 42px}
+.rep .aggregate{margin-top:11px;background:#f5f5f3;grid-template-columns:1fr 345px 146px 24px;border-radius:8px;padding:11px 20px}
+.rep .costBars{display:flex;gap:10px;height:228px;justify-content:space-around;align-items:end;border-bottom:1px solid var(--line);padding-bottom:30px}
+.rep .costBars>div{text-align:center;width:10%;position:relative}
+.rep .costBars>div>div{position:relative;margin:0 auto;width:76%;background:#db8076;border-radius:3px 3px 0 0}
+.rep .costBars b{position:absolute;top:-31px;left:0;right:0}
+.rep .costBars small{position:absolute;top:calc(100% + 5px);left:0;right:0}
+.rep .costBars .emphasis{background:var(--c);color:var(--c)}
+.rep .token{display:grid;grid-template-columns:170px 1fr 100px;align-items:center;gap:22px;height:51px}
+.rep .token b{text-align:right}
+.rep .subnav .switch a{border-radius:0;padding:5px 0 7px;border-bottom:3px solid transparent;color:#656563}
+.rep .subnav .switch a.on{color:#121211;border-color:var(--c);box-shadow:none;background:none}
+.rep .rr>div,.rep .pair>*{min-width:0}
+.rep a.rr:hover,.rep a.pair:hover{background:#f6f6f4}
+.rep .ranks .rr{grid-template-columns:minmax(0,1fr) 85px 70px 176px 282px 42px}
+.rep .toolsList .rr{grid-template-columns:minmax(0,1fr) 65px 150px 100px 220px 42px}
+.rep .runs .rr{grid-template-columns:minmax(0,1fr) 206px 114px 143px 145px 42px}
+.rep .where .rr{grid-template-columns:167px minmax(0,1fr) 91px 104px 104px 42px}
+.rep .pair{grid-template-columns:minmax(0,1fr) 112px 86px 20px}
+.rep .aggregate{grid-template-columns:minmax(0,1fr) 345px 146px 24px}
+.rep .full{margin-top:14px;max-height:150px}
+.rep .full.code{font-size:22px}
+.rep .crumb{display:flex;min-width:0;white-space:nowrap}
+.rep .crumb .clip{max-width:500px}
+.rep .btn.only{display:flex;max-width:380px}
+.rep summary{cursor:pointer;list-style:none;text-align:right}
+.rep details p{max-width:430px;margin-top:8px;font-size:16px;color:var(--muted)}
+.rep .costBars.many{gap:1px;padding-bottom:0;height:160px}
+.rep .costBars.many>a{width:auto;flex:1}
+.rep .costBars>a{text-align:center;width:10%;position:relative}
+.rep .costBars>a>div{position:relative;margin:0 auto;width:76%;background:#db8076;border-radius:3px 3px 0 0}
+.rep .costBars .emphasis{background:var(--c);color:var(--c)}
+@media (max-width:1100px){.rep .rr{gap:12px;padding:0 16px;font-size:17px}.rep .ranks .rr{grid-template-columns:minmax(0,1fr) 60px 48px 150px 200px 36px}.rep .toolsList .rr{grid-template-columns:minmax(0,1fr) 48px 120px 80px 160px 36px}.rep .runs .rr{grid-template-columns:minmax(0,1fr) 130px 80px 100px 100px 36px}.rep .where .rr{grid-template-columns:140px minmax(0,1fr) 80px 90px 90px 36px}.rep .aggregate{grid-template-columns:minmax(0,1fr) 200px 130px 24px}.rep .metrics{gap:24px}.rep .metrics>div+div{padding-left:24px}.rep .pair{grid-template-columns:minmax(0,1fr) 70px 80px 20px}}
+.rep .toolsList strong{min-width:32px}
+.rep :is(.toolsList,.aggregate,.inner) .meter i{background:#606361}
+.rep .tail{direction:rtl;text-align:left}

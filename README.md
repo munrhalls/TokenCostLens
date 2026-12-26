@@ -26,13 +26,11 @@ It works the same on Windows, macOS and Linux. From this directory with Node 22.
 
 **If a page stays on “Reading your logs…” after an update**, stop the old server with Ctrl+C, run `node server.mjs` again and reload the page.
 
-**Costs** opens first: the last 7 days, the costliest conversation on top. Choose **Costliest**, **Cheapest** or **Chronological**, then conversations, turns, AI calls or kinds of token. Choose another period, your own dates, or one tool. Runs that a program started, for example with `claude -p`, are folded into one row per project.
+**Costs** opens first: the last 24 hours, the costliest prompt on top. A row is one prompt you typed and every AI call it set off. **Time** ranks the same prompts by how long they ran. Work that no typed prompt started has a group of its own. Choose another period, or your own dates, in the calendar.
 
-**Breakdowns** under the list group the same AI calls by tool, model, project, effort, typed or scripted, and main or subagent. Every AI call is in exactly one group, so the groups add up to the total. A breakdown with only one group is hidden.
+**Trend** shows the period by 10 minutes, hours or days. **Compare** puts complete hours, days, weeks or months with a similar number of prompts side by side, the biggest difference first. **Repeated** finds the same prompt, command or file path in several runs.
 
-**Click a row** to open its conversation on exactly that item: the dollars of the conversation, its turns, the AI calls of a turn, and the four kinds of token of a call. Below them, tokens × price is written out. **Open this turn** shows what was asked, what the AI did and what each step cost.
-
-**Check these numbers** puts each AI call beside its unchanged record in the log. A conversation with a failed check is marked ⚠ in the list and says why.
+**Click a row** to open its trace: every AI call in order, a diagram from the conversation down to one call, AI time and command time, and elapsed time. **View log entry** and **View command output** show the recorded line, its file and its line number.
 
 **How it works** follows one real conversation of each tool from the log to the dollars. **How do you know?** there explains step by step why the numbers are right and what they miss. **Research** shows what happened when I tried to calculate the limit. **About** shows what the checks found in your logs, what the dollars leave out, and which logs could not be read.
 
@@ -42,7 +40,7 @@ Claude Code also calls the AI on its own, for example for recaps, and logs only 
 
 The screenshot above uses made-up logs. [`docs/made-logs.mjs`](docs/made-logs.mjs) writes them and says how to open them.
 
-Run `node --test` for all checks. The logs are the source of truth: [the tests](tests/README.md) compare what the app shows with the raw log lines, on small examples and on every log on this computer. Without local logs that last part is skipped.
+Run `npm test` to check the numbers. The logs are the source of truth: `check-raw.mjs` works out cost, runtime and prompt from the raw log lines without using any of the app’s code, and `check-totals.mjs` checks that every part adds up. `check-screens.mjs` opens every screen and compares its numbers with the logs.
 
 ## Windows, macOS and Linux
 
@@ -86,8 +84,6 @@ Chromium is checked before every change is merged. The other browsers are checke
 - Every screen works from the keyboard, and Windows high contrast mode keeps the bars and their colors.
 - Internet Explorer does not work. Other browsers based on Chromium 106 or later should work, but are not tested.
 - The checks of Edge, Opera and Brave run on Linux. The check of Safari itself is shorter than the others.
-
-[How to run these checks](tests/README.md#browsers).
 
 ## Why dollars
 

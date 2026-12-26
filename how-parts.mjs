@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { KIND_KEYS, moneyParts } from './costs.mjs'
-import { COLORS, NAMES } from './costs-page.mjs'
+import { COLORS, NAMES } from './costs.mjs'
 import { PRICES, READ, SOURCE, weigh, CREDITS_PER_DOLLAR, rate } from './estimate.mjs'
 
 // The worked example of How it works, for both tools. Every number is worked out here from recorded

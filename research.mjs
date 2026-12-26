@@ -1,10 +1,10 @@
 import { load } from './how-parts.mjs'
 import { BAR_STYLE, page } from './how-it-works.mjs'
-import { COLORS, NAMES } from './costs-page.mjs'
+import { COLORS, NAMES } from './costs.mjs'
 import { KIND_KEYS } from './costs.mjs'
 
 // The Research page. Every figure is worked out here from research.json: numbers only, because the logs
-// of the experiment are private. tests/pages/research.test.mjs works them out a second time.
+// of the experiment are private.
 const add = list => list.reduce((a,b) => a+b,0), mean = list => add(list)/list.length
 const usd = (n,digits = 3) => '$'+n.toFixed(digits)
 

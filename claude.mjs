@@ -51,6 +51,62 @@ function tool({ name, input = {} }) {
   return { name, argument: String(arg).split('\n')[0].slice(0, 160) }
 }
 
+const TYPED = new Set(['typed','queued','suggestion_accepted'])
+const argumentOf = ({ input = {} }) => String(input.file_path ?? input.pattern ?? input.command ?? input.path ?? input.query ?? input.url ?? '')
+
+// For prompts.mjs: which typed prompt owns each call and recorded run. It does not follow the turns:
+// a pause or a damaged line ends a turn, never a prompt.
+function typedPrompts(id) {
+  const items = new Map(), owners = new Map(), runs = [], tools = new Map(), ends = new Map()
+  const outside = 'outside:'+id
+  let now, shell, closed = true, first
+  const prompt = (key,text,start) => { now = key; if (!items.has(key)) items.set(key,{ key, kind: 'prompt', prompt: text, start }) }
+  const owner = () => {
+    if (now) return now
+    if (!items.has(outside)) items.set(outside,{ key: outside, kind: 'outside', prompt: first?.text ?? '', start: first?.time })
+    return outside
+  }
+  return {
+    result: { items, owners, runs, tools, ends },
+    run(r) {
+      const to = Date.parse(r.timestamp)
+      if (Number.isFinite(to) && Number.isFinite(r.durationMs)) runs.push({ uuid: r.uuid, from: to-r.durationMs, to, key: owner() })
+      closed = true
+    },
+    user(r,time) {
+      const c = r.message.content, blocks = Array.isArray(c) ? c : []
+      const results = blocks.filter(b => b.type === 'tool_result')
+      for (const b of results) if (!ends.has(b.tool_use_id)) ends.set(b.tool_use_id,time)
+      if (results.length || r.isMeta || r.isCompactSummary) return
+      const text = typeof c === 'string' ? c : blocks.filter(b => b.type === 'text').map(b => b.text).join('\n')
+      first ??= { text, time }
+      if (text.startsWith('<bash-input>')) {
+        shell = { key: r.uuid, text: '! ' + text.slice(12).replace(/<\/bash-input>\s*$/,''), time }
+        return
+      }
+      const command = text.startsWith('<command-message>') && r.turnOrigin === 'human'
+      if (r.entrypoint === 'sdk-cli' || !TYPED.has(r.promptSource) && !command) return
+      const said = command ? [/<command-name>(.*?)<\/command-name>/s,/<command-args>(.*?)<\/command-args>/s].map(p => text.match(p)?.[1]).filter(Boolean).join(' ') : text
+      prompt(r.uuid,said,time)
+      shell = undefined
+      closed = false
+    },
+    answer(callId) {
+      if (shell && closed) prompt(shell.key,shell.text,shell.time)
+      shell = undefined
+      closed = false
+      if (!owners.has(callId)) owners.set(callId,owner())
+    },
+    blocks(callId,content,line,start) {
+      for (const b of content) {
+        if (b.type !== 'tool_use') continue
+        if (!tools.has(callId)) tools.set(callId,new Map())
+        if (!tools.get(callId).has(b.id)) tools.get(callId).set(b.id,{ id: b.id, name: b.name, argument: argumentOf(b), start, line })
+      }
+    }
+  }
+}
+
 // Skip large request snapshots and attachments without decoding their contents.
 function* messages(buffer, report) {
   let start = 0, line = 0
@@ -145,6 +201,7 @@ export function transcript(buffer, id, findings = []) {
   // `cut` is the turn that a damaged line interrupted.
   let turn, customTitle, previous, counter, asked, paused, continues, promptId, cut
   const continuedIn = []
+  const typed = typedPrompts(id)
   function begin(time, prompt = '') {
     turn = { start: time, end: time, prompt, result: '', calls: [] }
     turns.push(turn)
@@ -175,6 +232,7 @@ export function transcript(buffer, id, findings = []) {
     if (r.type === 'custom-title') customTitle = r.customTitle
     if (r.type === 'cost-state') counter = r.modelUsage
     if (r.type === 'continued-in') continuedIn.push(r.continuedInSessionId)
+    if (r.type === 'system' && r.subtype === 'turn_duration') typed.run(r)
     // The counter is written when the session closes. A later call makes it old.
     if (r.type === 'assistant') counter = undefined
     if (r.type === 'missing-prompt' && turn) cut = { turn, id: promptId }
@@ -188,6 +246,7 @@ export function transcript(buffer, id, findings = []) {
       turn = null
       continue
     }
+    if (r.type === 'user') typed.user(r,time)
     // Fifteen minutes before the first answer is the AI at work. Later, it is a pause.
     if (time - previous >= IDLE_GAP) {
       if (turn?.calls.length) paused = time
@@ -248,6 +307,8 @@ export function transcript(buffer, id, findings = []) {
       flag('zero-usage')
       continue
     }
+    typed.answer(m.id)
+    if (Array.isArray(m.content)) typed.blocks(m.id,m.content,r.line,time)
     let call = calls.get(m.id)
     if (call) {
       if (!isDeepStrictEqual(call.evidence.usage,used)) {
@@ -295,11 +356,11 @@ export function transcript(buffer, id, findings = []) {
     }
   }
   trace.title = customTitle || trace.title || turns.find(t => t.prompt)?.prompt.split('\n')[0].slice(0,90) || id
-  return { trace, turns, counter, continues, continuedIn }
+  return { trace, turns, counter, continues, continuedIn, typed: typed.result }
 }
 
-// `logs` receives what the second reader found, for accuracy.mjs.
-export async function readClaude(findings = [], directory = join(claudeHome(), 'projects'), logs = []) {
+// `logs` receives what the second reader found, for accuracy.mjs. `typed` receives what prompts.mjs needs.
+export async function readClaude(findings = [], directory = join(claudeHome(), 'projects'), logs = [], typed) {
   const sessions = [], withSubagents = new Set()
   for (const path of await logFiles(directory, 'Claude Code', findings)) {
     if (!path.endsWith('.jsonl')) continue
@@ -315,7 +376,7 @@ export async function readClaude(findings = [], directory = join(claudeHome(), '
     if (!log) continue
     logs.push({ provider: 'Claude Code', id, ...log.value.log })
     findings.push(...log.findings)
-    if (log.value.turns.length || log.value.continuedIn.length) sessions.push({ ...log.value, parent, findings: log.findings })
+    if (log.value.turns.length || log.value.continuedIn.length || log.value.typed.runs.length) sessions.push({ ...log.value, file, parent, findings: log.findings })
   }
   // Derived transcripts can contain copies of earlier sessions' responses.
   const start = s => s.turns[0]?.start ?? 0, copy = s => Number(Boolean(s.continues))
@@ -324,7 +385,7 @@ export async function readClaude(findings = [], directory = join(claudeHome(), '
   const continued = new Map(sessions.flatMap(s => s.continuedIn.map(id => [id, s])))
   const seen = new Map()
   const entries = []
-  for (const { trace: read, turns, counter, continues, parent, findings: problems } of sessions) {
+  for (const { trace: read, turns, counter, continues, parent, file, typed: marks, findings: problems } of sessions) {
     const before = continued.get(read.id) ?? byId.get(continues)
     const earlier = before ? before.counter ?? null : continues ? null : {}
     const trace = { ...read, ...parent && { subagent: true }, background: parent ? undefined : backgroundUse(counter, turns, problems, earlier, withSubagents.has(read.id)) }
@@ -350,6 +411,7 @@ export async function readClaude(findings = [], directory = join(claudeHome(), '
       turn.calls = turn.calls.map(({ text, copied, ...call }) => call)
       unique.push(turn)
     }
+    typed?.push({ session: trace.id, project: trace.project, file, marks, turns: unique })
     entries.push(...entriesFor(trace, unique))
   }
   return entries

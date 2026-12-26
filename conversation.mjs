@@ -1,7 +1,7 @@
 import { checkPage } from './page-check.mjs'
 import { dollars, KIND_KEYS, money, moneyParts, ORDERS, price, priceRows, share } from './costs.mjs'
 import { issueValues, reason } from './checks.mjs'
-import { COLORS, LABEL, NAMES } from './costs-page.mjs'
+import { COLORS, LABEL, NAMES } from './costs.mjs'
 import { READ, SOURCE } from './estimate.mjs'
 
 // The page of one conversation: what it cost, and what made it cost that. It opens on the turn,

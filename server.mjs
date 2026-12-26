@@ -10,8 +10,7 @@ import { evidenceClaude, howItWorksClaude } from './claude-pages.mjs'
 import { research } from './research.mjs'
 import { about, aboutData } from './about.mjs'
 import { conversationShell } from './conversation-shell.mjs'
-import { costsShell } from './costs-shell.mjs'
-import { compact } from './costs.mjs'
+import { lensShell, logEntry, usage } from './lens-data.mjs'
 import { checkResult, failedChecks } from './checks.mjs'
 import { claudeHome, codexHome, progress, shown } from './local-files.mjs'
 import { join } from 'node:path'
@@ -22,10 +21,12 @@ const routes = new Map([['/costs.css', ['text/css','costs.css']]])
 // Both evidence pages use the first style block of the Codex design file.
 routes.set('/evidence.css', ['text/css','design/evidence/01-evidence.html'])
 routes.set('/topbar.css', ['text/css', 'topbar.css'])
+routes.set('/lens.css', ['text/css', 'lens.css'])
+routes.set('/lens-repeated.css', ['text/css', 'lens-repeated.css'])
 routes.set('/icon.svg', ['image/svg+xml', 'design/topbar/icon.svg'])
 routes.set('/logo.svg', ['image/svg+xml', 'design/topbar/logo.svg'])
 routes.set('/jost.woff2', ['font/woff2', 'design/topbar/jost.woff2'])
-for (const path of ['checks.mjs', 'about-page.mjs', 'how-wedges.mjs', 'conversation.mjs', 'page-check.mjs', 'estimate.mjs', 'costs.mjs', 'costs-page.mjs', 'turn.mjs', 'proof.mjs']) routes.set('/' + path, ['text/javascript', path])
+for (const path of ['checks.mjs', 'about-page.mjs', 'how-wedges.mjs', 'conversation.mjs', 'page-check.mjs', 'estimate.mjs', 'costs.mjs', 'turn.mjs', 'proof.mjs', 'totals.mjs', 'lens.mjs', 'lens-main.mjs', 'lens-trace.mjs', 'lens-compare.mjs', 'lens-repeated.mjs']) routes.set('/' + path, ['text/javascript', path])
 
 // Concurrent reloads must compare the same scan, never a stale result.
 let pendingScan
@@ -67,9 +68,10 @@ export const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url,'http://'+local), json = value => res.writeHead(200, { 'Content-Type':'application/json' }).end(JSON.stringify(value))
     if (url.pathname === '/progress') return json(progress)
-    if (url.pathname === '/costs.json') {
-      const scanned = await recentScan(url), result = resultOf(scanned), at = new Map(scanned.entries.map((e,i) => [e,i]))
-      return json({ entries:compact(scanned.entries,e => failedChecks(result(e),at.get(e)).length>0), folders:places(), skipped:scanned.readFindings.some(f => /^unreadable-/.test(f.rule)) })
+    if (url.pathname === '/usage.json') return json((await usage(url.searchParams.has('fresh'))).data)
+    if (url.pathname === '/log-entry.json') {
+      const found = await logEntry(url.searchParams)
+      return found ? json(found) : res.writeHead(404).end()
     }
     const one = url.pathname.match(/^\/conversations\/([^/]+)\/(\d+)\.json$/)
     if (one) {
@@ -79,9 +81,9 @@ export const server = createServer(async (req, res) => {
       return json({ entry, check:checkResult(result,index), logged:result?.turns.filter(t => t.entryIndex === index).map(t => t.log) })
     }
     if (url.pathname === '/about.json') return json(aboutData(await recentScan(url),places()))
-    // The app before Costs. The browser keeps what follows “#”, and Costs knows those addresses.
+    // The app before Costs. 
     if (url.pathname === '/app') return res.writeHead(302, { Location:'/' }).end()
-    if (url.pathname === '/') return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(costsShell())
+    if (url.pathname === '/') return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(lensShell)
     const page = { '/how-it-works':howItWorks, '/how-it-works/claude':howItWorksClaude, '/evidence':evidenceCodex, '/evidence/claude':evidenceClaude, '/research':() => research(), '/about':about }[url.pathname]
     if (page) { const body = await page(); return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(body) }
     const place = url.pathname.match(/^\/conversations\/[^/]+\/\d+(\/turns\/[1-9]\d*)?$/)
@@ -115,6 +117,6 @@ if (import.meta.main) {
   server.listen(port, host, () => {
     console.log('TokenCostLens  http://' + host + ':' + port)
     // Read every log now, so the first page only waits for what changed since.
-    currentScan().catch(error => console.error(error.message))
+    usage().catch(error => console.error(error.message))
   })
 }

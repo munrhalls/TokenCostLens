@@ -1,7 +1,7 @@
 import { checkPage } from './page-check.mjs'
 import { KIND_KEYS, moneyParts } from './costs.mjs'
 import { allCosts, asked, backTo, checkPanel, clock, count, html, n, num, sound } from './conversation.mjs'
-import { COLORS, LABEL, NAMES } from './costs-page.mjs'
+import { COLORS, LABEL, NAMES } from './costs.mjs'
 import { openProof, proof } from './proof.mjs'
 
 // One turn: what was asked, what the AI did, what came back, and what each step cost.

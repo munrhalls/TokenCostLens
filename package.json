@@ -21,6 +21,6 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node check-raw.mjs && node check-totals.mjs"
   }
 }

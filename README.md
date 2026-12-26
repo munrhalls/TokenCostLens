@@ -1,10 +1,10 @@
 # TokenCostLens
 
-**See what each Claude Code and Codex CLI conversation cost at list price, down to the turn, the AI call and the kind of token. On Windows, macOS and Linux, and only on your computer.**
+**See what each prompt you typed in Claude Code and Codex CLI cost at list price, down to the AI call and the kind of token. On Windows, macOS and Linux, and only on your computer.**
 
-![The Costs screen: a total of the last 7 days split into four kinds of token, and the costliest conversations below it, each with a bar and its dollars](docs/screenshot.png)
+![The Costs screen: the total of one day, how much of it the costliest prompts made up, and a list of prompts, each with a small chart of its AI calls, its running time and its dollars](docs/screenshot.png)
 
-The Costs screen with made-up logs. Click a conversation, a turn or an AI call to see where its dollars came from.
+The Costs screen with made-up logs. Click a prompt to see where its dollars came from, down to one AI call.
 
 - **Start with one command.** `node server.mjs`, with Node 22.23 or later. No install, account or Docker.
 - **Private.** It reads the logs the two tools already keep. Nothing leaves your computer, and it works offline.
@@ -30,7 +30,7 @@ It works the same on Windows, macOS and Linux. From this directory with Node 22.
 
 **Trend** shows the period by 10 minutes, hours or days. **Compare** puts complete hours, days, weeks or months with a similar number of prompts side by side, the biggest difference first. **Repeated** finds the same prompt, command or file path in several runs.
 
-**Click a row** to open its trace: every AI call in order, a diagram from the conversation down to one call, AI time and command time, and elapsed time. **View log entry** and **View command output** show the recorded line, its file and its line number.
+**Click a row** to open its trace: every AI call in order, a diagram from the conversation down to one call, AI time and command time, and elapsed time. **View log entry** and **View command output** show the recorded line, its file and its line number. **Open the whole conversation** shows every turn and checks each number against the log.
 
 **How it works** follows one real conversation of each tool from the log to the dollars. **How do you know?** there explains step by step why the numbers are right and what they miss. **Research** shows what happened when I tried to calculate the limit. **About** shows what the checks found in your logs, what the dollars leave out, and which logs could not be read.
 

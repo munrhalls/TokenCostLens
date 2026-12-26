@@ -3,7 +3,7 @@
 // Usage: node docs/made-logs.mjs <new folder>
 // Open them in a second copy of the app. The app remembers every call it has seen, so your
 // own copy would later report these calls as missing.
-// The screenshot is the Costs screen on 25 December, 1280 px wide.
+// The screenshot is /?period=2026-12-24, 1280 px wide.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -58,12 +58,12 @@ conversations.forEach(([tool,day,hour,project,turns,prompts,{ model = tool==='co
   const add = (sum,u) => { for (const field in sum) sum[field] += u[field] }
   if (tool === 'codex') rows.push({ type:'session_meta', timestamp:stamp(), payload:{ id:trace, cwd, originator:scripted ? 'codex_exec' : 'codex-tui' } })
   turns.forEach((count,t) => {
-    const turn = trace + '-' + t, used = Object.fromEntries(Object.keys(thread).map(field => [field,0]))
+    const began = time, turn = trace + '-' + t, used = Object.fromEntries(Object.keys(thread).map(field => [field,0]))
     if (tool === 'codex') rows.push(
       { type:'event_msg', timestamp:stamp(), payload:{ type:'task_started', turn_id:turn } },
       { type:'turn_context', timestamp:stamp(), payload:{ model, effort:'high' } },
       { type:'event_msg', timestamp:stamp(), payload:{ type:'item_completed', item:{ type:'UserMessage', content:[{ type:'text', text:prompts[t] }] } } })
-    else rows.push({ type:'user', timestamp:stamp(), cwd, entrypoint:scripted ? 'sdk-cli' : 'cli', promptSource:'typed', message:{ role:'user', content:prompts[t] } })
+    else rows.push({ type:'user', uuid:turn, timestamp:stamp(), cwd, entrypoint:scripted ? 'sdk-cli' : 'cli', promptSource:'typed', message:{ role:'user', content:prompts[t] } })
     for (let i = 0; i < count; i++) {
       time += between(6,40)*1000
       const last = i === count-1
@@ -85,7 +85,8 @@ conversations.forEach(([tool,day,hour,project,turns,prompts,{ model = tool==='co
       }
       context += added+output
       call++
-      if (last && tool === 'codex') rows.push({ type:'event_msg', timestamp:stamp(), payload:{ type:'task_complete', turn_id:turn, last_agent_message:answer } })
+      if (last && tool === 'codex') rows.push({ type:'event_msg', timestamp:stamp(), payload:{ type:'task_complete', turn_id:turn, last_agent_message:answer, duration_ms:time-began } })
+      if (last && tool === 'claude') rows.push({ type:'system', subtype:'turn_duration', uuid:turn+'-end', timestamp:stamp(), durationMs:time-began })
     }
     time += between(60,420)*1000
   })

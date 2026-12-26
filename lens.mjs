@@ -35,7 +35,13 @@ export const midnight = (t,days = 0) => { const d = new Date(t); return +new Dat
 export const monday = t => midnight(t,-((new Date(t).getDay()+6)%7))
 const dayName = t => { const d = new Date(t); return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n => String(n).padStart(2,'0')).join('-') }
 
+// `items` holds the prompts of the chosen tool. Claude Code and Codex have separate limits.
 export let now, items, state, byKey
+let every, limits = {}
+const TOOLS = { claude: 'Claude Code', codex: 'Codex' }
+const LIMITS = { 'limit-5h': ['five','5-hour'], 'limit-week': ['week','weekly'] }
+const used = () => Object.keys(TOOLS).filter(t => every.some(i => i.provider === TOOLS[t]))
+const tool = () => TOOLS[state.get('tool')] ? state.get('tool') : used().length === 1 ? used()[0] : undefined
 export const link = changes => {
   const next = new URLSearchParams(state)
   for (const [k,v] of Object.entries(changes)) v === undefined ? next.delete(k) : next.set(k,v)
@@ -45,7 +51,9 @@ export const link = changes => {
 export const closed = { trace: undefined, pane: undefined, call: undefined, open: undefined, from: undefined, only: undefined, more: undefined }
 
 const NAMED = [['24h','Last 24 hours'],['today','Today'],['yesterday','Yesterday'],['7d','Last 7 days'],['30d','Last 30 days'],['week','This week'],['month','This month']]
-export function period(name = state.get('period') ?? '24h') {
+export function period(name = state.get('period') ?? '24h',of = tool()) {
+  const reset = LIMITS[name] && limits[TOOLS[of]]?.[LIMITS[name][0]]
+  if (reset) return { name, from: reset, to: now, label: 'Since '+LIMITS[name][1]+' reset · '+when(reset) }
   const d = new Date(now), today = midnight(now)
   const known = { '24h': [now-864e5,now], today: [today,now], yesterday: [midnight(now,-1),today], '7d': [midnight(now,-6),now], '30d': [midnight(now,-29),now],
     week: [monday(now),now], month: [+new Date(d.getFullYear(),d.getMonth(),1),now] }[name]
@@ -64,14 +72,25 @@ export function period(name = state.get('period') ?? '24h') {
 }
 
 const VIEWS = ['biggest','trend','compare','repeated']
+// Each tool with its own amount, and the time since each of its limits last reset.
+function toolRow() {
+  const time = state.get('tab') === 'time', name = state.get('period') ?? '24h', both = used().length > 1
+  const amount = of => { const t = total(cut(of ? every.filter(i => i.provider === TOOLS[of]) : every,period(name,of))); return time ? dur(t.combined) : money(t.dollars) }
+  const tools = !both ? '' : '<div class="switch">'+[undefined,...used()].map(of =>
+    `<a class="${of === tool() ? 'on' : ''}" href="${link({ tool: of, in: undefined, ...!of && LIMITS[name] && { period: undefined } })}">${of ? TOOLS[of] : 'Both'}${!of && LIMITS[name] ? '' : '<span class="sum">'+amount(of)+'</span>'}</a>`).join('')+'</div>'
+  const resets = used().filter(of => !tool() || of === tool()).flatMap(of => Object.entries(LIMITS).filter(([,[key]]) => limits[TOOLS[of]]?.[key]).map(([period,[,label]]) =>
+    `<a class="${of === tool() && period === name ? 'on' : ''}" href="${link({ tool: both ? of : undefined, period, unit: undefined, in: undefined })}">${tool() ? label[0].toUpperCase()+label.slice(1) : (of === 'claude' ? 'Claude ' : 'Codex ')+label}</a>`))
+  return tools || resets.length ? '<div class="toolRow">'+(tools || '<div></div>')+(resets.length ? '<div class="flex">'+small('Since last reset')+'<div class="switch">'+resets.join('')+'</div></div>' : '')+'</div>' : ''
+}
+
 function shell(body) {
   const time = state.get('tab') === 'time', view = state.get('view') ?? 'biggest', p = period(), length = p.to-p.from
-  const nav = (tab,name) => `<a class="${(tab === 'time') === time ? 'on' : ''}" href="${link({ ...closed, tab })}">${name}</a>`
+  const nav = (tab,name) => `<a class="${(tab === 'time') === time ? 'on' : ''}" href="${link({ ...closed, tab, by: undefined, in: undefined })}">${name}</a>`
   const views = [time ? 'Longest runs' : 'Biggest costs','Trend','Compare','Repeated']
-    .map((name,i) => `<a class="${VIEWS[i] === view ? 'on' : ''}" href="${link({ ...closed, view: VIEWS[i], unit: undefined, all: undefined })}">${name}</a>`).join('')
+    .map((name,i) => `<a class="${VIEWS[i] === view ? 'on' : ''}" href="${link({ ...closed, view: VIEWS[i], unit: undefined, all: undefined, by: undefined, in: undefined })}">${name}</a>`).join('')
   const step = (by,sign) => p.from+by*length >= now ? `<a class="none">${sign}</a>` : `<a href="${link({ period: Math.round(p.from+by*length)+'-'+Math.round(p.to+by*length), unit: undefined })}">${sign}</a>`
   return `<header><img src="/logo.svg" alt=""><strong>TokenCostLens</strong><nav>${nav('costs','Costs')}${nav('time','Time')}</nav><aside><a href="/how-it-works">How it works</a><a href="/research">Research</a><a href="/about">About</a></aside></header>
-  <div class="body"><div class="tools"><div class="switch">${views}</div><div class="date">${step(-1,'‹')}<a href="${link({ pick: 1, a: undefined })}">${esc(p.label)}　⌄</a>${step(1,'›')}</div></div>${body}</div>`
+  <div class="body"><div class="tools"><div class="switch">${views}</div><div class="date">${step(-1,'‹')}<a href="${link({ pick: 1, a: undefined })}">${esc(p.label)}　⌄</a>${step(1,'›')}</div></div>${toolRow()}${body}</div>`
 }
 
 export function modal(heading,sub,content,close) {
@@ -113,6 +132,7 @@ function draw() {
   const main = document.querySelector('main'), view = state.get('view') ?? 'biggest'
   document.body.className = state.get('tab') === 'time' ? 'time' : ''
   const item = byKey.get(state.get('trace'))
+  items = item || !tool() ? every : every.filter(i => i.provider === TOOLS[tool()])
   const opened = state.has('open') && { compare: comparePair, repeated: repeatedOpen }[view]
   main.innerHTML = state.has('pick') ? picker() : item ? trace(item) : opened && opened() ||
     shell(view === 'trend' ? trend() : view === 'compare' ? compare() : view === 'repeated' ? repeated(period()) : biggest())
@@ -146,8 +166,9 @@ function unpack({ strings, items }) {
 async function load() {
   const data = await (await fetch('/usage.json')).json()
   now = data.now
-  items = unpack(data)
-  byKey = new Map(items.map(i => [i.key,i]))
+  limits = data.limits ?? {}
+  items = every = unpack(data)
+  byKey = new Map(every.map(i => [i.key,i]))
   draw()
   addEventListener('popstate',draw)
   addEventListener('change',event => {

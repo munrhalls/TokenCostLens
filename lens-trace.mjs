@@ -105,7 +105,7 @@ function runTime(item,calls,sum) {
   const fileOf = tool => calls.find(c => c.tools.includes(tool)).file
   const view = !longest ? '' : longest.type === 'command' ? logButton('View command output',longest.tool,fileOf(longest.tool),longest.tool.id) : logButton('View log entry',longest.call)
   const all = state.get('open') === 'all', first = all ? 0 : Math.max(0,rows.length-6)
-  return '<h2>Commands took <span class="accent">'+share(command,sum.recorded)+'</span> of this run.</h2>'+ribbon([ai],command,true)+
+  return '<h2>Commands took <span class="accent">'+share(command,sum.recorded)+'</span> of '+(sum.combined > sum.recorded+1 ? 'the recorded part' : 'this run')+'.</h2>'+(sum.combined > sum.recorded+1 ? small('The log holds a duration for '+dur(sum.recorded)+' of this prompt. The rest, ≈'+dur(sum.combined-sum.recorded)+', is estimated.') : '')+ribbon([ai],command,true)+
     spread('<b>'+dur(ai)+'</b>　AI working','Commands running　<b>'+dur(command)+'</b>')+
     (longest ? rule+spread('<h2>Longest step　·　'+dur(longest.ms)+'</h2><div class="clip">'+small(longest.label)+'</div>',view) : '')+
     (rows.length > 6 ? `<div class="foot"><a href="${link({ open: all ? undefined : 'all' })}">${small(all ? '⌃　Show the last steps only' : '⌄　Show '+count(first,'earlier step'))}</a></div>` : '')+
@@ -114,7 +114,7 @@ function runTime(item,calls,sum) {
 
 function elapsed(item,calls,sum) {
   const last = Math.max(item.start,...calls.flatMap(c => [c.time,...c.tools.map(t => t.end ?? t.start)]),...item.runs.map(r => r.to))
-  const span = last-item.start, recorded = item.runs.length, ran = recorded ? sum.recorded : sum.combined
+  const span = last-item.start, recorded = item.runs.length && sum.combined <= sum.recorded+1, ran = sum.combined
   const amount = recorded ? recordedMark(sum) : ran ? '≈'+dur(ran) : '—'
   return '<h2><span class="accent">'+amount+'</span> of '+(recorded ? 'recorded' : 'estimated')+' runtime in a '+dur(span)+' span.</h2>'+
     '<div class="numbers">'+stat(clock(item.start),'Prompt submitted · '+date(item.start))+stat(clock(last),'Last recorded step · '+date(last))+stat(dur(span),'Elapsed time')+'</div>'+rule+
@@ -129,7 +129,7 @@ export function trace(found) {
   const peak = calls.reduce((best,c,i) => (c.dollars ?? 0) > (calls[best].dollars ?? 0) ? i : best,0)
   const pane = PANES.some(p => p[0] === state.get('pane')) ? state.get('pane') : 'overview'
   const text = item.kind === 'prompt' ? item.prompt : 'Work outside a conversation'+(item.prompt ? '\nFirst text: '+item.prompt : '')
-  const runtime = item.runs.length ? (pane === 'time' || pane === 'elapsed' ? recordedMark(sum) : dur(sum.recorded))+' recorded runtime' : sum.combined ? '≈'+dur(sum.combined)+' estimated runtime' : 'Runtime —'
+  const runtime = item.runs.length ? (pane === 'time' || pane === 'elapsed' ? recordedMark(sum) : dur(sum.recorded))+' recorded runtime'+(sum.combined > sum.recorded+1 ? ', ≈'+dur(sum.combined)+' in all' : '') : sum.combined ? '≈'+dur(sum.combined)+' estimated runtime' : 'Runtime —'
   const sub = [esc(item.project ?? 'Unknown project'),esc(item.provider),when(item.start),runtime,
     marked('prompt.calls',sum.calls,sum.calls.toLocaleString('en-US'))+' AI call'+(sum.calls === 1 ? '' : 's'),
     marked('prompt.dollars',sum.dollars,money(sum.dollars))+' at API list prices'+(sum.unpriced ? ' · '+count(sum.unpriced,'call')+' without a price' : '')].join(' <span class="sep">/</span> ')

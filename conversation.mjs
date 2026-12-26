@@ -104,12 +104,21 @@ const wedge = (from,fill,line) => `<svg class="wedge" data-from="${from}" data-f
 export const asked = turn => turn.prompt ? '“'+html(turn.prompt)+'”' : 'No typed prompt in the log'
 const ORDER_NAMES = { costliest:'Costliest', cheapest:'Cheapest', chronological:'Chronological' }
 
+// Turns without a typed prompt were set off by the one before them. Costs counts them with that prompt, so say it here too.
+function followed(all,at,u) {
+  if (!all.turns[at].turn.prompt) return ''
+  let to = at
+  while (all.turns[to+1] && !all.turns[to+1].turn.prompt) to++
+  if (to===at) return ''
+  return `<span class="with">with ${to-at===1 ? 'turn '+(to+1) : `turns ${at+2}–${to+1}`}, which it set off: <b>${u.show(all.turns.slice(at,to+1).reduce((sum,t) => sum+u.of(t),0))}</b></span>`
+}
+
 function anatomy(entry,s) {
   const { all } = s, u = unit(all), turn = all.turns[s.turn], call = turn.calls[s.call]
   const parts = call && (all.cost ? moneyParts(call.parts,call.cost ?? 0) : KIND_KEYS.map(key => num(call.call.usage[key]))), sizes = call && (all.cost ? call.parts : KIND_KEYS.map(key => call.call.usage[key])), whole = call && u.of(call)
   const third = !call ? '' : wedge('.pick','#e0e0e0','#757575')+level('#757575',`AI call ${s.call+1}`,n(`cost@${s.turn}@${s.call}`,u.show(whole)),
     KIND_KEYS.map((key,i) => sizes[i] ? `<div class="seg kind${s.kind===key ? ' lit' : ''}" style="flex:${sizes[i]/whole*1000} 1 0;min-width:92px!important;background:${COLORS[key]};color:${key==='write' || key==='output' ? '#fff' : '#000'}"><b>${NAMES[key]}</b>${n(`${all.cost ? 'cost' : 'tok'}@${s.turn}@${s.call}@${key}`,parts[i])}</div>` : '').join('') || '<div class="seg" style="flex:1">No tokens</div>')
-  return `<nav class="order" aria-label="Order of turns and AI calls">${ORDERS.map(o => link('order',{ ...s, order:o, turns:undefined, calls:undefined },ORDER_NAMES[o],o===s.order ? ' class="on" aria-current="true"' : '')).join('')}</nav><p class="ask"><b>Turn ${s.turn+1}</b><q title="${html(turn.turn.prompt)}">${asked(turn.turn)}</q><a data-ctl="openturn" href="/conversations/${encodeURIComponent(entry.id)}/${entry.start}/turns/${s.turn+1}">Open this turn →</a></p>`+
+  return `<nav class="order" aria-label="Order of turns and AI calls">${ORDERS.map(o => link('order',{ ...s, order:o, turns:undefined, calls:undefined },ORDER_NAMES[o],o===s.order ? ' class="on" aria-current="true"' : '')).join('')}</nav><p class="ask"><b>Turn ${s.turn+1}</b><q title="${html(turn.turn.prompt)}">${asked(turn.turn)}</q>${followed(all,s.turn,u)}<a data-ctl="openturn" href="/conversations/${encodeURIComponent(entry.id)}/${entry.start}/turns/${s.turn+1}">Open this turn →</a></p>`+
     level('#000','Conversation',n('cost@*',u.show(u.of(all))),bar(all.turns,s,'Turn',u.of(all),u))+
     wedge('.sel','#ececec','#4d4d4d')+
     level('#4d4d4d',`Turn ${s.turn+1}`,n(`cost@${s.turn}`,u.show(u.of(turn))),call ? bar(turn.calls,s,'Call',u.of(turn),u) : '<div class="seg" style="flex:1">The log has no AI calls for this turn.</div>')+third

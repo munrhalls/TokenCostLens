@@ -73,8 +73,13 @@ function codex(logs,all) {
 }
 
 // Without a recorded run: from the prompt to the last step, without the long pauses.
+// Claude Code writes no duration for a run that was cut off, so calls outside the recorded runs are estimated too.
+const NEAR = 6e4
 function estimate(item) {
-  const times = [item.start, ...item.calls.flatMap(c => [c.time, ...c.tools.flatMap(t => [t.start,t.end])])]
+  const covered = c => item.runs.some(r => c.time > r.from-NEAR && c.time < r.to+NEAR)
+  const loose = item.runs.length ? item.calls.filter(c => !covered(c)) : item.calls
+  if (item.runs.length && !loose.length) return []
+  const times = [item.start, ...loose.flatMap(c => [c.time, ...c.tools.flatMap(t => [t.start,t.end])])]
     .filter(Number.isFinite).sort((a,b) => a-b)
   const spans = []
   for (let i = 1; i < times.length; i++) {
@@ -83,7 +88,8 @@ function estimate(item) {
     if (spans.at(-1)?.to === from) spans.at(-1).to = to
     else spans.push({ from, to })
   }
-  return spans
+  // Never the same minute twice: what a recorded run covers is taken out.
+  return item.runs.reduce((list,r) => list.flatMap(s => [{ from: s.from, to: Math.min(s.to,r.from) },{ from: Math.max(s.from,r.to), to: s.to }].filter(x => x.to > x.from)),spans)
 }
 
 export async function readPrompts(findings = []) {
@@ -99,7 +105,7 @@ export async function readPrompts(findings = []) {
     item.runs.sort((a,b) => a.from-b.from)
     item.model = item.calls[0]?.model
     item.start ??= Math.min(...item.calls.map(c => c.time), ...item.runs.map(r => r.from))
-    if (!item.runs.length) item.estimate = estimate(item)
+    item.estimate = estimate(item)
   }
   return items.sort((a,b) => b.start-a.start)
 }

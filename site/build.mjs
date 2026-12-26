@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 const root = fileURLToPath(new URL('..',import.meta.url))
-// Only what the app runs or serves. claude-quota.mjs is not part of the app.
+// Only what the app runs or serves.
 const styles = name => [960,1200,1280,1400].map(width => `design/${name}/${width}/${name}.html`)
-export const FILES = [...readdirSync(root).filter(f => f.endsWith('.mjs') && f!=='claude-quota.mjs' && !f.startsWith('check-')),
+export const FILES = [...readdirSync(root).filter(f => f.endsWith('.mjs') && !f.startsWith('check-')),
   'costs.css','lens.css','lens-repeated.css','topbar.css','claude-example.json','codex-example.json','research.json','package.json','LICENSE',
   ...styles('how-it-works'),...styles('conversation-detail'),'design/evidence/01-evidence.html','design/about/about-local.svg',
   ...['icon.svg','logo.svg','jost.woff2','OFL.txt'].map(f => 'design/topbar/'+f)].sort()

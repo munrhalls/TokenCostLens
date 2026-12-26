@@ -28,6 +28,8 @@ It works the same on Windows, macOS and Linux. From this directory with Node 22.
 
 **Costs** opens first: the last 24 hours, the costliest prompt on top. A row is one prompt you typed and every AI call it set off. **Time** ranks the same prompts by how long they ran. Work that no typed prompt started has a group of its own. Choose another period, or your own dates, in the calendar.
 
+**Claude Code and Codex have separate limits**, so each has its own amount, and you can see either one alone. **Since last reset** shows what you used since that tool’s 5-hour or weekly limit started again. Codex writes the reset times in its logs. Claude Code gives them only to a status line: they appear if yours runs `claude-quota.mjs`. The same list can also be grouped by conversation, project or model.
+
 **Trend** shows the period by 10 minutes, hours or days. **Compare** puts complete hours, days, weeks or months with a similar number of prompts side by side, the biggest difference first. **Repeated** finds the same prompt, command or file path in several runs.
 
 **Click a row** to open its trace: every AI call in order, a diagram from the conversation down to one call, AI time and command time, and elapsed time. **View log entry** and **View command output** show the recorded line, its file and its line number. **Open the whole conversation** shows every turn and checks each number against the log.

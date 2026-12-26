@@ -1,12 +1,12 @@
 // Biggest costs, Longest runs and Trend.
 import { share } from './costs.mjs'
 import { buckets, cut, edges, rank, total } from './totals.mjs'
-import { arrow, clock, count, date, dur, esc, items, link, marked, meter, midnight, money, monday, now, panel, period, ribbon, right, rule, small, spread, stat, state, title, when } from './lens.mjs'
+import { arrow, clock, count, date, dur, esc, items, link, marked, meter, midnight, money, monday, now, panel, period, ribbon, right, rule, small, spread, stat, state, when } from './lens.mjs'
 
 const COST_NOTE = 'Usage at API list prices · Your subscription bill and limits are separate.'
 const TIME_NOTE = 'Runtime adds up across prompts. Overlapping runs can count more than once.'
 const row = (cells,cls = 'row',tag = 'div',extra = '') => `<${tag} class="${cls}"${extra}>`+cells.map(x => '<div>'+x+'</div>').join('')+`</${tag}>`
-const runtime = item => { const t = total([item]); return item.runs.length ? dur(t.recorded) : t.combined ? '≈'+dur(t.combined) : '—' }
+const runtime = item => { const t = total([item]); return t.combined ? (t.combined > t.recorded+1 ? '≈' : '')+dur(t.combined) : '—' }
 const name = item => item.kind === 'prompt' ? item.prompt : 'Work outside a conversation'+(item.prompt ? ' · first text: '+item.prompt : '')
 const project = item => esc(item.project ?? 'Unknown project')
 export const open = item => link({ trace: item.key, pane: state.get('tab') === 'time' ? 'time' : 'overview' })
@@ -22,7 +22,7 @@ function spark(values) {
 
 function runWindow(item,most) {
   if (!item.runs.length) return small('No recorded duration')
-  const from = item.runs[0].from, to = Math.max(...item.runs.map(r => r.to)), recorded = total([item]).recorded
+  const from = item.runs[0].from, to = Math.max(...item.runs.map(r => r.to)), recorded = total([item]).combined
   return meter(recorded/most)+small((midnight(from) === midnight(now) ? clock(from) : when(from))+' – '+clock(to)+(to-from > recorded*1.1+6e4 ? ' · '+dur(to-from)+' span' : ''))
 }
 
@@ -32,17 +32,58 @@ function promptRow(item,n,time,all,most) {
   const cost = t.calls && t.calls === t.unpriced ? undefined : t.dollars
   return row([n,'<h3 class="clip">'+esc(name(item).slice(0,300))+'</h3><small class="clip">'+project(item)+'</small>',detail,
     right(time ? money(cost) : runtime(item)),
-    right('<span class="value">'+(time ? (item.runs.length ? dur(t.recorded) : '—') : money(cost))+'</span>'+(time ? '' : small(share(t.dollars,all)))),arrow],
+    right('<span class="value">'+(time ? runtime(item) : money(cost))+'</span>'+(time ? '' : small(share(t.dollars,all)))),arrow],
     'row','a',` data-open="prompt" href="${open(item)}"`)
 }
 
+// The same usage by conversation, project or model. A model answers calls, so only its calls and dollars are known.
+const GROUPS = { conversation: 'Conversations', project: 'Projects', model: 'Models' }
+const NONE = 'Unknown'
+function grouped(list,by) {
+  const groups = new Map(), put = (key,item) => { key ??= NONE; groups.has(key) ? groups.get(key).push(item) : groups.set(key,[item]) }
+  for (const item of list) {
+    if (by !== 'model') { put(item[by === 'project' ? 'project' : 'session'],item); continue }
+    const models = new Map()
+    for (const call of item.calls) models.set(call.model,[...models.get(call.model) ?? [],call])
+    for (const [model,calls] of models) put(model,{ ...item, calls, runs: [], estimate: [] })
+  }
+  return groups
+}
+function groupName(key,by) {
+  if (by !== 'conversation') return key
+  const first = items.filter(i => i.session === key).sort((a,b) => (a.kind !== 'prompt')-(b.kind !== 'prompt') || a.start-b.start)[0]
+  return first ? name(first) : key
+}
+const byRow = (by,time) => '<div class="switch">'+[[undefined,'Prompts'],...Object.entries(GROUPS)].filter(([key]) => !(time && key === 'model'))
+  .map(([key,label]) => `<a class="${key === by ? 'on' : ''}" href="${link({ by: key, in: undefined, all: undefined })}">${label}</a>`).join('')+'</div>'
+
+function groupList(inside,by,time,all) {
+  const field = time ? 'combined' : 'dollars', fmt = time ? dur : money
+  const rows = [...grouped(inside,by)].map(([key,list]) => ({ key, list, sum: total(list) })).sort((a,b) => b.sum[field]-a.sum[field])
+  const top = rows.slice(0,3), part = top.reduce((a,g) => a+g.sum[field],0), word = by
+  const everything = state.has('all'), shown = everything ? rows : rows.slice(0,8), most = rows[0].sum[field] || 1
+  const head = row(['#',GROUPS[by].slice(0,-1),'Share',right('Prompts'),right(time ? 'Runtime ↓' : 'Cost ↓'),''],'row head')
+  const list = shown.map(({ key, list, sum },i) => {
+    const sub = by === 'conversation' ? project(list[0])+' · '+esc(list[0].provider)+' · '+date(Math.min(...list.flatMap(x => x.calls.map(c => c.time)),list[0].start)) : [...new Set(list.map(x => x.provider))].map(esc).join(' · ')
+    const value = !time && sum.calls && sum.calls === sum.unpriced ? undefined : sum[field]
+    return row([i+1,'<h3 class="clip">'+esc(groupName(key,by).slice(0,300))+'</h3><small class="clip">'+sub+'</small>',meter(sum[field]/most)+small(count(sum.calls,'call')),
+      right(sum.prompts.toLocaleString('en-US')),right('<span class="value">'+(time && sum.combined > sum.recorded+1 ? '≈' : '')+fmt(value)+'</span>'+small(share(sum[field],all))),arrow],'row','a',` data-open="group" href="${link({ in: key, all: undefined })}"`)
+  }).join('')
+  return { message: !part ? '' : rule+'<h2>'+count(top.length,word)+' accounted for <span class="accent">'+percent(part,all)+'</span> of '+(time ? 'combined runtime' : 'usage')+'.</h2>'+ribbon(top.map(g => g.sum[field]),Math.max(0,all-part)),
+    table: panel(head+list,'table')+(rows.length > 8 ? panel(spread('<h3>'+(everything ? 'All ' : 'Other ')+count(everything ? rows.length : rows.length-8,word)+'</h3>',`<a class="btn" href="${link({ all: everything ? undefined : 1 })}">${everything ? 'Show fewer　⌃' : 'Show all　⌄'}</a>`)) : '') }
+}
+
 export function biggest() {
-  const time = state.get('tab') === 'time', p = period(), inside = cut(items,p), sum = total(inside)
-  if (!inside.length) return '<p class="empty">No usage in this period.</p>'
-  const by = time ? 'recorded' : 'dollars'
-  const typed = inside.filter(i => i.kind === 'prompt'), outside = rank(inside.filter(i => i.kind !== 'prompt'),by)
-  const ranked = rank(time ? typed.filter(i => i.runs.length) : typed,by)
-  const shown = ranked.slice(0,time ? 9 : 8), values = shown.map(i => total([i])[by])
+  const time = state.get('tab') === 'time', p = period()
+  const by = GROUPS[state.get('by')] && !(time && state.get('by') === 'model') ? state.get('by') : undefined, only = by && state.get('in')
+  let inside = cut(items,p)
+  if (only) inside = grouped(inside,by).get(only) ?? []
+  const sum = total(inside), chip = !only ? '' : `<div class="chip"><b class="clip">${GROUPS[by].slice(0,-1)}: ${esc(groupName(only,by).slice(0,300))}</b><a href="${link({ in: undefined, all: undefined })}">All ${GROUPS[by].toLowerCase()}　×</a></div>`
+  if (!inside.length) return chip+'<p class="empty">No usage in this period.</p>'
+  const field = time ? 'combined' : 'dollars'
+  const typed = inside.filter(i => i.kind === 'prompt'), outside = rank(inside.filter(i => i.kind !== 'prompt'),field)
+  const ranked = rank(time ? typed.filter(i => i.runs.length) : typed,field)
+  const shown = ranked.slice(0,time ? 9 : 8), values = shown.map(i => total([i])[field])
   const all = time ? sum.combined : sum.dollars, part = values.reduce((a,b) => a+b,0), rest = Math.max(0,all-part)
   const fmt = time ? dur : money, approx = sum.combined > sum.recorded+1 ? '≈' : ''
   const prompts = marked('period.prompts',sum.prompts,sum.prompts.toLocaleString('en-US'))
@@ -52,7 +93,8 @@ export function biggest() {
     : stat(approx+marked('period.combined',sum.combined,dur(sum.combined)),'Combined runtime')
   const hero = spread('<div class="figure">'+figure+'</div>'+small(time ? 'Combined runtime' : 'Usage at API list prices'),
     '<div class="summary">'+stat(prompts,sum.prompts === 1 ? 'Prompt' : 'Prompts')+other+'</div>')
-  const message = !shown.length || !part ? '' : rule+'<h2>'+count(shown.length,'prompt')+' accounted for <span class="accent">'+percent(part,all)+'</span> of '+(time ? 'combined runtime' : 'usage')+'.</h2>'+
+  const groups = by && !only ? groupList(inside,by,time,all) : undefined
+  const message = groups ? groups.message : !shown.length || !part ? '' : rule+'<h2>'+count(shown.length,'prompt')+' accounted for <span class="accent">'+percent(part,all)+'</span> of '+(time ? 'combined runtime' : 'usage')+'.</h2>'+
     ribbon(values,rest)+spread('<b>'+fmt(part)+'</b> · '+count(shown.length,time ? 'longest run' : 'costliest prompt'),fmt(rest)+' · Everything else')
   const missing = typed.filter(i => !i.runs.length).length
   const top = panel(hero+message+'<div class="foot">'+small(time ? TIME_NOTE+(approx ? ' ≈ includes estimates.' : '') : 'Your subscription bill and usage limits are separate.　<a href="/how-it-works">How costs are calculated ↗</a>')+'</div>')
@@ -64,8 +106,9 @@ export function biggest() {
   const hidden = ranked.length-shown.length, more = hidden+Math.max(0,outside.length-3)
   const bottom = !more && !(time && missing) ? '' : panel(spread('<h3>'+(hidden ? (everything ? 'All' : 'Other')+' '+count(everything ? ranked.length : hidden,'prompt') : 'All rows')+'</h3>'+(time && missing ? small(count(missing,'prompt')+' without a recorded duration: —') : ''),
     more ? `<a class="btn" href="${link({ all: everything ? undefined : 1 })}">${everything ? 'Show fewer　⌃' : 'Show all　⌄'}</a>` : ''))
-  const heading = title(time ? 'Longest runs' : 'Costliest prompts',time ? 'Sorted by recorded runtime' : 'Bar heights are relative to each prompt')
-  return top+heading+panel(head+list+group,'table')+bottom
+  const heading = spread('<h2>'+(time ? 'Longest runs' : groups ? 'Costliest '+GROUPS[by].toLowerCase() : 'Costliest prompts')+'</h2>',byRow(by,time),'title')
+  if (groups) return top+heading+groups.table
+  return chip+top+heading+panel(head+list+group,'table')+bottom
 }
 
 // The shortest run of neighbouring bars with at least half of the total.
@@ -153,9 +196,9 @@ export function trend() {
     spread(small(esc(when(p.from)+' – '+when(p.to))+(week ? '<br>* Excluded from the comparison' : '')),highlighted))
 
   const typed = inside.filter(i => i.kind === 'prompt')
-  const ranked = rank(time ? typed.filter(i => i.runs.length) : typed,time ? 'recorded' : 'dollars').slice(0,4)
-  const most = ranked.length ? total([ranked[0]])[time ? 'recorded' : 'dollars'] : 0
-  const promptItem = item => { const v = total([item])[time ? 'recorded' : 'dollars']; return row(['<div class="clip">'+esc(item.prompt.slice(0,300))+'</div>',meter(v/most),right(fmt(v))],'item','a',` data-open="prompt" href="${open(item)}"`) }
+  const ranked = rank(time ? typed.filter(i => i.runs.length) : typed,time ? 'combined' : 'dollars').slice(0,4)
+  const most = ranked.length ? total([ranked[0]])[time ? 'combined' : 'dollars'] : 0
+  const promptItem = item => { const v = total([item])[time ? 'combined' : 'dollars']; return row(['<div class="clip">'+esc(item.prompt.slice(0,300))+'</div>',meter(v/most),right(time ? runtime(item) : fmt(v))],'item','a',` data-open="prompt" href="${open(item)}"`) }
   const list = panel('<h3>'+(time ? 'Longest runs · Full selection' : 'Costliest prompts · Full selection')+'</h3>'+(ranked.length ? ranked.map(promptItem).join('') : small('No typed prompts in this period.')))
   const kinds = ['Cache reads','Cache writes','New input','Output'].map((label,i) => [label,sum.parts[i]]).sort((a,b) => b[1]-a[1])
   const bottom = time ? list : '<div class="duo">'+list+panel('<h3>Token costs · Full selection</h3>'+kinds.map(([k,v]) => row([k,meter(v/(sum.dollars || 1)),right(money(v))],'item')).join(''))+'</div>'

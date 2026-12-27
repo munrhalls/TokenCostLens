@@ -1,9 +1,28 @@
 {
   "name": "tokencostlens",
   "version": "1.0.1",
-  "description": "See where your Claude Code and Codex CLI token dollars went, and open any amount down to the prompt behind it.",
+  "description": "Claude Code and Codex CLI cost and token usage: see where your token dollars went, and open any amount down to the prompt behind it.",
+  "keywords": [
+    "claude-code",
+    "claude",
+    "anthropic",
+    "codex-cli",
+    "codex",
+    "openai",
+    "cost",
+    "usage",
+    "token-usage",
+    "token-cost",
+    "llm-cost",
+    "cost-tracker",
+    "usage-tracker",
+    "ai-cost",
+    "tokens",
+    "cli"
+  ],
   "type": "module",
   "license": "MIT",
+  "homepage": "https://munrhalls.github.io/TokenCostLens/",
   "repository": "github:munrhalls/TokenCostLens",
   "bin": {
     "tokencostlens": "start.mjs"
@@ -11,6 +30,7 @@
   "files": [
     "start.mjs",
     "server.mjs",
+    "json.mjs",
     "read-claude.mjs",
     "read-codex.mjs",
     "costs.mjs",

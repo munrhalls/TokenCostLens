@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
 import { build } from '../costs.mjs'
+import { summary } from '../json.mjs'
 import { conversations, MODELS, read, readAll, textOf, write } from './invent.mjs'
 
 const RUNS = { numRuns: 500 }
@@ -25,6 +26,13 @@ test('Every total equals the sum of its parts.', async () => {
       same(s.incomplete.total, add(s.incomplete.noCall, c => c.cost) + add(s.incomplete.noPrompt, c => c.cost), 'incomplete')
       same(s.found, s.total + s.incomplete.total, 'found')
       assert.ok(s.calls.every(c => c.prompt.text.trim() && c.cost != null), 'a call in Costs has no prompt or no price')
+    }
+    // What --json prints has the same totals.
+    const printed = summary(x)
+    for (const k of ['claude', 'codex']) {
+      for (const f of ['found', 'total']) assert.equal(printed[k][f], x[k][f])
+      assert.equal(printed[k].incomplete.total, x[k].incomplete.total)
+      for (const f of ['projects', 'conversations']) assert.deepEqual(printed[k][f].map(y => y.total), x[k][f].slice(0, 5).map(y => y.total))
     }
     // No invented call is lost, and the order in which files arrive changes nothing.
     assert.equal(add(sides(x), s => everyCall(s).length), add(list, c => c.events.filter(e => e.kind === 'call').length))

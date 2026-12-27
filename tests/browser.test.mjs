@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { chromium, firefox, webkit } from 'playwright'
 import { textOf, write } from './invent.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
@@ -33,9 +33,14 @@ function invent(home) {
   return prompts
 }
 
-// Starts the app on invented traces, opens it in Chrome and clicks through both tabs the way a person would:
+// Chrome, Firefox and WebKit (Safari's engine), and on Windows also Edge.
+const BROWSERS = [['Chrome', chromium, { channel: 'chrome' }], ['Firefox', firefox], ['WebKit', webkit],
+  ...process.platform === 'win32' ? [['Edge', chromium, { channel: 'msedge' }]] : []]
+
+// Starts the app on invented traces, opens it in each browser and clicks through both tabs the way a person would:
 // every row on every list, level by level, down to a call. Each call must show a prompt from its trace.
 // Every request the browser makes is written down; none may leave this computer.
+// A browser that can't start is left out with a note; on GitHub's machines (CI) that fails the test.
 test('Any amount I click leads to a prompt, and the app contacts nothing outside this computer.', async t => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-')), prompts = invent(home)
   const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
@@ -44,84 +49,95 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     app.stdout.on('data', d => { const m = String(d).match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)$/m); if (m) resolve(m[1]) })
     app.on('exit', () => reject(Error('the app stopped')))
   })
-  const browser = await chromium.launch({ channel: 'chrome' })
-  t.after(() => browser.close())
-  const page = await browser.newPage(), outside = [], errors = []
-  page.on('request', r => { if (!r.url().startsWith(url)) outside.push(r.url()) })
-  page.on('pageerror', e => errors.push(e.message))
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-  page.setDefaultTimeout(30000) // the Windows and macOS test machines can be slow
-  await page.goto(url)
-  await page.waitForSelector('html[data-ready="yes"]')
-
-  const place = () => page.evaluate(() => location.hash), go = hash => page.evaluate(h => new Promise(done => { if (location.hash === h) return done(); addEventListener('hashchange', () => done(), { once: true }); location.hash = h }), hash)
-  // A click changes the address first and draws the new screen a moment later: wait for both.
-  const click = async target => {
-    await page.evaluate(() => { window.drawn = new Promise(done => addEventListener('hashchange', () => done(), { once: true })) })
-    await target.click()
-    await page.evaluate(() => window.drawn)
-  }
-  const openRows = async () => {
-    const more = page.getByRole('button', { name: /^Everything else/ })
-    while (await more.count()) { await more.first().focus(); await page.keyboard.press('Enter') }
-    return page.locator('main a.row').evaluateAll(rows => rows.map(r => r.getAttribute('href')))
-  }
-  for (const [tool, name] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
-    await page.getByRole('link', { name, exact: true }).click()
-    await page.waitForSelector(`#tabs a[href="#/${tool}"][aria-current="page"]`)
-    const seen = new Set(), waiting = ['#/' + tool]
-    let calls = 0
-    while (waiting.length) {
-      const hash = waiting.pop()
-      if (seen.has(hash)) continue
-      seen.add(hash)
-      await go(hash)
-      const text = await page.locator('main').innerText()
-      assert.doesNotMatch(text, /undefined|NaN|not recorded|\[object/)
-      if (hash.includes('/x/')) {
-        calls++
-        assert.ok(prompts.some(p => p.includes(' for ' + tool) && text.includes(p)), 'no prompt at ' + hash)
-        assert.match(text, /Check this number/)
-      } else waiting.push(...await openRows())
+  let ran = 0
+  for (const [browserName, engine, options] of BROWSERS) {
+    let browser
+    try { browser = await engine.launch(options) } catch (e) {
+      if (process.env.CI) throw e
+      t.diagnostic(browserName + ' does not start on this computer, so it was left out.')
+      continue
     }
-    assert.equal(calls, 49, 'every call with a prompt and a price was opened')
-
-    // By mouse from the total to the raw line, then Back and reload.
-    await go('#/' + tool)
-    for (const level of ['/p/', '/c/', '/x/']) { await click(page.locator('main a.row').first()); assert.ok((await place()).includes(level)) }
-    await page.getByRole('button', { name: 'Show the raw line' }).last().click()
-    await page.locator('.raw', { hasText: 'output_tokens' }).waitFor()
-    const at = await place(), shown = await page.locator('h1').innerText()
-    await page.goBack()
-    assert.ok((await place()).includes('/c/'))
-    await page.goForward()
-    await page.reload()
+    t.after(() => browser.close())
+    ran++
+    const page = await browser.newPage(), outside = [], errors = []
+    page.on('request', r => { if (!r.url().startsWith(url)) outside.push(r.url()) })
+    page.on('pageerror', e => errors.push(e.message))
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+    page.setDefaultTimeout(30000) // the Windows and macOS test machines can be slow
+    await page.goto(url)
     await page.waitForSelector('html[data-ready="yes"]')
-    assert.equal(await place(), at)
-    assert.equal(await page.locator('h1').innerText(), shown)
 
-    // What is only partly there has its own screen.
-    await go('#/' + tool)
-    await click(page.getByRole('link', { name: /^Incomplete traces/ }))
-    const groups = await page.locator('main h2').allInnerTexts()
-    assert.equal(groups.length, tool === 'claude' ? 4 : 3, groups.join())
+    const place = () => page.evaluate(() => location.hash), go = hash => page.evaluate(h => new Promise(done => { if (location.hash === h) return done(); addEventListener('hashchange', () => done(), { once: true }); location.hash = h }), hash)
+    // A click changes the address first and draws the new screen a moment later: wait for both.
+    const click = async target => {
+      await page.evaluate(() => { window.drawn = new Promise(done => addEventListener('hashchange', () => done(), { once: true })) })
+      await target.click()
+      await page.evaluate(() => window.drawn)
+    }
+    const openRows = async () => {
+      const more = page.getByRole('button', { name: /^Everything else/ })
+      while (await more.count()) { await more.first().focus(); await page.keyboard.press('Enter') }
+      return page.locator('main a.row').evaluateAll(rows => rows.map(r => r.getAttribute('href')))
+    }
+    for (const [tool, name] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
+      await page.getByRole('link', { name, exact: true }).click()
+      await page.waitForSelector(`#tabs a[href="#/${tool}"][aria-current="page"]`)
+      const seen = new Set(), waiting = ['#/' + tool]
+      let calls = 0
+      while (waiting.length) {
+        const hash = waiting.pop()
+        if (seen.has(hash)) continue
+        seen.add(hash)
+        await go(hash)
+        const text = await page.locator('main').innerText()
+        assert.doesNotMatch(text, /undefined|NaN|not recorded|\[object/)
+        if (hash.includes('/x/')) {
+          calls++
+          assert.ok(prompts.some(p => p.includes(' for ' + tool) && text.includes(p)), 'no prompt at ' + hash)
+          assert.match(text, /Check this number/)
+        } else waiting.push(...await openRows())
+      }
+      assert.equal(calls, 49, 'every call with a prompt and a price was opened')
+
+      // By mouse from the total to the raw line, then Back and reload.
+      await go('#/' + tool)
+      for (const level of ['/p/', '/c/', '/x/']) { await click(page.locator('main a.row').first()); assert.ok((await place()).includes(level)) }
+      await page.getByRole('button', { name: 'Show the raw line' }).last().click()
+      await page.locator('.raw', { hasText: 'output_tokens' }).waitFor()
+      const at = await place(), shown = await page.locator('h1').innerText()
+      await page.goBack()
+      assert.ok((await place()).includes('/c/'))
+      await page.goForward()
+      await page.reload()
+      await page.waitForSelector('html[data-ready="yes"]')
+      assert.equal(await place(), at)
+      assert.equal(await page.locator('h1').innerText(), shown)
+
+      // What is only partly there has its own screen.
+      await go('#/' + tool)
+      await click(page.getByRole('link', { name: /^Incomplete traces/ }))
+      const groups = await page.locator('main h2').allInnerTexts()
+      assert.equal(groups.length, tool === 'claude' ? 4 : 3, groups.join())
+    }
+    // The two other pages in the menu, and back to the costs.
+    const menu = page.getByRole('navigation', { name: 'Pages' })
+    await menu.getByRole('link', { name: 'How it works' }).click()
+    await page.getByRole('heading', { name: 'Check it yourself' }).waitFor()
+    assert.equal(await page.locator('.flow > div').count(), 5)
+    assert.match(await page.locator('main').innerText(), /Limits: Claude Code[^]*Limits: Codex/)
+    assert.doesNotMatch(await page.locator('main').innerText(), /undefined|NaN|\[object/)
+    await menu.getByRole('link', { name: 'About' }).click()
+    await page.getByText('Nothing is sent out').waitFor()
+    await menu.getByRole('link', { name: 'Costs' }).click()
+    await page.getByRole('heading', { name: 'Top 5 projects' }).waitFor()
+    assert.deepEqual(outside, [], browserName)
+    assert.deepEqual(errors, [], browserName)
+    await browser.close()
   }
-  // The two other pages in the menu, and back to the costs.
-  const menu = page.getByRole('navigation', { name: 'Pages' })
-  await menu.getByRole('link', { name: 'How it works' }).click()
-  await page.getByRole('heading', { name: 'Check it yourself' }).waitFor()
-  assert.equal(await page.locator('.flow > div').count(), 5)
-  assert.match(await page.locator('main').innerText(), /Limits: Claude Code[^]*Limits: Codex/)
-  assert.doesNotMatch(await page.locator('main').innerText(), /undefined|NaN|\[object/)
-  await menu.getByRole('link', { name: 'About' }).click()
-  await page.getByText('Nothing is sent out').waitFor()
-  await menu.getByRole('link', { name: 'Costs' }).click()
-  await page.getByRole('heading', { name: 'Top 5 projects' }).waitFor()
+  assert.ok(ran, 'no browser started')
 
   // Other sites and other files are refused.
   const status = (where, headers) => fetch(url + where, { headers }).then(r => r.status)
   assert.equal(await status('traces', { 'Sec-Fetch-Site': 'cross-site' }), 403)
   assert.equal(await status('line?line=1&file=' + encodeURIComponent(path.join(REPO, 'package.json'))), 404)
-  assert.deepEqual(outside, [])
-  assert.deepEqual(errors, [])
 })

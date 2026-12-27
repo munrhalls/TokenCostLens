@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci
-      - run: npx playwright install --with-deps chrome
+      - run: npx playwright install --with-deps chrome firefox webkit
       - run: npm test
       # Pack the app, install the package into a folder with a space in its name, and start it once.
       - name: Start the packed app

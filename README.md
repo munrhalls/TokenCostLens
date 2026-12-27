@@ -48,7 +48,7 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 
 The page **How it works** has the full list.
 
-The tests run on GitHub's Linux, Windows and macOS machines, on Node 22 and the newest LTS, with Chrome.
+The tests run on GitHub's Linux, Windows and macOS machines, on Node 22 and the newest LTS. The browser test runs in Chrome, Firefox and WebKit (Safari's engine), and on Windows also in Edge.
 
 ## License
 

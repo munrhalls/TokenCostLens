@@ -13,12 +13,6 @@ body { margin: 0; padding-top: 88px; background: var(--bg); color: var(--ink); f
 #menu { margin-left: auto; display: flex; padding: 3px; border: 1px solid #333; border-radius: 99px; font-size: 13px; }
 #menu a { padding: 5px 15px; border-radius: 99px; color: #d0d0d0; text-decoration: none; }
 #menu a[aria-current] { background: #fff; color: #000; }
-@media (max-width: 700px) {
-  body { padding-top: 0; }
-  .appbar { position: static; height: auto; flex-wrap: wrap; padding: 8px 24px 12px; }
-  .appbar img { width: 48px; height: 48px; }
-  #menu { margin: 0; }
-}
 :focus-visible { outline: 2px solid var(--edge); outline-offset: 2px; }
 header, main { max-width: 960px; margin: 0 auto; padding: 18px 24px 0; }
 main { padding-bottom: 60px; }
@@ -80,7 +74,15 @@ tr:last-child td { font-weight: 500; border: 0; }
 .text p, .text ul { max-width: 700px; }
 .drawing { aspect-ratio: 1000 / 600; margin: 16px 0; }
 .drawing svg { display: block; width: 100%; }
-@media (max-width: 700px) {
-  .flow { grid-template-columns: 1fr; }
-  .flow div + div::before { content: '↓'; left: 12px; top: -25px; }
+
+/* Below 960 px one page stands in for the app. Only CSS switches, so a wider window brings the app back at once. */
+#small { display: none; }
+@media (max-width: 959.98px) {
+  body { padding: 0; background: #000; color: #fff; }
+  body > :not(#small) { display: none !important; }
+  #small { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; box-sizing: border-box; min-height: 100vh; padding: 32px 24px; text-align: center; font-weight: 300; }
+  #small b { font-size: 25px; font-weight: 300; letter-spacing: .085em; }
+  #small p { margin: 0; max-width: 440px; font-size: 19px; text-wrap: balance; }
+  #small code { padding: 8px 20px; border: 1px solid #333; border-radius: 99px; font-size: 15px; }
+  #small .invite { font-size: 14px; color: #b4b4b4; }
 }

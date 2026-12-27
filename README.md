@@ -48,7 +48,7 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 
 The page **How it works** has the full list.
 
-Tested so far on Linux with Chrome.
+The tests run on GitHub's Linux, Windows and macOS machines, on Node 22 and the newest LTS, with Chrome.
 
 ## License
 

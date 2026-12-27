@@ -1,0 +1,67 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['22', 'lts/*']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npx playwright install --with-deps chrome
+      - run: npm test
+      # Pack the app, install the package into a folder with a space in its name, and start it once.
+      - name: Start the packed app
+        shell: bash
+        run: |
+          npm pack
+          mkdir "packed app"
+          cd "packed app"
+          echo '{}' > package.json  # so that npm installs here, not into the project above
+          npm install --no-save ../tokencostlens-*.tgz
+          node --input-type=module <<'END'
+          import { spawn, spawnSync } from 'node:child_process'
+          import path from 'node:path'
+          const windows = process.platform === 'win32', bin = path.resolve('node_modules/.bin/tokencostlens')
+          // On Windows the installed command is a .cmd file, which only a shell can start.
+          const app = windows ? spawn(`"${bin}.cmd" --no-open`, { shell: true }) : spawn(bin, ['--no-open'], { detached: true })
+          const stop = code => {
+            if (windows) spawnSync('taskkill', ['/T', '/F', '/PID', String(app.pid)])
+            else try { process.kill(-app.pid) } catch {}
+            process.exit(code)
+          }
+          let out = ''
+          const fail = why => { console.error(why + '\n' + out); stop(1) }
+          setTimeout(() => fail('No answer in 60 seconds.'), 60000)
+          app.on('exit', () => fail('The app stopped.'))
+          app.stderr.on('data', d => { out += d })
+          app.stdout.on('data', async d => {
+            out += d
+            const url = out.match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)$/m)?.[1]
+            if (!url) return
+            app.stdout.removeAllListeners('data')
+            try {
+              for (const where of ['', 'page/page.mjs', 'page/page.css', 'costs.mjs', 'traces']) {
+                const r = await fetch(url + where), body = await r.text()
+                if (!r.ok || (where === 'traces' && !body.includes('"done":true'))) fail('Wrong answer for /' + where)
+              }
+            } catch (e) { fail(e.message) }
+            console.log('The packed app started and answered: ' + url)
+            stop(0)
+          })
+          END

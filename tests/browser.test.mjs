@@ -39,7 +39,7 @@ function invent(home) {
 test('Any amount I click leads to a prompt, and the app contacts nothing outside this computer.', async t => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-')), prompts = invent(home)
   const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
-  t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true }) })
+  t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
   const url = await new Promise((resolve, reject) => {
     app.stdout.on('data', d => { const m = String(d).match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)$/m); if (m) resolve(m[1]) })
     app.on('exit', () => reject(Error('the app stopped')))
@@ -50,11 +50,17 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
   page.on('request', r => { if (!r.url().startsWith(url)) outside.push(r.url()) })
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
-  page.setDefaultTimeout(5000)
+  page.setDefaultTimeout(30000) // the Windows and macOS test machines can be slow
   await page.goto(url)
   await page.waitForSelector('html[data-ready="yes"]')
 
   const place = () => page.evaluate(() => location.hash), go = hash => page.evaluate(h => new Promise(done => { if (location.hash === h) return done(); addEventListener('hashchange', () => done(), { once: true }); location.hash = h }), hash)
+  // A click changes the address first and draws the new screen a moment later: wait for both.
+  const click = async target => {
+    await page.evaluate(() => { window.drawn = new Promise(done => addEventListener('hashchange', () => done(), { once: true })) })
+    await target.click()
+    await page.evaluate(() => window.drawn)
+  }
   const openRows = async () => {
     const more = page.getByRole('button', { name: /^Everything else/ })
     while (await more.count()) { await more.first().focus(); await page.keyboard.press('Enter') }
@@ -62,6 +68,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
   }
   for (const [tool, name] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
     await page.getByRole('link', { name, exact: true }).click()
+    await page.waitForSelector(`#tabs a[href="#/${tool}"][aria-current="page"]`)
     const seen = new Set(), waiting = ['#/' + tool]
     let calls = 0
     while (waiting.length) {
@@ -81,7 +88,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
 
     // By mouse from the total to the raw line, then Back and reload.
     await go('#/' + tool)
-    for (const level of ['/p/', '/c/', '/x/']) { await page.locator('main a.row').first().click(); assert.ok((await place()).includes(level)) }
+    for (const level of ['/p/', '/c/', '/x/']) { await click(page.locator('main a.row').first()); assert.ok((await place()).includes(level)) }
     await page.getByRole('button', { name: 'Show the raw line' }).last().click()
     await page.locator('.raw', { hasText: 'output_tokens' }).waitFor()
     const at = await place(), shown = await page.locator('h1').innerText()
@@ -95,7 +102,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
 
     // What is only partly there has its own screen.
     await go('#/' + tool)
-    await page.getByRole('link', { name: /^Incomplete traces/ }).click()
+    await click(page.getByRole('link', { name: /^Incomplete traces/ }))
     const groups = await page.locator('main h2').allInnerTexts()
     assert.equal(groups.length, tool === 'claude' ? 4 : 3, groups.join())
   }

@@ -79,7 +79,7 @@ function sendLine(res, query, refuse) {
   const file = query.get('file'), number = Number(query.get('line'))
   if (!listed.has(file) || !(number >= 1)) return refuse(404, 'Not a trace this app listed.')
   fs.readFile(file, 'utf8', (e, text) => {
-    const line = e ? undefined : text.split('\n')[number - 1]
+    const line = e ? undefined : text.split('\n')[number - 1]?.replace(/\r$/, '')
     if (line === undefined) return refuse(404, 'This line is no longer in the trace.')
     res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end(line)
   })

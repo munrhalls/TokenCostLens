@@ -1,0 +1,102 @@
+// Serves the page and the traces, on this computer only. Files are read by 4 worker threads, newest first.
+import fs from 'node:fs'
+import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
+import { isMainThread, parentPort, Worker } from 'node:worker_threads'
+import { readClaude } from './read-claude.mjs'
+import { readCodex } from './read-codex.mjs'
+
+if (!isMainThread) parentPort?.on('message', ({ file, tool }) => {
+  let record
+  try { record = (tool === 'claude' ? readClaude : readCodex)(fs.readFileSync(file, 'utf8'), file) } catch (e) { record = unreadable(file, tool, e) }
+  parentPort.postMessage(JSON.stringify(record))
+})
+
+const unreadable = (file, tool, e) => ({ tool, file, title: '', cwd: '', start: null, end: null, calls: [], prompts: [], own: null, damaged: [{ line: 1, reason: 'This file can’t be read: ' + (e.code ?? e.message) }] })
+
+const HEADERS = {
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
+}
+const PAGE = {
+  '/': ['page/index.html', 'text/html'], '/page/page.mjs': ['page/page.mjs', 'text/javascript'],
+  '/page/page.css': ['page/page.css', 'text/css'], '/costs.mjs': ['costs.mjs', 'text/javascript'],
+}
+
+function folders() {
+  const claude = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), codex = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
+  return { claude: [path.join(claude, 'projects')], codex: [path.join(codex, 'sessions'), path.join(codex, 'archived_sessions')] }
+}
+
+function listTraces() {
+  const found = []
+  for (const [tool, list] of Object.entries(folders())) for (const folder of list) {
+    let entries = []
+    try { entries = fs.readdirSync(folder, { recursive: true, withFileTypes: true }) } catch { /* no such folder: no traces there */ }
+    for (const e of entries) if (e.isFile() && e.name.endsWith('.jsonl')) try {
+      const file = path.join(e.parentPath, e.name), { size, mtimeMs } = fs.statSync(file)
+      found.push({ file, tool, size, time: mtimeMs })
+    } catch { /* deleted a moment ago */ }
+  }
+  return found.sort((a, b) => b.time - a.time)
+}
+
+const listed = new Set(), read = new Map()
+
+function sendTraces(res) {
+  const list = listTraces(), send = o => res.write(o + '\n'), wanted = []
+  let left = list.length, open = true
+  const workers = new Set()
+  const finish = () => { workers.forEach(w => w.terminate()); if (open) res.end(JSON.stringify({ done: true, folders: folders() }) + '\n') }
+  res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-ndjson; charset=utf-8' })
+  send(JSON.stringify({ files: left }))
+  for (const f of list) {
+    listed.add(f.file)
+    const known = read.get(f.file)
+    if (known?.size === f.size && known.time === f.time) { send(known.record); left-- } else wanted.push(f)
+  }
+  if (!left) return finish()
+  res.on('close', () => { open = false; workers.forEach(w => w.terminate()) })
+
+  const start = () => {
+    const worker = new Worker(new URL(import.meta.url))
+    let f
+    const next = () => { if (open && (f = wanted.shift())) worker.postMessage({ file: f.file, tool: f.tool }) }
+    const done = record => { read.set(f.file, { size: f.size, time: f.time, record }); if (open) send(record); if (!--left) finish() }
+    workers.add(worker)
+    worker.on('message', record => { done(record); next() })
+    // A file that breaks its worker (too big for memory) is listed like any other damaged one.
+    worker.on('error', e => { workers.delete(worker); if (f) done(JSON.stringify(unreadable(f.file, f.tool, e))); if (open && wanted.length) start() })
+    next()
+  }
+  for (let i = Math.min(4, wanted.length); i > 0; i--) start()
+}
+
+function sendLine(res, query, refuse) {
+  const file = query.get('file'), number = Number(query.get('line'))
+  if (!listed.has(file) || !(number >= 1)) return refuse(404, 'Not a trace this app listed.')
+  fs.readFile(file, 'utf8', (e, text) => {
+    const line = e ? undefined : text.split('\n')[number - 1]
+    if (line === undefined) return refuse(404, 'This line is no longer in the trace.')
+    res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end(line)
+  })
+}
+
+export const serve = port => new Promise((resolve, reject) => {
+  const server = http.createServer((req, res) => {
+    const refuse = (code, why) => res.writeHead(code, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end(why), at = server.address().port
+    if (![`127.0.0.1:${at}`, `localhost:${at}`].includes(req.headers.host)) return refuse(403, 'Only this computer can open this app.')
+    if (!['same-origin', 'none', undefined].includes(req.headers['sec-fetch-site'])) return refuse(403, 'Other sites can’t open this app.')
+    if (req.method !== 'GET') return refuse(405, 'Only GET.')
+    const [where, query] = req.url.split('?')
+    if (where === '/traces') return sendTraces(res)
+    if (where === '/line') return sendLine(res, new URLSearchParams(query), refuse)
+    if (where === '/favicon.ico') return res.writeHead(204, HEADERS).end()
+    if (!Object.hasOwn(PAGE, where)) return refuse(404, 'Nothing here.')
+    const [file, type] = PAGE[where]
+    res.writeHead(200, { ...HEADERS, 'Content-Type': type + '; charset=utf-8' }).end(fs.readFileSync(new URL(file, import.meta.url)))
+  })
+  server.on('error', reject)
+  server.listen(port, '127.0.0.1', () => resolve(server.address().port))
+})

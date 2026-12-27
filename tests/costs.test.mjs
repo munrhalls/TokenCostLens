@@ -1,0 +1,112 @@
+// Each test invents hundreds of traces and tries to break the sentence in its name.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as fc from 'fast-check'
+import { build } from '../costs.mjs'
+import { conversations, MODELS, read, readAll, textOf, write } from './invent.mjs'
+
+const RUNS = { numRuns: 500 }
+const add = (list, f = x => x) => list.reduce((t, x) => t + (f(x) ?? 0), 0)
+const same = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-6, `${what}: ${a} is not ${b}`)
+const sides = x => [x.claude, x.codex]
+const everyCall = s => [...s.calls, ...s.incomplete.noPrompt, ...s.incomplete.noPrice]
+
+// Invents conversations with prompts, calls and gaps, then adds up every list by hand:
+// calls to conversations, conversations to projects, projects to the total, and the incomplete parts to the rest.
+test('Every total equals the sum of its parts.', async () => {
+  await fc.assert(fc.property(conversations, list => {
+    const records = readAll(list), x = build(records)
+    for (const s of sides(x)) {
+      for (const c of s.conversations) same(c.total, add(c.calls, y => y.cost), 'conversation')
+      for (const p of s.projects) same(p.total, add(p.conversations, c => c.total), 'project')
+      same(s.total, add(s.projects, p => p.total), 'projects')
+      same(s.total, add(s.conversations, c => c.total), 'conversations')
+      same(s.total, add(s.calls, c => c.cost), 'calls')
+      same(s.incomplete.total, add(s.incomplete.noCall, c => c.cost) + add(s.incomplete.noPrompt, c => c.cost), 'incomplete')
+      same(s.found, s.total + s.incomplete.total, 'found')
+      assert.ok(s.calls.every(c => c.prompt.text.trim() && c.cost != null), 'a call in Costs has no prompt or no price')
+    }
+    // No invented call is lost, and the order in which files arrive changes nothing.
+    assert.equal(add(sides(x), s => everyCall(s).length), add(list, c => c.events.filter(e => e.kind === 'call').length))
+    const turned = build([...records].reverse())
+    for (const k of ['claude', 'codex']) { same(turned[k].total, x[k].total, 'other order'); same(turned[k].found, x[k].found, 'other order') }
+  }), RUNS)
+})
+
+// The prices here were typed in a second time from the two official pages, not taken from the app.
+// Each invented call is multiplied by hand and compared with what the app says.
+const LIST = { // input, output, read from cache; dollars per million
+  'claude-opus-5-6': [4, 20, .2], 'claude-sonnet-5-5': [2, 10, .1], 'claude-haiku-5-5': [.1, .5, .01], 'claude-opus-4-5-20251101': [5, 25, .5],
+  'claude-sonnet-4-6': [3, 15, .3], 'claude-fable-5-1': [10, 50, .25], 'gpt-6.3-astra': [8, 40, .4], 'gpt-6-luna': [.1, .5, .01], 'gpt-5.5': [5, 30, .5], 'gpt-5.4-mini': [.75, 4.5, .075],
+}
+function byHand(tool, e) {
+  if (!LIST[e.model]) return null
+  const [input, output, cached] = LIST[e.model], prompt = e.read + e.write5m + e.input + (tool === 'claude' ? e.write1h : 0)
+  if (tool === 'codex') {
+    if (e.write5m && ['gpt-5.5', 'gpt-5.4-mini'].includes(e.model)) return null // no price published for writing to cache
+    const long = prompt > 272000 && e.model !== 'gpt-5.4-mini'
+    return ((e.input * input + e.write5m * input * 1.25 + e.read * cached) * (long ? 2 : 1) + e.output * output * (long ? 1.5 : 1)) / 1e6
+  }
+  if (e.fast && e.model !== 'claude-opus-5-6') return null // no fast mode price published
+  let v = (e.input * input + e.write5m * input * 1.25 + e.write1h * input * 2 + e.read * cached + e.output * output) / 1e6
+  if (e.model === 'claude-haiku-5-5' && prompt > 100000) v *= 5
+  if (e.fast) v *= 2
+  if (e.us && e.model !== 'claude-opus-4-5-20251101') v *= 1.1
+  return v + e.searches * .01
+}
+test('A call costs its tokens times the list price.', async () => {
+  assert.equal(Object.keys(LIST).length, MODELS.claude.length + MODELS.codex.length - 2)
+  await fc.assert(fc.property(conversations, list => {
+    const x = build(readAll(list))
+    for (const c of list) {
+      const lines = write(c), found = new Map(everyCall(x[c.tool]).filter(y => y.file === c.file).map(y => [lines[y.line - 1].id, y]))
+      for (const e of c.events) if (e.kind === 'call') {
+        const expected = byHand(c.tool, e), got = found.get(e.id).cost
+        if (expected == null) assert.equal(got, null, e.model + ' has no public price for this call')
+        else same(got, expected, e.model)
+      }
+    }
+  }), RUNS)
+})
+
+// Copies the beginning of a conversation into a second, later file, as both tools do when a conversation is continued.
+// Nothing may be added, and the calls must stay in the earlier conversation.
+test('The same call in two files is counted once.', async () => {
+  await fc.assert(fc.property(conversations, fc.nat(), fc.nat(), fc.boolean(), (list, which, length, first) => {
+    const c = list[which % list.length], events = c.events.slice(0, 1 + length % 12)
+    // The later file's own cost total includes the earlier conversation, so it must not be used.
+    const later = { ...c, extra: events.some(e => e.kind === 'call') ? 9999 : null, minute: c.minute + 1, file: `/traces/${c.tool}/continued.jsonl`, events }
+    const records = readAll(list), copy = readAll([later])[0]
+    const before = build(records), after = build(first ? [copy, ...records] : [...records, copy])
+    for (const k of ['claude', 'codex']) {
+      same(after[k].found, before[k].found, 'found')
+      same(after[k].total, before[k].total, 'total')
+      assert.deepEqual(everyCall(after[k]).map(y => y.id).sort(), everyCall(before[k]).map(y => y.id).sort())
+    }
+  }), RUNS)
+})
+
+// Breaks one line: cut off in the middle, replaced by rubbish, or with counts that are no numbers. Or a whole trace from an unknown Codex version.
+// The broken line must be listed with a reason, and every call on the other lines must cost what it cost before.
+test('A damaged trace never disappears silently and never changes another trace\'s cost.', async () => {
+  const rubbish = fc.constantFrom('null', '[]', '7', '"text"', '{', '\u0000\u0001', '{"type":"assistant","message":{"id":"a","model":"claude-opus-5-6","usage":{"input_tokens":"many","output_tokens":1}}}')
+  await fc.assert(fc.property(conversations, fc.nat(), fc.nat(), fc.nat(), fc.option(rubbish), (list, which, where, cut, junk) => {
+    const c = list[which % list.length], lines = write(c)
+    if (!lines.length) return
+    const at = where % lines.length, { raw, id } = lines[at]
+    const isJunk = junk != null && !(c.tool === 'codex' && junk.startsWith('{"type":"assistant"'))
+    const broken = lines.map((l, i) => i === at ? { raw: isJunk ? junk : raw.slice(0, 1 + cut % (raw.length - 1)) } : l)
+    const records = readAll(list), before = build(records)[c.tool], after = build(records.map(r => r.file === c.file ? read(c.tool, textOf(broken), c.file) : r))[c.tool]
+    const entry = after.incomplete.damaged.find(d => d.file === c.file && d.line === at + 1)
+    assert.ok(entry?.reason, 'the broken line is not listed')
+    const costs = new Map(everyCall(after).map(y => [y.file + y.line, y.cost]))
+    for (const y of everyCall(before)) if (y.file !== c.file || lines[y.line - 1].id !== id || id == null) assert.equal(costs.get(y.file + y.line), y.cost)
+    const others = s => add(s.conversations.filter(y => y.file !== c.file), y => y.total)
+    same(others(after), others(before), 'the other traces')
+    // A Codex version that writes its counts in another form
+    const old = read('codex', '{"type":"session_meta","payload":{"cli_version":"0.1"}}\n{"type":"event_msg","payload":{"type":"token_count","info":{"total":5}}}\n', '/traces/codex/old.jsonl')
+    const withOld = build([...records, old]).codex, plain = build(records).codex
+    assert.match(withOld.incomplete.damaged.find(d => d.file === old.file).reason, /0\.1/)
+    same(withOld.found, plain.found, 'an unknown Codex version')
+  }), RUNS)
+})

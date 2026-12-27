@@ -1,0 +1,7 @@
+node_modules/
+*.jsonl
+!tests/**/*.jsonl
+test-results/
+*.png
+!docs/*.png
+.env

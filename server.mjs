@@ -22,6 +22,8 @@ const HEADERS = {
 const PAGE = {
   '/': ['page/index.html', 'text/html'], '/page/page.mjs': ['page/page.mjs', 'text/javascript'],
   '/page/page.css': ['page/page.css', 'text/css'], '/costs.mjs': ['costs.mjs', 'text/javascript'],
+  '/page/logo.svg': ['page/logo.svg', 'image/svg+xml'], '/page/icon.svg': ['page/icon.svg', 'image/svg+xml'],
+  '/page/local.svg': ['page/local.svg', 'image/svg+xml'], '/page/jost.woff2': ['page/jost.woff2', 'font/woff2'],
 }
 
 function folders() {

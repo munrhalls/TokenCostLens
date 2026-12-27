@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>TokenCostLens</title>
+<link rel="icon" href="page/icon.svg">
 <link rel="stylesheet" href="page/page.css">
 <script type="module" src="page/page.mjs"></script>
 </head>
 <body>
+<div class="appbar">
+<img src="page/logo.svg" alt="" width="82" height="82">
+<div class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></div>
+<nav id="menu" aria-label="Pages"><a href="#/">Costs</a><a href="#/how">How it works</a><a href="#/about">About</a></nav>
+</div>
 <header>
 <nav id="tabs" aria-label="Tool"><a href="#/claude">Claude Code</a><a href="#/codex">Codex</a></nav>
 <div id="loading"><span id="count" role="status">Looking for traces</span><progress id="progress" value="0" max="1" aria-label="Traces read"></progress></div>

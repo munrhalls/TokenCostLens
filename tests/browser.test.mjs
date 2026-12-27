@@ -99,6 +99,18 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     const groups = await page.locator('main h2').allInnerTexts()
     assert.equal(groups.length, tool === 'claude' ? 4 : 3, groups.join())
   }
+  // The two other pages in the menu, and back to the costs.
+  const menu = page.getByRole('navigation', { name: 'Pages' })
+  await menu.getByRole('link', { name: 'How it works' }).click()
+  await page.getByRole('heading', { name: 'Check it yourself' }).waitFor()
+  assert.equal(await page.locator('.flow > div').count(), 5)
+  assert.match(await page.locator('main').innerText(), /Limits: Claude Code[^]*Limits: Codex/)
+  assert.doesNotMatch(await page.locator('main').innerText(), /undefined|NaN|\[object/)
+  await menu.getByRole('link', { name: 'About' }).click()
+  await page.getByText('Nothing is sent out').waitFor()
+  await menu.getByRole('link', { name: 'Costs' }).click()
+  await page.getByRole('heading', { name: 'Top 5 projects' }).waitFor()
+
   // Other sites and other files are refused.
   const status = (where, headers) => fetch(url + where, { headers }).then(r => r.status)
   assert.equal(await status('traces', { 'Sec-Fetch-Site': 'cross-site' }), 403)

@@ -1,0 +1,51 @@
+// Reads the text of one Codex CLI trace into the same simple record as read-claude.mjs. No file access here.
+import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './read-claude.mjs'
+
+export function readCodex(text, file) {
+  const calls = new Map(), prompts = [], damaged = [], tools = new Map()
+  let before = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0
+
+  eachLine(text, damaged, (d, line) => {
+    const p = d.payload && typeof d.payload === 'object' ? d.payload : {}, time = timeOf(d)
+    start ??= time
+    end = Math.max(end, time) || null
+    if (d.type === 'session_meta' && !meta) {
+      meta = true
+      if (typeof p.cwd === 'string') cwd = p.cwd
+      version = String(p.cli_version ?? '')
+      subagent = p.thread_source === 'subagent' || !!p.source?.subagent
+      from = p.thread_source === 'guardian_review' ? 'tool' : subagent || p.originator === 'codex_exec' || (p.thread_source ?? 'user') !== 'user' ? 'agent' : 'you'
+    }
+    if (d.type === 'compacted') before.push({ line, text: 'The conversation was compacted' })
+    if (p.type === 'function_call' || p.type === 'custom_tool_call') {
+      const input = p.arguments ?? p.input ?? ''
+      tools.set(p.call_id, oneLine((p.name ?? 'tool') + ' ' + (typeof input === 'string' ? input : JSON.stringify(input))))
+    }
+    if (p.type === 'function_call_output' || p.type === 'custom_tool_call_output')
+      before.push({ line, text: 'Tool result: ' + (tools.get(p.call_id) ?? 'tool'), size: sizeOf(p.output) })
+    if (p.type === 'item_completed' && p.item.type === 'UserMessage') {
+      const s = textOf(p.item.content).trim()
+      if (s) prompts.push({ line, text: cut(s), from })
+    }
+    // What a subagent is asked to do. Codex stores it encrypted: then there is a prompt, but no text.
+    if (p.type === 'agent_message' && subagent && p.recipient !== '/root') {
+      const hidden = !Array.isArray(p.content) || p.content.some(b => b?.type === 'encrypted_content')
+      prompts.push({ line, text: hidden ? null : cut(textOf(p.content).trim()) || null, from: 'agent' })
+    }
+    // Every version writes a running count. A count with no usage line before it comes from a version this reader doesn't know.
+    if (p.type === 'token_count' && p.info && !known) unread ||= line
+    if (d.type === 'token_usage_record') {
+      known = true
+      const u = p.usage, cacheRead = count(u.cached_input_tokens ?? 0), cacheWrite5m = count(u.cache_write_input_tokens ?? 0)
+      const tokens = { cacheRead, cacheWrite5m, cacheWrite1h: 0, input: count(count(u.input_tokens) - cacheRead - cacheWrite5m), output: count(u.output_tokens) }
+      const key = p.response_id ?? null, now = { key, line, model: typeof p.model === 'string' ? p.model : '', tokens }, old = calls.get(key)
+      if (old) Object.assign(old, now)
+      else {
+        calls.set(key ?? line, { ...now, time, prompt: prompts.length - 1, ...between(before) })
+        before = []
+      }
+    }
+  })
+  if (unread) damaged.push({ line: unread, reason: `Codex ${version || 'of an unknown version'} wrote token counts here in a form this app can’t read` })
+  return { tool: 'codex', file, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
+}

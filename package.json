@@ -1,0 +1,30 @@
+{
+  "name": "tokencostlens",
+  "version": "1.0.0",
+  "description": "See where your Claude Code and Codex CLI token dollars went, and open any amount down to the prompt behind it.",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:munrhalls/TokenCostLens",
+  "bin": {
+    "tokencostlens": "start.mjs"
+  },
+  "files": [
+    "start.mjs",
+    "server.mjs",
+    "read-claude.mjs",
+    "read-codex.mjs",
+    "costs.mjs",
+    "page/"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node start.mjs",
+    "test": "node --test tests/costs.test.mjs tests/browser.test.mjs"
+  },
+  "devDependencies": {
+    "fast-check": "^5.0.1",
+    "playwright": "^1.66.1"
+  }
+}

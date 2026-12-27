@@ -1,0 +1,32 @@
+# Publishes the landing page in site/ to GitHub Pages. The shared files are copied in here, so the repo holds them once.
+name: pages
+on:
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp page/logo.svg page/icon.svg page/local.svg page/jost.woff2 page/OFL.txt docs/screenshot.png site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

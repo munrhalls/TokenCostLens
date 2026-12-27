@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokenCostLens: Claude Code and Codex CLI cost, down to the prompt</title>
+<meta name="description" content="See where your Claude Code and Codex CLI token dollars went, by project, conversation, call and prompt. A local app, no account.">
+<link rel="canonical" href="https://munrhalls.github.io/TokenCostLens/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://munrhalls.github.io/TokenCostLens/">
+<meta property="og:title" content="TokenCostLens: Claude Code and Codex CLI cost, down to the prompt">
+<meta property="og:description" content="See where your Claude Code and Codex CLI token dollars went, by project, conversation, call and prompt. A local app, no account.">
+<meta property="og:image" content="https://munrhalls.github.io/TokenCostLens/screenshot.png">
+<meta property="og:image:alt" content="The Costs screen for Claude Code: the total at API list price, then the top projects, conversations and jumps in cost. Made from invented traces.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TokenCostLens: Claude Code and Codex CLI cost, down to the prompt">
+<meta name="twitter:description" content="See where your Claude Code and Codex CLI token dollars went, by project, conversation, call and prompt. A local app, no account.">
+<meta name="twitter:image" content="https://munrhalls.github.io/TokenCostLens/screenshot.png">
+<meta name="twitter:image:alt" content="The Costs screen for Claude Code: the total at API list price, then the top projects, conversations and jumps in cost. Made from invented traces.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+<img src="logo.svg" alt="TokenCostLens logo" width="82" height="82">
+<div class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></div>
+</header>
+<main>
+<h1>See where your Claude Code and Codex CLI token dollars went, and open any amount down to the prompt behind it.</h1>
+<p><code class="command">npx tokencostlens</code></p>
+<p class="mute">It needs Node 22 or later. It opens a page in your browser.</p>
+<p><a href="https://www.npmjs.com/package/tokencostlens">npm</a> · <a href="https://github.com/munrhalls/TokenCostLens">GitHub</a> · <a href="https://github.com/munrhalls/TokenCostLens-Archived">The first version, archived</a></p>
+<img class="shot" src="screenshot.png" alt="The Costs screen for Claude Code: the total at API list price, then the top projects, conversations and jumps in cost. Made from invented traces." width="1800" height="1880">
+<h2>It stays on your computer</h2>
+<div class="drawing" tabindex="0" role="region" aria-label="Drawing: what stays on your computer"><img src="local.svg" alt="npx tokencostlens downloads the code from npm, the only step that uses the internet. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out." width="1000" height="600"></div>
+<h2>Questions</h2>
+<h3>What did one Claude Code conversation cost?</h3>
+<p>Open the Claude Code tab, then a project, then the conversation: it shows its total at API list price and every call in order. Costs that don't open to a prompt are left out of that total and listed under Incomplete traces.</p>
+<h3>What did Codex CLI cost?</h3>
+<p>The Codex tab shows the total at API list price for the Codex traces on your computer, and opens it by project, conversation and call.</p>
+<h3>Which prompt cost the most?</h3>
+<p>Costs are counted per call. In a conversation the calls are listed most expensive first, each by the prompt before them.</p>
+<h3>Is it my bill?</h3>
+<p>No. It is API list price × the recorded tokens, also for calls covered by a subscription.</p>
+<h3>Does anything leave the computer?</h3>
+<p>The app sends nothing out. A coding agent that runs <code>--json</code> sends what it reads to its provider.</p>
+<h2>Limits</h2>
+<ul>
+<li>The dollars are API list price × recorded tokens. They are not your bill.</li>
+<li>Every call uses the list price read on 27 December 2026, not the price on the day of the call.</li>
+<li>The traces don't record the tokens of one file or tool result, or why a call cost what it did.</li>
+<li>Codex writes no cost total to compare with, and its prompts to subagents are encrypted.</li>
+</ul>
+<p class="mute">TokenCostLens is an independent project. It is not made or endorsed by Anthropic or OpenAI. The font Jost is under the <a href="OFL.txt">SIL Open Font License</a>.</p>
+</main>
+</body>
+</html>

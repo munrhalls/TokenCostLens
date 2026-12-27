@@ -9,16 +9,43 @@ function stop(why) {
 
 if (parseInt(process.versions.node) < 22) stop('TokenCostLens needs Node 22 or later. This is Node ' + process.versions.node + '.')
 
+const HELP = `TokenCostLens shows where your Claude Code and Codex CLI token dollars went.
+Without options it opens a page in your browser. Ctrl+C stops it.
+
+Usage: tokencostlens [options]
+
+  --json        print the costs as one JSON object and exit
+                  tokencostlens --json
+  --no-open     don't open the browser
+                  tokencostlens --no-open
+  --port <n>    set the port
+                  tokencostlens --port 8080
+  --help        print this help
+                  tokencostlens --help
+
+It reads the traces in ~/.claude/projects, ~/.codex/sessions and
+~/.codex/archived_sessions, or under CLAUDE_CONFIG_DIR and CODEX_HOME.
+It sends nothing. --json has project names, no prompts, titles or full paths;
+an agent that runs it sends what it reads to its provider.`
+
 const args = process.argv.slice(2)
-let port = 0, open = true
+let port = 0, open = true, json = false, help = false
 while (args.length) {
   const arg = args.shift()
   if (arg === '--no-open') open = false
+  else if (arg === '--json') json = true
+  else if (arg === '--help') help = true
   else if (arg === '--port' && /^\d+$/.test(args[0]) && args[0] < 65536) port = Number(args.shift())
-  else stop('Unknown option: ' + arg + '. The options are --no-open and --port <number>.')
+  else {
+    console.error((arg === '--port' ? '--port needs a number from 0 to 65535.' : 'Unknown option: ' + arg + '.') + '\n\n' + HELP)
+    process.exit(2)
+  }
 }
 
-import('./server.mjs').then(m => m.serve(port)).then(at => {
+const failed = e => stop(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Leave out --port to get a free one.' : 'TokenCostLens could not start: ' + e.message)
+if (help) console.log(HELP)
+else if (json) import('./json.mjs').then(m => m.printJson()).catch(failed)
+else import('./server.mjs').then(m => m.serve(port)).then(at => {
   const url = 'http://127.0.0.1:' + at + '/'
   console.log('TokenCostLens: ' + url)
   console.log('Ctrl+C stops it.')
@@ -26,4 +53,4 @@ import('./server.mjs').then(m => m.serve(port)).then(at => {
   const command = { darwin: ['open', url], win32: ['cmd', '/c', 'start', '', url] }[process.platform] || ['xdg-open', url]
   // Without a browser to open, the address above is still there to click.
   spawn(command[0], command.slice(1), { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
-}).catch(e => stop(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Leave out --port to get a free one.' : 'TokenCostLens could not start: ' + e.message))
+}).catch(failed)

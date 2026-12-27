@@ -46,20 +46,21 @@ function listTraces() {
 
 const listed = new Set(), read = new Map()
 
-function sendTraces(res) {
-  const list = listTraces(), send = o => res.write(o + '\n'), wanted = []
+// Gives `send` one line of JSON per record: first the number of files, then each trace. Calls `end` when all are read.
+// Returns how to stop early.
+export function readTraces(send, end) {
+  const list = listTraces(), wanted = []
   let left = list.length, open = true
   const workers = new Set()
-  const finish = () => { workers.forEach(w => w.terminate()); if (open) res.end(JSON.stringify({ done: true, folders: folders() }) + '\n') }
-  res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-ndjson; charset=utf-8' })
+  const finish = () => { workers.forEach(w => w.terminate()); if (open) end() }
+  const stop = () => { open = false; workers.forEach(w => w.terminate()) }
   send(JSON.stringify({ files: left }))
   for (const f of list) {
     listed.add(f.file)
     const known = read.get(f.file)
     if (known?.size === f.size && known.time === f.time) { send(known.record); left-- } else wanted.push(f)
   }
-  if (!left) return finish()
-  res.on('close', () => { open = false; workers.forEach(w => w.terminate()) })
+  if (!left) { finish(); return stop }
 
   const start = () => {
     const worker = new Worker(new URL(import.meta.url))
@@ -73,6 +74,12 @@ function sendTraces(res) {
     next()
   }
   for (let i = Math.min(4, wanted.length); i > 0; i--) start()
+  return stop
+}
+
+function sendTraces(res) {
+  res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-ndjson; charset=utf-8' })
+  res.on('close', readTraces(o => res.write(o + '\n'), () => res.end(JSON.stringify({ done: true, folders: folders() }) + '\n')))
 }
 
 function sendLine(res, query, refuse) {

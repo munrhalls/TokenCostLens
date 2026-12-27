@@ -2,6 +2,8 @@
 
 **See where your Claude Code and Codex CLI token dollars went, and open any amount down to the prompt behind it.**
 
+It shows Claude Code cost, Codex CLI cost and token usage, read from the traces on your computer.
+
 ![The Costs screen for Claude Code: the total at API list price, then the top projects, conversations and jumps in cost, each with a bar in greys for the kinds of tokens](docs/screenshot.png)
 
 The screenshot is made from invented traces.
@@ -14,7 +16,35 @@ npx tokencostlens
 
 It needs Node 22 or later. It opens a page in your browser. Ctrl+C stops it.
 
-Options: `--no-open` doesn't open the browser, `--port <number>` sets the port.
+Options: `--no-open` doesn't open the browser, `--port <number>` sets the port, `--json` prints the costs and exits, `--help` lists them.
+
+## Questions
+
+### What did one Claude Code conversation cost?
+
+Open the Claude Code tab, then a project, then the conversation: it shows its total at API list price and every call in order. Costs that don't open to a prompt are left out of that total and listed under Incomplete traces.
+
+### What did Codex CLI cost?
+
+The Codex tab shows the total at API list price for the Codex traces on your computer, and opens it by project, conversation and call.
+
+### Which prompt cost the most?
+
+Costs are counted per call. In a conversation the calls are listed most expensive first, each by the prompt before them.
+
+### Is it my bill?
+
+No. It is API list price × the recorded tokens, also for calls covered by a subscription.
+
+### Does anything leave the computer?
+
+The app sends nothing out. A coding agent that runs `--json` sends what it reads to its provider.
+
+## For coding agents
+
+`npx tokencostlens --json` prints one JSON object and exits, without a server or browser. For each tool it has the totals, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost. `--help` lists the options.
+
+It holds project names, but no prompt text, conversation titles or full paths. An agent that runs it sends what it reads to its provider.
 
 ## Built on a real first version
 

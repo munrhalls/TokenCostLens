@@ -1,0 +1,11 @@
+// Publishes the site to https://tokencostlens.com: npx wrangler deploy
+// The shared files are copied in here, so the repo holds them once.
+{
+  "name": "tokencostlens",
+  "compatibility_date": "2026-12-28",
+  "build": { "command": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('site','dist',{recursive:true});for(const f of ['page/logo.svg','page/icon.svg','page/local.svg','page/jost.woff2','page/OFL.txt','docs/screenshot.png'])fs.copyFileSync(f,'dist/'+f.split('/').pop())\"" },
+  "assets": { "directory": "./dist" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "tokencostlens.com", "custom_domain": true }]
+}

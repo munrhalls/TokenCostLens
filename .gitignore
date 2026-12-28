@@ -5,3 +5,5 @@ test-results/
 *.png
 !docs/*.png
 .env
+dist/
+.wrangler/

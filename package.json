@@ -22,7 +22,7 @@
   ],
   "type": "module",
   "license": "MIT",
-  "homepage": "https://munrhalls.github.io/TokenCostLens/",
+  "homepage": "https://tokencostlens.com/",
   "repository": "github:munrhalls/TokenCostLens",
   "bin": {
     "tokencostlens": "start.mjs"

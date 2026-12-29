@@ -36,7 +36,26 @@ body { margin: 0; background: #000; color: #fff; font: 16px/1.4 Jost, system-ui,
 h1 { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.2; }
 h1 em { white-space: nowrap; }
 .go { display: block; width: fit-content; margin: 32px auto 0; padding: 12px 36px; border-radius: 99px; background: #fff; color: #000; font-size: 24px; font-weight: 500; line-height: 1.3; text-decoration: none; }
-.movie { aspect-ratio: 1008 / 620; border-radius: 10px; background: #fff; color: #191919; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-size: 24px; }
+/* The movie's frame: the clock and where you are on top, play and progress at the bottom. */
+figure { margin: 0; overflow: hidden; border-radius: 10px; background: #1f1f1f; }
+video { display: block; width: 100%; height: auto; aspect-ratio: 1008 / 620; cursor: pointer; }
+.bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 48px; padding: 0 16px 0 10px; }
+.bar p { margin: 0; }
+#timer { justify-self: start; padding: 0 8px; border-radius: 6px; font-size: 22px; line-height: 32px; font-weight: 500; opacity: 0; transition: opacity .3s, background .2s, color .2s; }
+#timer.on { opacity: 1; }
+#timer.done { background: #fff; color: #000; }
+#timer i { display: inline-block; width: .58em; font-style: normal; text-align: center; }
+#timer i:nth-child(3) { width: .3em; }
+#caption { font-size: 21px; font-weight: 500; letter-spacing: .03em; }
+.made { justify-self: end; color: #b4b4b4; }
+.controls { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 8px; }
+#play { display: grid; place-items: center; width: 40px; height: 40px; color: #fff; background: none; border: 0; padding: 0; cursor: pointer; }
+#play .paused, [data-paused] #play .playing { display: none; }
+[data-paused] #play .paused { display: inline; }
+#chapters { flex: 1; display: flex; gap: 4px; }
+#chapters button { flex: 1; padding: 16px 0; background: none; border: 0; cursor: pointer; }
+#chapters i { display: block; height: 4px; border-radius: 2px; background: linear-gradient(#fff, #fff) 0 / calc(var(--done, 0) * 100%) 100% no-repeat #5a5a5a; }
+#chapters button:hover i { background-color: #8c8c8c; }
 #run { margin-top: 96px; border-top: 1px solid #333; padding: 64px 0 140px; }
 h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 #run svg.steps { display: block; width: 100%; height: auto; }
@@ -58,6 +77,8 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   .go { padding: 12px 28px; font-size: 21px; }
   .cta code, .cta button { padding: 12px 14px; font-size: 16px; white-space: nowrap; }
   .cta button { width: 84px; padding-inline: 0; }
+  #timer, #caption { font-size: 16px; }
+  .made { font-size: 13px; }
 }
 </style>
 </head>
@@ -68,7 +89,11 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 <h1>See your biggest token dollar costs <br>in Claude Code and Codex, <em>easily and fast</em></h1>
 <a class="go" href="#run">See your biggest costs</a>
 </div>
-<div class="movie"><svg viewBox="0 0 24 24" width="72" height="72" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Movie</div>
+<figure data-paused>
+<div class="bar"><p id="timer" aria-hidden="true"></p><p id="caption"></p><p class="made">Example data</p></div>
+<video id="movie" src="movie.mp4" poster="poster.jpg" width="1008" height="620" muted loop playsinline preload="auto" aria-label="The app in use, with example data: the total cost, the model and the kind of cost that took the most, then the most expensive project, conversation and prompt."></video>
+<div class="controls"><button id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="paused" d="M7 4.5v15l12.5-7.5z"/><path class="playing" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button><div id="chapters"></div></div>
+</figure>
 <section id="run">
 <h2>What happens when you run it</h2>
 <svg class="steps" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" font-family="Jost, system-ui, sans-serif" role="img" aria-label="What the command does. 1: it downloads the app from npm, the only step that uses the internet. 2: on your computer, it reads your Claude Code and Codex logs and changes nothing in them. 3: it shows your costs in your browser. Everything stays on your computer. Nothing is sent out, and it works without internet once the page is open.">
@@ -117,5 +142,38 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 <p class="note">No fabrications: incomplete logs are kept apart, for you to explore separately.</p>
 </section>
 </main>
+<script type="module">
+const $ = id => document.getElementById(id), movie = $('movie'), play = $('play')
+const { end, chapters, timer } = await (await fetch('chapters.json')).json()
+const marks = chapters.map(([name, from], i) => {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.append(document.createElement('i'))
+  b.ariaLabel = b.title = name
+  b.onclick = () => { movie.currentTime = from + .01; movie.play() }
+  $('chapters').append(b)
+  return { b, name, from, to: chapters[i + 1]?.[1] ?? end }
+})
+// The clock of the run in the movie. Every digit has the same width, so it does not shake.
+const digits = [...'00.00'].map(t => $('timer').appendChild(Object.assign(document.createElement('i'), { textContent: t })))
+const show = () => {
+  const t = movie.currentTime, run = Math.min(Math.max(t - timer.start, 0), timer.stop - timer.start).toFixed(2).padStart(5, '0')
+  $('timer').classList.toggle('on', t >= timer.show && t < timer.hide)
+  $('timer').classList.toggle('done', t >= timer.stop)
+  digits.forEach((e, i) => { if (e.textContent !== run[i]) e.textContent = run[i] })
+  for (const { b, name, from, to } of marks) {
+    b.firstChild.style.setProperty('--done', Math.min(1, Math.max(0, (t - from) / (to - from))))
+    if (t >= from && t < to) { b.setAttribute('aria-current', 'step'); $('caption').textContent = t >= timer.start ? name : '' } else b.removeAttribute('aria-current')
+  }
+  if (!movie.paused) requestAnimationFrame(show)
+}
+const changed = () => { movie.closest('figure').toggleAttribute('data-paused', movie.paused); play.ariaLabel = play.title = movie.paused ? 'Play' : 'Pause'; show() }
+movie.onplay = movie.onpause = movie.onseeked = changed
+// The movie plays only while it is on the screen. Once someone pauses it, it stays paused.
+let theirs = matchMedia('(prefers-reduced-motion: reduce)').matches
+play.onclick = movie.onclick = () => { theirs = !movie.paused; movie.paused ? movie.play() : movie.pause() }
+changed()
+new IntersectionObserver(([e]) => { if (!theirs) e.intersectionRatio >= .5 ? movie.play().catch(() => {}) : movie.pause() }, { threshold: [0, .5] }).observe(movie)
+</script>
 </body>
 </html>

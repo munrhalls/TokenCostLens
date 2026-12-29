@@ -93,7 +93,7 @@ export function build(records) {
 }
 
 function side(records, tool) {
-  const seen = new Set(), ids = new Set(), conversations = [], jumps = [], incomplete = { total: 0, noCall: [], noPrompt: [], noPrice: [], damaged: [] }
+  const seen = new Set(), ids = new Set(), conversations = [], priced = [], jumps = [], incomplete = { total: 0, noCall: [], noPrompt: [], noPrice: [], damaged: [] }
   for (const r of records) {
     if (r.tool !== tool) continue
     const { file } = r, base = lastPart(file).replace(/\.jsonl$/, ''), id = ids.has(base) ? base + '-' + hash(file) : base
@@ -101,7 +101,7 @@ function side(records, tool) {
     const firstText = r.prompts.find(p => p.text)?.text ?? ''
     const conversation = {
       id, file, cwd: r.cwd, title: (r.title || firstText.trim().split('\n')[0].slice(0, 80)).replace(/\s+/g, ' ').trim() || 'Conversation without a title',
-      total: 0, calls: [], url: `#/${tool}/c/${encodeURIComponent(id)}`, copies: 0, noCall: 0, noPrompt: [], noPrice: [], damaged: r.damaged.length,
+      session: r.session, total: 0, calls: [], url: `#/${tool}/c/${encodeURIComponent(id)}`, copies: 0, noCall: 0, noPrompt: [], noPrice: [], damaged: r.damaged.length,
     }
     let before = null, all = 0
     r.calls.forEach((raw, i) => {
@@ -109,11 +109,13 @@ function side(records, tool) {
       const call = {
         id: id + '/' + number, conversation: id, number, file, line: raw.line, model: raw.model, tokens: raw.tokens, cost: p.cost,
         prompt: prompt?.text ? prompt : null, url: `#/${tool}/x/${encodeURIComponent(id)}/${number}`,
-        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, events: raw.events, results: raw.results, before,
+        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, events: raw.events, results: raw.results, before, turn: raw.turn,
       }
       all += p.cost ?? 0
       const previous = before
-      before = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h }
+      before = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h,
+        // Seconds the cache lives: a call that only reads keeps the life of the write before it.
+        life: raw.tokens.cacheWrite1h ? 3600 : raw.tokens.cacheWrite5m ? 300 : previous?.life ?? 300 }
       const key = raw.key ?? file + ' ' + raw.line
       if (seen.has(key)) { conversation.copies++; return }
       seen.add(key)
@@ -133,6 +135,7 @@ function side(records, tool) {
     incomplete.noPrice.push(...conversation.noPrice)
     incomplete.damaged.push(...r.damaged.map(d => ({ file, ...d })))
     if (conversation.calls.length) conversations.push(conversation)
+    if (conversation.calls.length || conversation.noPrompt.length) priced.push(conversation)
   }
   incomplete.noCall.sort(most(x => x.cost))
   incomplete.noPrompt.sort(most(x => x.cost))
@@ -147,5 +150,5 @@ function side(records, tool) {
     name: cwd ? lastPart(cwd) : 'No folder in the trace', cwd, total: sum(list, c => c.total), conversations: list, url: `#/${tool}/p/${encodeURIComponent(cwd)}`,
   })).sort(most(p => p.total))
   const calls = conversations.flatMap(c => c.calls), total = sum(calls, c => c.cost)
-  return { found: total + incomplete.total, total, projects, conversations, calls, jumps, incomplete }
+  return { found: total + incomplete.total, total, projects, conversations, priced, calls, jumps, incomplete }
 }

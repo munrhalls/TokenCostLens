@@ -46,11 +46,11 @@ const failed = e => stop(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use.
 if (help) console.log(HELP)
 else if (json) import('./json.mjs').then(m => m.printJson()).catch(failed)
 else import('./server.mjs').then(m => m.serve(port)).then(at => {
-  const url = 'http://127.0.0.1:' + at + '/'
-  console.log('TokenCostLens: ' + url)
+  const url = 'http://127.0.0.1:' + at + '/', costs = url + 'costs'
+  console.log('TokenCostLens: ' + costs)
   console.log('Ctrl+C stops it.')
   if (!open) return
-  const command = { darwin: ['open', url], win32: ['cmd', '/c', 'start', '', url] }[process.platform] || ['xdg-open', url]
+  const command = { darwin: ['open', costs], win32: ['cmd', '/c', 'start', '', costs] }[process.platform] || ['xdg-open', costs]
   // Without a browser to open, the address above is still there to click.
   spawn(command[0], command.slice(1), { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
 }).catch(failed)

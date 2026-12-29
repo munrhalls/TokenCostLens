@@ -1,0 +1,61 @@
+// Turns the app's records into what the Costs page draws. Every dollar comes from build() in costs.mjs.
+import { build, KINDS as TOKENS, sum } from '/costs.mjs'
+
+const KINDS = ['read', 'write', 'exp5m', 'exp1h', 'input', 'output', 'search']
+const many = (v, word) => v.toLocaleString('en-US') + ' ' + word + (v === 1 ? '' : 's')
+const oneLine = s => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
+const group = (list, key) => { const all = new Map(); for (const x of list) { const k = key(x); all.has(k) ? all.get(k).push(x) : all.set(k, [x]) } return all }
+
+// One call's dollars by kind. A write is a re-write as far as it stores again what the call before had in the cache,
+// when the time between the two is longer than that cache lives.
+function kinds(c, tool) {
+  const [read, w5, w1, input, output, search] = c.dollars, written = c.tokens.cacheWrite5m + c.tokens.cacheWrite1h, b = c.before
+  const d = { read, write: w5 + w1, exp5m: 0, exp1h: 0, input, output, search }
+  if (tool === 'claude' && b && written && c.time && b.time && (c.time - b.time) / 1000 > b.life) {
+    const again = d.write * Math.max(0, Math.min(written, b.cached - c.tokens.cacheRead)) / written
+    d[b.life === 3600 ? 'exp1h' : 'exp5m'] = again
+    d.write -= again
+  }
+  return d
+}
+
+export function overview(records) {
+  const sides = build(records)
+  return Object.fromEntries(Object.entries(sides).map(([tool, s]) => {
+    const split = calls => {
+      const all = {}
+      for (const c of calls) { const m = all[c.model] ??= Object.fromEntries(KINDS.map(k => [k, 0])), d = kinds(c, tool); for (const k of KINDS) m[k] += d[k] }
+      return all
+    }
+    const item = (name, small, calls) => ({ name, small, cost: sum(calls, c => c.cost), split: split(calls) })
+    const top = (items, n) => items.sort((a, b) => b.cost - a.cost).slice(0, n)
+
+    // A Codex subagent has a file of its own, but the session of the conversation that started it.
+    const talks = [...group(s.priced, c => c.session || c.id).values()].map(files => {
+      const main = files.find(f => f.calls.some(c => c.prompt?.from === 'you')) ?? files[0], calls = files.flatMap(f => [...f.calls, ...f.noPrompt])
+      const turns = [...group(calls, c => c.turn || c.prompt || 'none')].filter(([k]) => k !== 'none').map(([, l]) => l)
+      return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: main.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'No folder in the trace', calls, turns }
+    })
+    const calls = talks.flatMap(t => t.calls), times = calls.map(c => c.time).filter(Boolean)
+    const prompts = talks.flatMap(t => t.turns.map((l, i) => {
+      const prompt = l.find(c => c.prompt?.from === 'you')?.prompt
+      return prompt && item(oneLine(prompt.text) || prompt.text, `${t.name} · turn ${i + 1} of ${t.turns.length} · ${many(l.length, 'call')}`, l)
+    })).filter(Boolean)
+    const { noCall, noPrompt, noPrice: unpriced, damaged } = s.incomplete
+    return [tool, {
+      total: sum(calls, c => c.cost), split: split(calls),
+      start: times.reduce((a, b) => Math.min(a, b), Infinity), end: times.reduce((a, b) => Math.max(a, b), 0),
+      unpriced: unpriced.length && many(unpriced.length, unpriced.every(c => c.model === 'codex-auto-review') ? 'reviewer call' : 'call') + ' not priced',
+      projects: top([...group(talks, t => t.cwd).values()].map(l => item(l[0].project, many(l.length, 'conversation'), l.flatMap(t => t.calls))), 5),
+      conversations: top(talks.map(t => item(t.name, `${t.project} · ${many(t.turns.length, 'turn')} · ${many(t.calls.length, 'call')}`, t.calls)), 25),
+      prompts: top(prompts, 25),
+      // What the traces hold only in part: name, count, amount, whether the total has it, and what is missing.
+      incomplete: [
+        noPrompt.length && ['No readable prompt', many(noPrompt.length, 'call'), sum(noPrompt, c => c.cost), true, 'The call and its tokens are there, the prompt before it can’t be read.' + (tool === 'codex' ? ' Codex stores prompts to its subagents encrypted.' : '')],
+        noCall.length && ['No call', many(noCall.length, 'conversation'), sum(noCall, x => x.cost), false, 'Claude Code’s own cost total for the conversation is higher than the calls in its trace. This is the difference.'],
+        unpriced.length && ['No public price', many(unpriced.length, 'call'), many(sum(unpriced, c => sum(TOKENS, k => c.tokens[k])), 'token'), false, 'There is no list price for ' + [...new Set(unpriced.map(c => c.model || 'calls without a model name'))].join(', ') + '.'],
+        damaged.length && ['Damaged lines', many(damaged.length, 'line'), 'Unknown amount', false, 'These lines can’t be read. The other lines of the same traces are counted.'],
+      ].filter(Boolean),
+    }]
+  }))
+}

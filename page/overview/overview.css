@@ -48,3 +48,7 @@ h2, h3 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
 [data-tool=codex] .list { padding: 48px 0 96px; }
 [data-tool=codex] .list h2 { margin-bottom: 32px; }
 [data-tool=codex] .list .pies { margin-top: 64px; }
+
+.part { font-size: 24px; line-height: 1.25; }
+.part b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.part small { display: block; font-size: 18px; color: #555; }

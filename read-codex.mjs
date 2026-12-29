@@ -3,7 +3,7 @@ import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from '
 
 export function readCodex(text, file) {
   const calls = new Map(), prompts = [], damaged = [], tools = new Map()
-  let before = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0
+  let before = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0, session = ''
 
   eachLine(text, damaged, (d, line) => {
     const p = d.payload && typeof d.payload === 'object' ? d.payload : {}, time = timeOf(d)
@@ -36,9 +36,10 @@ export function readCodex(text, file) {
     if (p.type === 'token_count' && p.info && !known) unread ||= line
     if (d.type === 'token_usage_record') {
       known = true
+      session ||= String(p.session_id ?? '')
       const u = p.usage, cacheRead = count(u.cached_input_tokens ?? 0), cacheWrite5m = count(u.cache_write_input_tokens ?? 0)
       const tokens = { cacheRead, cacheWrite5m, cacheWrite1h: 0, input: count(count(u.input_tokens) - cacheRead - cacheWrite5m), output: count(u.output_tokens) }
-      const key = p.response_id ?? null, now = { key, line, model: typeof p.model === 'string' ? p.model : '', tokens }, old = calls.get(key)
+      const key = p.response_id ?? null, now = { key, line, model: typeof p.model === 'string' ? p.model : '', tokens, turn: p.root_turn_id ?? p.turn_id }, old = calls.get(key)
       if (old) Object.assign(old, now)
       else {
         calls.set(key ?? line, { ...now, time, prompt: prompts.length - 1, ...between(before) })
@@ -47,5 +48,5 @@ export function readCodex(text, file) {
     }
   })
   if (unread) damaged.push({ line: unread, reason: `Codex ${version || 'of an unknown version'} wrote token counts here in a form this app can’t read` })
-  return { tool: 'codex', file, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
+  return { tool: 'codex', file, session, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
 }

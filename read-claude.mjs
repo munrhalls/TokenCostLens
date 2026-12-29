@@ -41,7 +41,7 @@ function toolLabel(name, input) {
 }
 
 export function readClaude(text, file) {
-  const calls = new Map(), prompts = [], damaged = [], tools = new Map()
+  const calls = new Map(), prompts = [], damaged = [], tools = new Map(), asked = new Map(), searched = new Map()
   let before = [], custom = '', auto = '', cwd = '', start = null, end = null, own = null, lastUsed = -1
   // Older versions write a subagent's lines into the same file, so each side keeps its own last prompt.
   let latest = [-1, -1], mainBefore = -1
@@ -69,7 +69,7 @@ export function readClaude(text, file) {
         input: count(u.input_tokens), output: count(u.output_tokens),
       }
       const now = { key, line, model: typeof m.model === 'string' ? m.model : '', tokens, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
-      for (const b of blocks(m.content)) if (b.type === 'tool_use') tools.set(b.id, toolLabel(b.name, b.input))
+      for (const b of blocks(m.content)) if (b.type === 'tool_use') { tools.set(b.id, toolLabel(b.name, b.input)); asked.set(b.id, key ?? line) }
       // One call is written on several lines. The last one holds the final counts.
       if (old) Object.assign(old, now)
       else {
@@ -80,6 +80,11 @@ export function readClaude(text, file) {
     } else if (d.type === 'user') {
       const results = blocks(m.content).filter(b => b.type === 'tool_result')
       for (const b of results) before.push({ line, text: 'Tool result: ' + (tools.get(b.tool_use_id) ?? 'tool'), size: sizeOf(b.content) })
+      // The usage of a call doesn't count its web searches; the result does.
+      if (d.toolUseResult?.searchCount > 0 && results.length) {
+        const id = results[0].tool_use_id
+        if (asked.has(id)) searched.set(id, count(d.toolUseResult.searchCount))
+      }
       let s = textOf(m.content), source = d.promptSource
       if (results.length || !s || d.isCompactSummary) return
       const peer = d.origin?.kind === 'peer'
@@ -107,5 +112,8 @@ export function readClaude(text, file) {
       latest[side] = prompts.length - 1
     }
   })
+  const searches = new Map()
+  for (const [id, n] of searched) searches.set(asked.get(id), (searches.get(asked.get(id)) ?? 0) + n)
+  for (const [key, n] of searches) { const c = calls.get(key); if (c) c.searches ||= n }
   return { tool: 'claude', file, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, damaged }
 }

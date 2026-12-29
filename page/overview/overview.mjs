@@ -1,22 +1,36 @@
-// The Costs page: one screen per tool, drawn from sample data for now.
+import { overview } from '/page/overview/data.mjs'
+
+// The Costs page: one screen per tool.
 // Data: { total, start, end, unpriced?, split, projects, conversations, prompts }. A split is dollars by model, then by kind of cost.
 const TOOLS = {
   claude: {
     title: 'Your Claude Code costs', step: 60,
-    // Up to three slices. `label` is the colour of the name beside the pie.
-    models: [
-      { name: 'Opus', color: '#a8431c', has: m => m === 'opus' },
-      { name: 'Sonnet', color: '#54200b', has: m => m === 'sonnet' },
-      { name: 'Haiku', color: '#dd8058', label: '#b4532c', has: m => m === 'haiku' },
-    ],
+    // Up to three slices: Opus, Sonnet and Haiku, or the biggest two and the rest when there are more. `label` is the colour of the name beside the pie.
+    models: split => {
+      const all = [
+        { name: 'Opus', color: '#a8431c', has: m => /opus/.test(m) },
+        { name: 'Sonnet', color: '#54200b', has: m => /sonnet/.test(m) },
+        { name: 'Haiku', color: '#dd8058', label: '#b4532c', has: m => /haiku/.test(m) },
+        { name: 'Fable', color: '#7a6a62', has: m => !/opus|sonnet|haiku/.test(m) },
+      ]
+      const used = all.map(m => [m, costOf(split, m.has)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([m]) => m)
+      if (!used.includes(all[3])) return all.slice(0, 3)
+      if (used.length < 4) return used
+      return [...used.slice(0, 2), { name: 'Other', color: '#dd8058', label: '#b4532c', has: m => !used[0].has(m) && !used[1].has(m) }]
+    },
     rows: [['Cache write', 'write'], ['Output', 'output'], ['Cache read', 'read'], ['1h re-write', 'exp1h'], ['Input, search', 'input', 'search'], ['5min re-write', 'exp5m']],
   },
   codex: {
     title: 'Your Codex costs', step: 96,
-    models: [
-      { name: 'Astra', color: '#222a5e', has: m => m === 'gpt-6.3-astra' },
-      { name: 'Other', color: '#8592c4', label: '#4f5c94', has: m => m !== 'gpt-6.3-astra' },
-    ],
+    // The model that cost the most, and all the others together.
+    models: split => {
+      const [first = ''] = Object.keys(split).sort((a, b) => costOf(split, m => m === b) - costOf(split, m => m === a))
+      const short = first.replace(/^gpt-[\d.]+-/, '').replace(/[^\w.-]/g, '')
+      return [
+        { name: short.startsWith('gpt') ? short.toUpperCase() : short.charAt(0).toUpperCase() + short.slice(1), color: '#222a5e', has: m => m === first },
+        { name: 'Other', color: '#8592c4', label: '#4f5c94', has: m => m !== first },
+      ]
+    },
     rows: [['Cache read', 'read'], ['Input', 'input'], ['Output', 'output'], ['Cache write', 'write']],
   },
 }
@@ -74,7 +88,8 @@ function place(slices) {
   })
 }
 
-const byModel = (tool, split) => tool.models.map(m => ({ ...m, v: sum(Object.entries(split).filter(([k]) => m.has(k)).map(([, kinds]) => sum(Object.values(kinds)))) }))
+const costOf = (split, has) => sum(Object.entries(split).filter(([k]) => has(k)).map(([, kinds]) => sum(Object.values(kinds))))
+const byModel = (tool, split) => tool.slices.map(m => ({ ...m, v: costOf(split, m.has) }))
 
 function modelPie(tool, split) {
   const models = byModel(tool, split), t = sum(models.map(m => m.v)), X = R + 46
@@ -143,21 +158,57 @@ function list(tool, title, items) {
   return section
 }
 
-const loaded = {}
-async function show() {
-  const id = location.hash === '#codex' ? 'codex' : 'claude', tool = TOOLS[id]
-  const d = await (loaded[id] ??= fetch(`sample-${id}.json`).then(r => r.json()))
-  if (id !== (location.hash === '#codex' ? 'codex' : 'claude')) return // switched again meanwhile
+const incomplete = groups => el('section', 'list', el('h2', '', 'Incomplete traces'), ...groups.map(([name, count, amount, counted, why]) =>
+  el('div', 'item', el('div', 'who', el('div', 'name', name), el('small', '', count)),
+    el('div', 'part', el('b', '', typeof amount === 'number' ? usd(amount) : amount), counted ? ' in the total above' : ' not in the total above', el('small', '', why)))))
+
+const app = document.querySelector('#app'), folders = {}
+let sides = null, progress = '', newest = 'claude'
+const chosen = () => ({ '#claude': 'claude', '#codex': 'codex' })[location.hash] ?? newest
+
+function show() {
+  const id = chosen(), d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
   document.title = tool.title + ' · TokenCostLens'
   for (const a of document.querySelectorAll('.switch a')) a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
-  const range = `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` + (d.unpriced ? ` · ${d.unpriced} reviewer calls not priced` : '')
-  document.querySelector('#app').replaceChildren(
-    el('section', 'top',
-      el('div', 'intro', el('h1', '', tool.title), el('div', 'total', usd(d.total)), el('div', 'range', range), el('div', 'range price', 'Total cost, at API list price')),
-      charts(tool, d.split)),
-    list(tool, 'Top 5 projects', d.projects), list(tool, 'Top 25 conversations', d.conversations), list(tool, 'Top 25 prompts', d.prompts))
-  scrollTo(0, 0)
+  const some = d?.total > 0
+  const range = progress || (some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` + (d.unpriced ? ` · ${d.unpriced}` : '') : 'No traces found in ' + (folders[id] ?? []).join(' and '))
+  const intro = el('div', 'intro', el('h1', '', tool.title), some ? el('div', 'total', usd(d.total)) : el('div'), el('div', 'range', range), some ? el('div', 'range price', 'Total cost, at API list price') : null)
+  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split) : null),
+    ...(some ? [['Top 5 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l)) : []),
+    ...(d?.incomplete.length ? [incomplete(d.incomplete)] : []))
 }
-addEventListener('hashchange', show)
+
+// The app sends one line of JSON per trace, newest first. After 3 seconds the page shows what has been read so far.
+async function load() {
+  const records = [], reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader(), begin = performance.now()
+  let files = 0, tail = '', complete = false
+  const update = () => {
+    const last = tool => records.reduce((t, r) => r.tool === tool && r.end > t ? r.end : t, 0)
+    newest = last('codex') > last('claude') ? 'codex' : 'claude'
+    sides = overview(records)
+    show()
+  }
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    const lines = (tail + value).split('\n')
+    tail = lines.pop()
+    for (const line of lines) {
+      const r = JSON.parse(line)
+      if (r.done) { complete = true; Object.assign(folders, r.folders) } else if ('files' in r) files = r.files
+      else records.push(r)
+    }
+    progress = `Reading your traces: ${records.length} of ${files}`
+    if (!sides && !complete && performance.now() - begin > 3000) update()
+    const at = document.querySelector('.range')
+    if (at) at.textContent = progress
+  }
+  if (!complete) throw Error('stopped early')
+  progress = ''
+  update()
+}
+addEventListener('hashchange', () => { show(); scrollTo(0, 0) })
+progress = 'Reading your traces'
 show()
+load().catch(() => { progress = 'The app stopped before every trace was read. Start it again and reload this page.'; show() })

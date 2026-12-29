@@ -34,8 +34,7 @@
     "read-claude.mjs",
     "read-codex.mjs",
     "costs.mjs",
-    "page/",
-    "!page/overview/"
+    "page/"
   ],
   "engines": {
     "node": ">=22"

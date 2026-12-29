@@ -172,7 +172,7 @@ function show() {
   document.title = tool.title + ' · TokenCostLens'
   for (const a of document.querySelectorAll('.switch a')) a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   const some = d?.total > 0
-  const range = progress || (some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` + (d.unpriced ? ` · ${d.unpriced}` : '') : 'No traces found in ' + (folders[id] ?? []).join(' and '))
+  const range = progress || (some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` + (d.unpriced ? ` · ${d.unpriced}` : '') : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
   const intro = el('div', 'intro', el('h1', '', tool.title), some ? el('div', 'total', usd(d.total)) : el('div'), el('div', 'range', range), some ? el('div', 'range price', 'Total cost, at API list price') : null)
   app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split) : null),
     ...(some ? [['Top 5 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l)) : []),

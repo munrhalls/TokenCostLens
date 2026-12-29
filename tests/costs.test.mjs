@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
-import { build } from '../costs.mjs'
+import { build, price, PRICES } from '../costs.mjs'
 import { summary } from '../json.mjs'
 import { conversations, MODELS, read, readAll, textOf, write } from './invent.mjs'
 
@@ -75,6 +75,32 @@ test('A call costs its tokens times the list price.', async () => {
       }
     }
   }), RUNS)
+})
+
+// Every Claude model, typed in from Anthropic's price page on 29 December 2026: input, written for 5 minutes, written for 1 hour, read from cache, output.
+// Then its fast mode input price, if it has one, and whether US-only inference costs 1.1 times as much. A model added to the app without a line here fails.
+const CLAUDE = {
+  'claude-fable-5-2': [8, 10, 16, .2, 40, 16, true], 'claude-mythos-5-2': [8, 10, 16, .2, 40, 16, true],
+  'claude-fable-5-1': [10, 12.5, 20, .25, 50, null, true], 'claude-mythos-5-1': [10, 12.5, 20, .25, 50, null, true],
+  'claude-fable-5': [10, 12.5, 20, 1, 50, null, true], 'claude-mythos-5': [10, 12.5, 20, 1, 50, null, true],
+  'claude-opus-5-6': [4, 5, 8, .2, 20, 8, true], 'claude-opus-5-5': [4, 5, 8, .2, 20, 8, true], 'claude-opus-5': [5, 6.25, 10, .5, 25, 10, true],
+  'claude-opus-4-8': [5, 6.25, 10, .5, 25, null, true], 'claude-opus-4-7': [5, 6.25, 10, .5, 25, null, true], 'claude-opus-4-6': [5, 6.25, 10, .5, 25, null, true],
+  'claude-opus-4-5': [5, 6.25, 10, .5, 25, null, false], 'claude-opus-4-1': [15, 18.75, 30, 1.5, 75, null, false], 'claude-opus-4': [15, 18.75, 30, 1.5, 75, null, false],
+  'claude-sonnet-5-6': [2, 2.5, 4, .1, 10, null, true], 'claude-sonnet-5-5': [2, 2.5, 4, .1, 10, null, true], 'claude-sonnet-5': [2, 2.5, 4, .2, 10, null, true],
+  'claude-sonnet-4-6': [3, 3.75, 6, .3, 15, null, true], 'claude-sonnet-4-5': [3, 3.75, 6, .3, 15, null, false], 'claude-sonnet-4': [3, 3.75, 6, .3, 15, null, false],
+  'claude-haiku-5-5': [.1, .125, .2, .01, .5, null, true], 'claude-haiku-4-5': [1, 1.25, 2, .1, 5, null, false],
+}
+test('Every Claude model has the price on Anthropic\'s page.', () => {
+  assert.deepEqual([...PRICES.keys()].filter(n => n.startsWith('claude')).sort(), Object.keys(CLAUDE).sort())
+  const KIND = ['input', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead', 'output'], none = Object.fromEntries(KIND.map(k => [k, 0]))
+  for (const [model, line] of Object.entries(CLAUDE)) {
+    const [fast, us] = line.slice(5), cost = (tokens, more) => price({ model, tokens: { ...none, ...tokens }, ...more }).cost
+    KIND.forEach((k, i) => same(cost({ [k]: 1e5 }), line[i] / 10, model + ' ' + k))
+    if (fast) same(cost({ input: 1e5 }, { speed: 'fast' }), fast / 10, model + ' fast')
+    else assert.equal(cost({ input: 1e5 }, { speed: 'fast' }), null, model + ' has no fast mode price')
+    same(cost({ input: 1e5 }, { geo: 'us' }), line[0] / 10 * (us ? 1.1 : 1), model + ' US-only')
+    same(cost({ cacheRead: 1e6 }), line[3] * (model === 'claude-haiku-5-5' ? 5 : 1), model + ' long prompt')
+  }
 })
 
 // Copies the beginning of a conversation into a second, later file, as both tools do when a conversation is continued.

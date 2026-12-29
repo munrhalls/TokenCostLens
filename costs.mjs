@@ -9,7 +9,8 @@ export const KINDS = ['cacheRead', 'cacheWrite5m', 'cacheWrite1h', 'input', 'out
 
 // Dollars per million tokens: read from cache, written for 5 minutes, written for 1 hour, input outside the cache, output.
 // For OpenAI the two writes are 30 minutes and 12 hours. null: no price is published.
-const PRICES = new Map(), add = (names, ...rates) => names.split(' ').forEach(n => PRICES.set(n, rates))
+export const PRICES = new Map()
+const add = (names, ...rates) => names.split(' ').forEach(n => PRICES.set(n, rates))
 add('claude-fable-5-2 claude-mythos-5-2', .2, 10, 16, 8, 40)
 add('claude-fable-5-1 claude-mythos-5-1', .25, 12.5, 20, 10, 50)
 add('claude-fable-5 claude-mythos-5', 1, 12.5, 20, 10, 50)

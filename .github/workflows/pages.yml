@@ -1,8 +1,8 @@
 # Publishes the landing page in site/ to GitHub Pages. The shared files are copied in here, so the repo holds them once.
 name: pages
-# Started by hand, so that merging never publishes an unfinished page.
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
 permissions: {}
 concurrency:
   group: pages

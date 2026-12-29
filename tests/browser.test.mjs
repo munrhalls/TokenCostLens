@@ -46,7 +46,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
   const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
   t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
   const url = await new Promise((resolve, reject) => {
-    app.stdout.on('data', d => { const m = String(d).match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)$/m); if (m) resolve(m[1]) })
+    app.stdout.on('data', d => { const m = String(d).match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)costs$/m); if (m) resolve(m[1]) })
     app.on('exit', () => reject(Error('the app stopped')))
   })
   let ran = 0

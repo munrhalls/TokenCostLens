@@ -52,7 +52,7 @@ jobs:
           app.stderr.on('data', d => { out += d })
           app.stdout.on('data', async d => {
             out += d
-            const url = out.match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)$/m)?.[1]
+            const url = out.match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)costs$/m)?.[1]
             if (!url) return
             app.stdout.removeAllListeners('data')
             try {

@@ -24,6 +24,10 @@ const PAGE = {
   '/page/page.css': ['page/page.css', 'text/css'], '/costs.mjs': ['costs.mjs', 'text/javascript'],
   '/page/logo.svg': ['page/logo.svg', 'image/svg+xml'], '/page/icon.svg': ['page/icon.svg', 'image/svg+xml'],
   '/page/local.svg': ['page/local.svg', 'image/svg+xml'], '/page/jost.woff2': ['page/jost.woff2', 'font/woff2'],
+  // The Costs page, the first thing the app opens. '/' keeps the older screens.
+  '/costs': ['page/overview/index.html', 'text/html'], '/page/overview/overview.css': ['page/overview/overview.css', 'text/css'],
+  '/page/overview/overview.mjs': ['page/overview/overview.mjs', 'text/javascript'], '/page/overview/data.mjs': ['page/overview/data.mjs', 'text/javascript'],
+  '/page/jost-bold.woff2': ['page/jost-bold.woff2', 'font/woff2'],
 }
 
 function folders() {

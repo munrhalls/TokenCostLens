@@ -2,56 +2,120 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TokenCostLens: Claude Code and Codex CLI cost, down to the prompt</title>
+<meta name="viewport" content="width=device-width">
+<title>TokenCostLens: see your biggest token dollar costs in Claude Code and Codex</title>
 <meta name="description" content="See where your Claude Code and Codex CLI token dollars went, by project, conversation, call and prompt. A local app, no account.">
 <link rel="canonical" href="https://tokencostlens.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tokencostlens.com/">
-<meta property="og:title" content="TokenCostLens: Claude Code and Codex CLI cost, down to the prompt">
+<meta property="og:title" content="TokenCostLens: see your biggest token dollar costs in Claude Code and Codex">
 <meta property="og:description" content="See where your Claude Code and Codex CLI token dollars went, by project, conversation, call and prompt. A local app, no account.">
 <meta property="og:image" content="https://tokencostlens.com/screenshot.png">
 <meta property="og:image:alt" content="The Costs screen for Claude Code: the total at API list price, then the top projects, conversations and jumps in cost. Made from invented traces.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="TokenCostLens: Claude Code and Codex CLI cost, down to the prompt">
+<meta name="twitter:title" content="TokenCostLens: see your biggest token dollar costs in Claude Code and Codex">
 <meta name="twitter:description" content="See where your Claude Code and Codex CLI token dollars went, by project, conversation, call and prompt. A local app, no account.">
 <meta name="twitter:image" content="https://tokencostlens.com/screenshot.png">
 <meta name="twitter:image:alt" content="The Costs screen for Claude Code: the total at API list price, then the top projects, conversations and jumps in cost. Made from invented traces.">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="site.css">
+<style>
+@font-face { font-family: Jost; src: url(jost.woff2) format('woff2'); font-weight: 300 500; size-adjust: 108%; }
+@font-face { font-family: Jost; src: url(jost-bold.woff2) format('woff2'); font-weight: 700; size-adjust: 108%; }
+@font-face { font-family: Jost; src: url(jost-italic.woff2) format('woff2'); font-weight: 100 900; font-style: italic; size-adjust: 108%; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #000; color: #fff; font: 16px/1.4 Jost, system-ui, sans-serif; font-synthesis: none; }
+/* One column: logo, orange band, movie and drawing share its edges. */
+.col { width: min(960px, calc(100vw - 96px), max(720px, calc((100vh - 400px) * 1.626))); margin: 0 auto; }
+.appbar { height: 76px; background: #000; color: #fff; }
+.appbar .col { display: flex; align-items: center; gap: 14px; height: 76px; }
+#menu { margin-left: auto; display: flex; padding: 3px; border: 1px solid #333; border-radius: 99px; font-size: 13px; }
+#menu a { padding: 5px 15px; border-radius: 99px; color: #d0d0d0; }
+.brand b { display: block; font-size: 25px; line-height: 1.15; font-weight: 300; letter-spacing: .085em; }
+.brand span { display: block; margin-top: 3px; font-size: 11.6px; letter-spacing: .045em; color: #b4b4b4; }
+.intro { padding: 64px 0; }
+h1 { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.2; }
+h1 em { white-space: nowrap; }
+.go { display: block; width: fit-content; margin: 32px auto 0; padding: 12px 36px; border-radius: 99px; background: #fff; color: #000; font-size: 24px; font-weight: 500; line-height: 1.3; text-decoration: none; }
+.movie { aspect-ratio: 1008 / 620; border-radius: 10px; background: #fff; color: #191919; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-size: 24px; }
+#run { margin-top: 96px; border-top: 1px solid #333; padding: 64px 0 140px; }
+h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
+#run svg.steps { display: block; width: 100%; height: auto; }
+.cta { display: flex; justify-content: center; margin-top: 48px; }
+.cta code, .cta button { padding: 14px 28px; font-size: 24px; line-height: 1.3; border: 1px solid #fff; }
+.cta code { border-radius: 99px 0 0 99px; font-family: ui-monospace, monospace; }
+.cta button { width: 140px; padding-inline: 0; font-family: inherit; font-weight: 500; border-radius: 0 99px 99px 0; background: #fff; color: #000; cursor: pointer; }
+.note { margin: 16px 0 0; text-align: center; color: #a6a6a6; }
+:focus-visible { outline: 2px solid #8c8c8c; outline-offset: 2px; }
+/* Phones: the header takes two rows, and nothing is wider than the screen. */
+@media (max-width: 700px) {
+  .col { width: calc(100vw - 40px); }
+  .appbar, .appbar .col { height: auto; }
+  .appbar .col { flex-wrap: wrap; padding: 12px 0; }
+  .brand { flex: 1; }
+  #menu { margin: 0; }
+  .intro { padding: 40px 0; }
+  h1, h2 { font-size: 30px; }
+  .go { padding: 12px 28px; font-size: 21px; }
+  .cta code, .cta button { padding: 12px 14px; font-size: 16px; white-space: nowrap; }
+  .cta button { width: 84px; padding-inline: 0; }
+}
+</style>
 </head>
 <body>
-<header>
-<img src="logo.svg" alt="TokenCostLens logo" width="82" height="82">
-<div class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></div>
-</header>
-<main>
-<h1>See where your Claude Code and Codex CLI token dollars went, and open any amount down to the prompt behind it.</h1>
-<p><code class="command">npx tokencostlens</code></p>
-<p class="mute">It needs Node 22 or later. It opens a page in your browser.</p>
-<p><a href="https://www.npmjs.com/package/tokencostlens">npm</a> · <a href="https://github.com/munrhalls/TokenCostLens">GitHub</a> · <a href="https://github.com/munrhalls/TokenCostLens-Archived">The first version, archived</a></p>
-<img class="shot" src="screenshot.png" alt="The Costs screen for Claude Code: the total at API list price, then the top projects, conversations and jumps in cost. Made from invented traces." width="1800" height="1880">
-<h2>It stays on your computer</h2>
-<div class="drawing" tabindex="0" role="region" aria-label="Drawing: what stays on your computer"><img src="local.svg" alt="npx tokencostlens downloads the code from npm, the only step that uses the internet. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out." width="1000" height="600"></div>
-<h2>Questions</h2>
-<h3>What did one Claude Code conversation cost?</h3>
-<p>Open the Claude Code tab, then a project, then the conversation: it shows its total at API list price and every call in order. Costs that don't open to a prompt are left out of that total and listed under Incomplete traces.</p>
-<h3>What did Codex CLI cost?</h3>
-<p>The Codex tab shows the total at API list price for the Codex traces on your computer, and opens it by project, conversation and call.</p>
-<h3>Which prompt cost the most?</h3>
-<p>Costs are counted per call. In a conversation the calls are listed most expensive first, each by the prompt before them.</p>
-<h3>Is it my bill?</h3>
-<p>No. It is API list price × the recorded tokens, also for calls covered by a subscription.</p>
-<h3>Does anything leave the computer?</h3>
-<p>The app sends nothing out. A coding agent that runs <code>--json</code> sends what it reads to its provider.</p>
-<h2>Limits</h2>
-<ul>
-<li>The dollars are API list price × recorded tokens. They are not your bill.</li>
-<li>Every call uses the list price read on 27 December 2026, not the price on the day of the call.</li>
-<li>The traces don't record the tokens of one file or tool result, or why a call cost what it did.</li>
-<li>Codex writes no cost total to compare with, and its prompts to subagents are encrypted.</li>
-</ul>
-<p class="mute">TokenCostLens is an independent project. It is not made or endorsed by Anthropic or OpenAI. The font Jost is under the <a href="OFL.txt">SIL Open Font License</a>.</p>
+<header class="appbar"><div class="col"><img src="logo.svg" alt="" width="66" height="66"><div class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></div><nav id="menu" aria-label="Pages"><a>How it works</a><a>About</a></nav></div></header>
+<main class="col">
+<div class="intro">
+<h1>See your biggest token dollar costs <br>in Claude Code and Codex, <em>easily and fast</em></h1>
+<a class="go" href="#run">See your biggest costs</a>
+</div>
+<div class="movie"><svg viewBox="0 0 24 24" width="72" height="72" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>Movie</div>
+<section id="run">
+<h2>What happens when you run it</h2>
+<svg class="steps" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" font-family="Jost, system-ui, sans-serif" role="img" aria-label="What the command does. 1: it downloads the app from npm, the only step that uses the internet. 2: on your computer, it reads your Claude Code and Codex logs and changes nothing in them. 3: it shows your costs in your browser. Everything stays on your computer. Nothing is sent out, and it works without internet once the page is open.">
+ <defs><marker id="tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+ <rect width="1000" height="600" rx="12" fill="#000"/>
+ <!-- the command -->
+ <rect x="266" y="18" width="240" height="40" rx="10" fill="#1a1a1a" stroke="#d4d4d4"/>
+ <text x="386" y="44" font-family="ui-monospace, monospace" font-size="17" fill="#fff" text-anchor="middle">npx -y tokencostlens</text>
+ <!-- laptop -->
+ <rect x="40" y="124" width="692" height="410" rx="18" fill="#d4d4d4"/>
+ <rect x="52" y="136" width="668" height="386" rx="7" fill="#000"/>
+ <path d="M16 534H756L742 545Q735 549 724 549H48Q37 549 30 545Z" fill="#d4d4d4"/>
+ <text x="386" y="580" font-size="18" font-weight="500" fill="#d4d4d4" text-anchor="middle">Your computer</text>
+ <!-- arrows -->
+ <g fill="none" stroke="#d4d4d4" stroke-width="3" stroke-linecap="round" marker-end="url(#tip)">
+  <path d="M386 66V222"/><path d="M194 262C258 262 258 288 316 288"/><path d="M194 392C266 392 248 288 316 288"/><path d="M452 288H520"/>
+ </g>
+ <!-- traces -->
+ <g stroke="#d4d4d4" stroke-width="2" stroke-linejoin="round" fill="#1a1a1a">
+  <path d="M103 218h38l14 14v48h-52z"/><path d="M103 348h38l14 14v48h-52z"/><path d="M141 218v14h14M141 348v14h14" fill="none"/>
+ </g>
+ <path d="M114 242h20M114 253h30M114 264h25M114 372h20M114 383h30M114 394h25" stroke="#8c8c8c" stroke-width="3" stroke-linecap="round"/>
+ <g text-anchor="middle" fill="#fff" font-size="17" font-weight="500"><text x="134" y="302">Claude Code</text><text x="134" y="432">Codex</text></g>
+ <g text-anchor="middle" font-size="15" fill="#d4d4d4" font-family="ui-monospace, monospace"><text x="134" y="320">~/.claude/projects</text><text x="134" y="450">~/.codex/sessions</text></g>
+ <!-- code -->
+ <rect x="328" y="234" width="116" height="108" rx="14" fill="#d4d4d4"/>
+ <path d="M367 268l-18 20 18 20M405 268l18 20-18 20M393 262l-14 52" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ <!-- browser -->
+ <rect x="534" y="220" width="166" height="136" rx="9" fill="#000" stroke="#d4d4d4" stroke-width="2"/><path d="M534 244h166" stroke="#d4d4d4" stroke-width="2"/>
+ <g fill="#d4d4d4"><circle cx="547" cy="232" r="3.5"/><circle cx="559" cy="232" r="3.5"/><circle cx="571" cy="232" r="3.5"/></g>
+ <g><rect x="547" y="298" width="22" height="44" rx="3" fill="#d4d4d4"/><rect x="577" y="260" width="22" height="82" rx="3" fill="#d4d4d4"/><rect x="607" y="280" width="22" height="62" rx="3" fill="#8c8c8c"/><rect x="637" y="310" width="22" height="32" rx="3" fill="#666"/><rect x="667" y="288" width="22" height="54" rx="3" fill="#8c8c8c"/></g>
+ <!-- steps -->
+ <g fill="#fff"><circle cx="414" cy="80" r="13"/><circle cx="80" cy="174" r="13"/><circle cx="536" cy="174" r="13"/></g>
+ <g font-size="17" font-weight="500" text-anchor="middle" fill="#000"><text x="414" y="85">1</text><text x="80" y="179">2</text><text x="536" y="179">3</text></g>
+ <g font-size="19" font-weight="500" fill="#fff"><text x="436" y="86">Downloads the app from npm</text><text x="102" y="180">Reads your logs</text><text x="558" y="180">Shows your costs</text></g>
+ <g font-size="17" fill="#d4d4d4"><text x="436" y="108">The only step that uses the internet.</text><text x="102" y="204">Changes nothing in them.</text><text x="558" y="204">In your browser.</text></g>
+ <text x="386" y="490" font-size="24" fill="#fff" text-anchor="middle">Everything stays on your computer</text>
+ <!-- nothing out -->
+ <path d="M742 288H770" stroke="#8c8c8c" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 7"/>
+ <path d="M780 276l24 24M804 276l-24 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+ <path transform="translate(818 230)" d="M34 96C12 96 0 81 0 65C0 50 12 38 28 37C32 16 50 2 73 2C97 2 116 19 118 41C136 42 148 53 148 69C148 85 136 96 118 96Z" fill="#111" stroke="#8c8c8c" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
+ <g text-anchor="middle"><text x="880" y="366" font-size="22" font-weight="500" fill="#fff">Nothing is sent out</text><text x="880" y="398" font-size="17" fill="#d4d4d4">Works without internet:</text><text x="880" y="418" font-size="17" fill="#d4d4d4">once the page is open, turn</text><text x="880" y="438" font-size="17" fill="#d4d4d4">it off, reload and see.</text></g>
+</svg>
+<div class="cta"><code>npx -y tokencostlens</code><button type="button" onclick="navigator.clipboard.writeText('npx -y tokencostlens').then(() => this.textContent = 'Copied')">Copy</button></div>
+<p class="note">Paste it in a terminal. It needs Node 22 or later.</p>
+<p class="note">No fabrications: incomplete logs are kept apart, for you to explore separately.</p>
+</section>
 </main>
 </body>
 </html>

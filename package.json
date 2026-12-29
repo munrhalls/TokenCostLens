@@ -1,6 +1,6 @@
 {
   "name": "tokencostlens",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Claude Code and Codex CLI cost and token usage: see where your token dollars went, and open any amount down to the prompt behind it.",
   "keywords": [
     "claude-code",

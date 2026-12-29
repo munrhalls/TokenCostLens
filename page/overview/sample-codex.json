@@ -1,0 +1,1575 @@
+{
+ "total": 186.0001,
+ "start": "2026-11-20T09:00:00Z",
+ "end": "2026-12-17T18:00:00Z",
+ "split": {
+  "gpt-6.3-astra": {
+   "input": 37.9352,
+   "read": 59.6724,
+   "output": 38.0689,
+   "write": 9.7354,
+   "search": 0.0
+  },
+  "gpt-6.2-sol": {
+   "input": 5.7829,
+   "read": 10.8473,
+   "output": 6.9152,
+   "write": 1.5577,
+   "search": 0.0
+  },
+  "gpt-6-luna": {
+   "input": 3.5649,
+   "read": 6.9463,
+   "output": 4.077,
+   "write": 0.8969,
+   "search": 0.0
+  }
+ },
+ "projects": [
+  {
+   "name": "recipe-box",
+   "small": "15 conversations",
+   "cost": 64.9149,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 11.9723,
+     "read": 20.4315,
+     "output": 14.3779,
+     "write": 3.3085,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 2.1714,
+     "read": 4.1035,
+     "output": 2.39,
+     "write": 0.5371,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 1.4328,
+     "read": 2.3855,
+     "output": 1.4987,
+     "write": 0.3057,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "book-club",
+   "small": "7 conversations",
+   "cost": 37.9893,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 6.957,
+     "read": 13.6383,
+     "output": 7.4439,
+     "write": 2.1461,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 1.3604,
+     "read": 2.0467,
+     "output": 1.6893,
+     "write": 0.3304,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.5873,
+     "read": 0.9845,
+     "output": 0.6582,
+     "write": 0.1472,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "garden-planner",
+   "small": "4 conversations",
+   "cost": 32.7584,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 8.1007,
+     "read": 10.4195,
+     "output": 5.8139,
+     "write": 1.5728,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.8993,
+     "read": 2.0148,
+     "output": 1.1916,
+     "write": 0.2993,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.4743,
+     "read": 1.2991,
+     "output": 0.5504,
+     "write": 0.1227,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "weather-wall",
+   "small": "4 conversations",
+   "cost": 27.6334,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 6.1438,
+     "read": 7.4848,
+     "output": 6.3339,
+     "write": 1.259,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.7023,
+     "read": 1.6471,
+     "output": 0.8179,
+     "write": 0.2311,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.7028,
+     "read": 1.3472,
+     "output": 0.7676,
+     "write": 0.1959,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "chess-clock",
+   "small": "3 conversations",
+   "cost": 13.4556,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 3.028,
+     "read": 4.2632,
+     "output": 2.1843,
+     "write": 0.9539,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.4009,
+     "read": 0.7073,
+     "output": 0.5421,
+     "write": 0.1142,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.2255,
+     "read": 0.6001,
+     "output": 0.3537,
+     "write": 0.0824,
+     "search": 0.0
+    }
+   }
+  }
+ ],
+ "conversations": [
+  {
+   "name": "Release notes for 2.0",
+   "small": "garden-planner · 43 turns · 387 calls",
+   "cost": 20.1542,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 5.193,
+     "read": 6.6759,
+     "output": 3.9582,
+     "write": 0.9022,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.4845,
+     "read": 1.0492,
+     "output": 0.5436,
+     "write": 0.1379,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.177,
+     "read": 0.7137,
+     "output": 0.2713,
+     "write": 0.0477,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Cache the forecast for an hour",
+   "small": "recipe-box · 56 turns · 560 calls",
+   "cost": 15.508,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 2.1545,
+     "read": 4.0166,
+     "output": 5.2716,
+     "write": 1.1296,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.4468,
+     "read": 0.6291,
+     "output": 0.562,
+     "write": 0.0997,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.2796,
+     "read": 0.5301,
+     "output": 0.3421,
+     "write": 0.0463,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Pause and resume a game",
+   "small": "weather-wall · 18 turns · 198 calls",
+   "cost": 12.7199,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 2.4979,
+     "read": 3.4142,
+     "output": 2.8338,
+     "write": 0.6396,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.4447,
+     "read": 0.6939,
+     "output": 0.3109,
+     "write": 0.141,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.3778,
+     "read": 0.7328,
+     "output": 0.5313,
+     "write": 0.102,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Watering schedule per bed",
+   "small": "book-club · 34 turns · 340 calls",
+   "cost": 10.9618,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.6535,
+     "read": 3.8663,
+     "output": 2.503,
+     "write": 0.8663,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.5075,
+     "read": 0.4673,
+     "output": 0.5322,
+     "write": 0.1167,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.1709,
+     "read": 0.1455,
+     "output": 0.0955,
+     "write": 0.0371,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Tidy the onboarding steps",
+   "small": "book-club · 49 turns · 686 calls",
+   "cost": 9.8651,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 2.008,
+     "read": 3.452,
+     "output": 1.7707,
+     "write": 0.5756,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.3658,
+     "read": 0.606,
+     "output": 0.5724,
+     "write": 0.0706,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0944,
+     "read": 0.1439,
+     "output": 0.1815,
+     "write": 0.0242,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Faster cold start",
+   "small": "chess-clock · 29 turns · 203 calls",
+   "cost": 8.8045,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.9554,
+     "read": 2.4374,
+     "output": 1.54,
+     "write": 0.7418,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.3319,
+     "read": 0.5353,
+     "output": 0.4079,
+     "write": 0.0912,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.1364,
+     "read": 0.3231,
+     "output": 0.2605,
+     "write": 0.0436,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Export everything as CSV",
+   "small": "weather-wall · 33 turns · 264 calls",
+   "cost": 7.0764,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 2.0634,
+     "read": 1.8556,
+     "output": 2.0049,
+     "write": 0.327,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0717,
+     "read": 0.2673,
+     "output": 0.1106,
+     "write": 0.0208,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.1074,
+     "read": 0.1588,
+     "output": 0.0688,
+     "write": 0.0201,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Reading progress per member",
+   "small": "garden-planner · 32 turns · 224 calls",
+   "cost": 6.6465,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.4635,
+     "read": 1.7448,
+     "output": 0.8765,
+     "write": 0.284,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.2831,
+     "read": 0.7259,
+     "output": 0.4689,
+     "write": 0.1205,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.1608,
+     "read": 0.3567,
+     "output": 0.1156,
+     "write": 0.0462,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Accessible colours for the map",
+   "small": "recipe-box · 19 turns · 133 calls",
+   "cost": 6.4562,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.5707,
+     "read": 1.8652,
+     "output": 0.9654,
+     "write": 0.225,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.245,
+     "read": 0.3693,
+     "output": 0.2038,
+     "write": 0.067,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.2815,
+     "read": 0.4405,
+     "output": 0.186,
+     "write": 0.0368,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Rain radar on the wall display",
+   "small": "book-club · 32 turns · 160 calls",
+   "cost": 6.0252,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.1961,
+     "read": 2.6765,
+     "output": 0.7838,
+     "write": 0.2496,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1324,
+     "read": 0.3891,
+     "output": 0.1622,
+     "write": 0.0492,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0575,
+     "read": 0.1945,
+     "output": 0.1049,
+     "write": 0.0294,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Rate limit the public API",
+   "small": "weather-wall · 34 turns · 204 calls",
+   "cost": 5.2945,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.0014,
+     "read": 1.2171,
+     "output": 0.9812,
+     "write": 0.1753,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1618,
+     "read": 0.5933,
+     "output": 0.3681,
+     "write": 0.0621,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.1917,
+     "read": 0.3532,
+     "output": 0.125,
+     "write": 0.0643,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Print view for a recipe",
+   "small": "recipe-box · 23 turns · 138 calls",
+   "cost": 4.9097,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.2499,
+     "read": 1.2762,
+     "output": 1.1118,
+     "write": 0.2903,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1261,
+     "read": 0.2476,
+     "output": 0.0987,
+     "write": 0.0234,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.1108,
+     "read": 0.1825,
+     "output": 0.1592,
+     "write": 0.0332,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Undo for deleted plants",
+   "small": "recipe-box · 17 turns · 153 calls",
+   "cost": 4.6604,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.6026,
+     "read": 1.891,
+     "output": 0.7288,
+     "write": 0.1366,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.2577,
+     "read": 0.4533,
+     "output": 0.3057,
+     "write": 0.0414,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0854,
+     "read": 0.0848,
+     "output": 0.055,
+     "write": 0.0181,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Fix flaky tests on CI",
+   "small": "book-club · 21 turns · 231 calls",
+   "cost": 4.5956,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.8047,
+     "read": 1.5855,
+     "output": 1.0675,
+     "write": 0.202,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1339,
+     "read": 0.1893,
+     "output": 0.1643,
+     "write": 0.0331,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0896,
+     "read": 0.1794,
+     "output": 0.1215,
+     "write": 0.0248,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Keyboard shortcuts for the editor",
+   "small": "recipe-box · 20 turns · 220 calls",
+   "cost": 4.2529,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.7862,
+     "read": 1.5109,
+     "output": 0.8929,
+     "write": 0.0989,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1332,
+     "read": 0.3435,
+     "output": 0.1454,
+     "write": 0.0424,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0842,
+     "read": 0.1126,
+     "output": 0.0845,
+     "write": 0.0182,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Share a route with a link",
+   "small": "recipe-box · 24 turns · 240 calls",
+   "cost": 4.2205,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.1097,
+     "read": 1.507,
+     "output": 0.7176,
+     "write": 0.1978,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0829,
+     "read": 0.1478,
+     "output": 0.0881,
+     "write": 0.0241,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0877,
+     "read": 0.1538,
+     "output": 0.0766,
+     "write": 0.0274,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Frost warnings from the forecast",
+   "small": "bike-routes · 45 turns · 360 calls",
+   "cost": 3.6012,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.6669,
+     "read": 1.3106,
+     "output": 0.8131,
+     "write": 0.1678,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0726,
+     "read": 0.1303,
+     "output": 0.1,
+     "write": 0.0207,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0509,
+     "read": 0.1351,
+     "output": 0.1167,
+     "write": 0.0165,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Vote on the next book",
+   "small": "recipe-box · 56 turns · 784 calls",
+   "cost": 3.4573,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.6374,
+     "read": 1.425,
+     "output": 0.5962,
+     "write": 0.1505,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.088,
+     "read": 0.1524,
+     "output": 0.1291,
+     "write": 0.031,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0692,
+     "read": 0.0993,
+     "output": 0.0662,
+     "write": 0.013,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Unit conversion, cups to grams",
+   "small": "bike-routes · 45 turns · 405 calls",
+   "cost": 3.4365,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.6961,
+     "read": 1.2902,
+     "output": 0.6187,
+     "write": 0.1789,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1228,
+     "read": 0.1187,
+     "output": 0.1295,
+     "write": 0.0139,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0616,
+     "read": 0.1054,
+     "output": 0.0855,
+     "write": 0.0152,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Upgrade to the new router",
+   "small": "recipe-box · 37 turns · 296 calls",
+   "cost": 3.2553,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.367,
+     "read": 1.3354,
+     "output": 0.5792,
+     "write": 0.0912,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1593,
+     "read": 0.3645,
+     "output": 0.1246,
+     "write": 0.0326,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0652,
+     "read": 0.0726,
+     "output": 0.0516,
+     "write": 0.0121,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Elevation chart under each route",
+   "small": "garden-planner · 30 turns · 150 calls",
+   "cost": 3.1738,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.715,
+     "read": 1.1719,
+     "output": 0.461,
+     "write": 0.1409,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0768,
+     "read": 0.1421,
+     "output": 0.1034,
+     "write": 0.0251,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0684,
+     "read": 0.1448,
+     "output": 0.1087,
+     "write": 0.0157,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Clean up the old API routes",
+   "small": "recipe-box · 58 turns · 580 calls",
+   "cost": 3.1677,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.5386,
+     "read": 0.673,
+     "output": 0.76,
+     "write": 0.1536,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1923,
+     "read": 0.3318,
+     "output": 0.1402,
+     "write": 0.025,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0926,
+     "read": 0.1689,
+     "output": 0.0746,
+     "write": 0.0171,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Sync the clock across two devices",
+   "small": "recipe-box · 43 turns · 430 calls",
+   "cost": 2.9499,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.671,
+     "read": 0.687,
+     "output": 0.5004,
+     "write": 0.163,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0948,
+     "read": 0.2866,
+     "output": 0.1606,
+     "write": 0.0496,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0702,
+     "read": 0.1746,
+     "output": 0.0748,
+     "write": 0.0173,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Tests for the payment flow",
+   "small": "garden-planner · 15 turns · 165 calls",
+   "cost": 2.7839,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.7292,
+     "read": 0.8269,
+     "output": 0.5182,
+     "write": 0.2457,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0549,
+     "read": 0.0976,
+     "output": 0.0757,
+     "write": 0.0158,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0681,
+     "read": 0.0839,
+     "output": 0.0548,
+     "write": 0.0131,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "Upload images without blocking",
+   "small": "recipe-box · 46 turns · 644 calls",
+   "cost": 2.734,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.3542,
+     "read": 0.8185,
+     "output": 0.5714,
+     "write": 0.1742,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0873,
+     "read": 0.1966,
+     "output": 0.1144,
+     "write": 0.0247,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0831,
+     "read": 0.1248,
+     "output": 0.1577,
+     "write": 0.0271,
+     "search": 0.0
+    }
+   }
+  }
+ ],
+ "prompts": [
+  {
+   "name": "go with plan B",
+   "small": "Cache the forecast for an hour · turn 42 of 56 · 39 calls",
+   "cost": 6.1222,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 1.0702,
+     "read": 1.5335,
+     "output": 1.1317,
+     "write": 0.4,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.4739,
+     "read": 0.756,
+     "output": 0.2658,
+     "write": 0.1057,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.1008,
+     "read": 0.1526,
+     "output": 0.1116,
+     "write": 0.0204,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "write the migration and a way back",
+   "small": "Release notes for 2.0 · turn 36 of 43 · 17 calls",
+   "cost": 5.0652,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.7094,
+     "read": 1.5761,
+     "output": 0.6729,
+     "write": 0.2137,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.2256,
+     "read": 0.5061,
+     "output": 0.217,
+     "write": 0.062,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.2379,
+     "read": 0.3307,
+     "output": 0.2407,
+     "write": 0.0731,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "continue",
+   "small": "Export everything as CSV · turn 33 of 33 · 21 calls",
+   "cost": 3.4096,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.8818,
+     "read": 0.8861,
+     "output": 0.6812,
+     "write": 0.1082,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1707,
+     "read": 0.2639,
+     "output": 0.1077,
+     "write": 0.0247,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0956,
+     "read": 0.1244,
+     "output": 0.0529,
+     "write": 0.0124,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "the redirect loops again when im logged out, find out why before you change anything",
+   "small": "Faster cold start · turn 5 of 29 · 46 calls",
+   "cost": 3.3438,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.8175,
+     "read": 0.912,
+     "output": 0.8255,
+     "write": 0.1843,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0846,
+     "read": 0.1522,
+     "output": 0.1167,
+     "write": 0.0177,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0613,
+     "read": 0.0954,
+     "output": 0.0545,
+     "write": 0.0221,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "the photo import misses the ingredients on the second page",
+   "small": "Reading progress per member · turn 15 of 32 · 40 calls",
+   "cost": 2.7413,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.6762,
+     "read": 0.83,
+     "output": 0.6065,
+     "write": 0.1496,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0568,
+     "read": 0.1162,
+     "output": 0.0545,
+     "write": 0.0153,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0756,
+     "read": 0.0791,
+     "output": 0.0662,
+     "write": 0.0153,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "read the whole repo and tell me where the slow part is",
+   "small": "Pause and resume a game · turn 12 of 18 · 40 calls",
+   "cost": 2.515,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.4337,
+     "read": 0.9056,
+     "output": 0.4962,
+     "write": 0.1302,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0672,
+     "read": 0.1238,
+     "output": 0.0531,
+     "write": 0.0142,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0508,
+     "read": 0.1613,
+     "output": 0.0606,
+     "write": 0.0183,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "its still slow on my phone, measure it",
+   "small": "Rate limit the public API · turn 29 of 34 · 9 calls",
+   "cost": 2.2918,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.3614,
+     "read": 0.4196,
+     "output": 0.5035,
+     "write": 0.0604,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1591,
+     "read": 0.2824,
+     "output": 0.1969,
+     "write": 0.049,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0603,
+     "read": 0.0903,
+     "output": 0.093,
+     "write": 0.0159,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "make the map load only the tiles you can see",
+   "small": "Fix flaky tests on CI · turn 11 of 21 · 54 calls",
+   "cost": 2.2382,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.4945,
+     "read": 0.8056,
+     "output": 0.3338,
+     "write": 0.1033,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.1118,
+     "read": 0.1452,
+     "output": 0.0778,
+     "write": 0.016,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0418,
+     "read": 0.0618,
+     "output": 0.0312,
+     "write": 0.0154,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "why does it work on my laptop and not on CI??",
+   "small": "Rain radar on the wall display · turn 3 of 32 · 39 calls",
+   "cost": 2.1756,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.5179,
+     "read": 0.796,
+     "output": 0.3051,
+     "write": 0.0629,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0871,
+     "read": 0.0963,
+     "output": 0.0793,
+     "write": 0.0146,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0504,
+     "read": 0.0731,
+     "output": 0.0785,
+     "write": 0.0144,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "make a plan for offline mode, dont write code yet",
+   "small": "Share a route with a link · turn 16 of 24 · 48 calls",
+   "cost": 1.995,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.3409,
+     "read": 0.7395,
+     "output": 0.4864,
+     "write": 0.1604,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0415,
+     "read": 0.0629,
+     "output": 0.0529,
+     "write": 0.0146,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0155,
+     "read": 0.0445,
+     "output": 0.0304,
+     "write": 0.0055,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "done? then open the pull request",
+   "small": "Watering schedule per bed · turn 3 of 34 · 64 calls",
+   "cost": 1.9881,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.2395,
+     "read": 0.7641,
+     "output": 0.5255,
+     "write": 0.0966,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.041,
+     "read": 0.0736,
+     "output": 0.0789,
+     "write": 0.0205,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0214,
+     "read": 0.0883,
+     "output": 0.0283,
+     "write": 0.0104,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "move everything to postgres, one table at a time",
+   "small": "Vote on the next book · turn 10 of 56 · 88 calls",
+   "cost": 1.7007,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.2646,
+     "read": 0.5514,
+     "output": 0.2985,
+     "write": 0.1065,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0645,
+     "read": 0.2145,
+     "output": 0.0837,
+     "write": 0.0156,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0263,
+     "read": 0.0542,
+     "output": 0.0175,
+     "write": 0.0034,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "check every screen at 390 px",
+   "small": "Undo for deleted plants · turn 10 of 17 · 24 calls",
+   "cost": 1.5606,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.297,
+     "read": 0.5968,
+     "output": 0.3843,
+     "write": 0.076,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0201,
+     "read": 0.0648,
+     "output": 0.0312,
+     "write": 0.0051,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0328,
+     "read": 0.0275,
+     "output": 0.0183,
+     "write": 0.0067,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "ok now do the same for the edit page, but keep the old form until it works",
+   "small": "Frost warnings from the forecast · turn 37 of 45 · 51 calls",
+   "cost": 1.5603,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.4594,
+     "read": 0.4627,
+     "output": 0.3835,
+     "write": 0.0641,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0349,
+     "read": 0.0307,
+     "output": 0.0289,
+     "write": 0.0073,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0142,
+     "read": 0.0456,
+     "output": 0.0258,
+     "write": 0.0032,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "the calendar shows the wrong month for zone 8",
+   "small": "Unit conversion, cups to grams · turn 10 of 45 · 85 calls",
+   "cost": 1.5571,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.3955,
+     "read": 0.5692,
+     "output": 0.2142,
+     "write": 0.0884,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0354,
+     "read": 0.0728,
+     "output": 0.0387,
+     "write": 0.0076,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0308,
+     "read": 0.0554,
+     "output": 0.0427,
+     "write": 0.0064,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "rename these files and update every import",
+   "small": "Tidy the onboarding steps · turn 37 of 49 · 52 calls",
+   "cost": 1.4942,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.2903,
+     "read": 0.495,
+     "output": 0.3189,
+     "write": 0.0788,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.045,
+     "read": 0.0973,
+     "output": 0.0352,
+     "write": 0.0152,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0238,
+     "read": 0.0569,
+     "output": 0.0314,
+     "write": 0.0064,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "try again, you stopped halfway",
+   "small": "Upgrade to the new router · turn 26 of 37 · 40 calls",
+   "cost": 1.3725,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.2383,
+     "read": 0.5749,
+     "output": 0.2573,
+     "write": 0.0651,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0713,
+     "read": 0.0748,
+     "output": 0.0375,
+     "write": 0.0108,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0133,
+     "read": 0.0169,
+     "output": 0.01,
+     "write": 0.0023,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "do the review comments, all of them",
+   "small": "Keyboard shortcuts for the editor · turn 19 of 20 · 46 calls",
+   "cost": 1.301,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.3176,
+     "read": 0.397,
+     "output": 0.3094,
+     "write": 0.0761,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0263,
+     "read": 0.0551,
+     "output": 0.058,
+     "write": 0.0107,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0101,
+     "read": 0.0204,
+     "output": 0.017,
+     "write": 0.0033,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "add dark theme, use the colors from the settings page",
+   "small": "Print view for a recipe · turn 17 of 23 · 41 calls",
+   "cost": 1.2062,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.1374,
+     "read": 0.4104,
+     "output": 0.2787,
+     "write": 0.0638,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.04,
+     "read": 0.0909,
+     "output": 0.0604,
+     "write": 0.0089,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.034,
+     "read": 0.0399,
+     "output": 0.0369,
+     "write": 0.0049,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "fix all of these, then run the full suite",
+   "small": "Accessible colours for the map · turn 7 of 19 · 80 calls",
+   "cost": 1.1665,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.1425,
+     "read": 0.3723,
+     "output": 0.2148,
+     "write": 0.0474,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0622,
+     "read": 0.1122,
+     "output": 0.0846,
+     "write": 0.0197,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0246,
+     "read": 0.057,
+     "output": 0.0237,
+     "write": 0.0055,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "can you write the tests first this time",
+   "small": "Tests for the payment flow · turn 12 of 15 · 10 calls",
+   "cost": 1.0981,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.098,
+     "read": 0.3565,
+     "output": 0.2123,
+     "write": 0.0363,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0605,
+     "read": 0.147,
+     "output": 0.0931,
+     "write": 0.0201,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0152,
+     "read": 0.0346,
+     "output": 0.022,
+     "write": 0.0025,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "the elevation chart is upside down lol",
+   "small": "Clean up the old API routes · turn 58 of 58 · 39 calls",
+   "cost": 1.0138,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.1448,
+     "read": 0.2932,
+     "output": 0.2129,
+     "write": 0.0289,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0411,
+     "read": 0.1038,
+     "output": 0.0647,
+     "write": 0.0086,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0428,
+     "read": 0.0471,
+     "output": 0.0206,
+     "write": 0.0053,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "no, revert that. The old layout was better",
+   "small": "Elevation chart under each route · turn 9 of 30 · 10 calls",
+   "cost": 0.725,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.0955,
+     "read": 0.2771,
+     "output": 0.1511,
+     "write": 0.0263,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0245,
+     "read": 0.0613,
+     "output": 0.0249,
+     "write": 0.0102,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0096,
+     "read": 0.026,
+     "output": 0.0161,
+     "write": 0.0024,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "continue",
+   "small": "Sync the clock across two devices · turn 32 of 43 · 35 calls",
+   "cost": 0.6929,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.1293,
+     "read": 0.2104,
+     "output": 0.1914,
+     "write": 0.0229,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.012,
+     "read": 0.0376,
+     "output": 0.0183,
+     "write": 0.0059,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0151,
+     "read": 0.0244,
+     "output": 0.0207,
+     "write": 0.0049,
+     "search": 0.0
+    }
+   }
+  },
+  {
+   "name": "yes, go",
+   "small": "Shopping list from a week of meals · turn 20 of 44 · 27 calls",
+   "cost": 0.4088,
+   "split": {
+    "gpt-6.3-astra": {
+     "input": 0.0787,
+     "read": 0.1363,
+     "output": 0.0817,
+     "write": 0.0226,
+     "search": 0.0
+    },
+    "gpt-6.2-sol": {
+     "input": 0.0106,
+     "read": 0.0184,
+     "output": 0.0165,
+     "write": 0.0031,
+     "search": 0.0
+    },
+    "gpt-6-luna": {
+     "input": 0.0138,
+     "read": 0.0141,
+     "output": 0.0096,
+     "write": 0.0034,
+     "search": 0.0
+    }
+   }
+  }
+ ],
+ "unpriced": 12
+}

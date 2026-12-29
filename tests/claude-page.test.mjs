@@ -11,24 +11,27 @@ import { chromium } from 'playwright'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 // Dollars per million: input, written for 5 minutes, written for 1 hour, read from cache, output.
-const PRICE = { 'claude-opus-5-6': [4, 5, 8, .2, 20], 'claude-sonnet-5-6': [2, 2.5, 4, .1, 10], 'claude-haiku-4-5': [1, 1.25, 2, .1, 5] }
-const FAMILY = { 'claude-opus-5-6': 'Opus', 'claude-sonnet-5-6': 'Sonnet', 'claude-haiku-4-5': 'Haiku' }
-const [OPUS, SONNET, HAIKU] = Object.keys(PRICE)
+const PRICE = { 'claude-opus-5-6': [4, 5, 8, .2, 20], 'claude-sonnet-5-6': [2, 2.5, 4, .1, 10], 'claude-haiku-4-5': [1, 1.25, 2, .1, 5], 'claude-fable-5-1': [10, 12.5, 20, .25, 50] }
+const FAMILY = { 'claude-opus-5-6': 'Opus', 'claude-sonnet-5-6': 'Sonnet', 'claude-haiku-4-5': 'Haiku', 'claude-fable-5-1': 'Fable' }
+const [OPUS, SONNET, HAIKU, FABLE] = Object.keys(PRICE)
 
 // One call: minute, model, then tokens in the order of the prices, and what of its write is a re-write of an expired cache.
 // `old`: written as older versions do, without how long the cache lives. `apart`: its web searches are recorded only in the tool result.
 const call = (minute, model, input, w5, w1, read, output, more = {}) => ({ minute, model, input, w5, w1, read, output, ...more })
 const TALKS = [
-  { file: 'shop/a', folder: '/work/garden', turns: [
+  // Its own cost total is exactly its calls and those of its subagent, so nothing is without a call.
+  { file: 'shop/a', folder: '/work/garden', above: 0, turns: [
     [null, [call(0, OPUS, 100000, 0, 0, 0, 10000)]], // before any prompt: in the total, not in the prompts
     ['Plant the apples', [call(1, OPUS, 5000, 0, 400000, 0, 60000), call(2, OPUS, 1000, 0, 50000, 400000, 90000)]],
     // 70 minutes later the 1-hour cache is gone: 450,000 of these 500,000 tokens were in it before.
     ['Water the beans', [call(72, OPUS, 1000, 0, 500000, 0, 20000, { again1h: 450000 })]],
   ] },
+  { file: 'shop/a/subagents/agent-1', folder: '/work/garden', parent: 'a', turns: [['Look up apple trees', [call(1, HAIKU, 300000, 0, 0, 0, 50000)]]] },
+  // As older versions wrote it: the subagent's lines stand in the file of the conversation.
   { file: 'shop/b', folder: '/work/garden', turns: [
     ['Count the carrots', [call(0, SONNET, 3000, 300000, 0, 0, 40300, { old: true }), call(1, HAIKU, 700000, 0, 0, 0, 30000)]],
     // 10 minutes later the 5-minute cache is gone, except for the 100,000 tokens still read from it.
-    ['Sort the carrots', [call(2, SONNET, 1000, 0, 0, 300000, 70000), call(12, SONNET, 1000, 250000, 0, 100000, 5000, { again5m: 200000 })]],
+    ['Sort the carrots', [call(2, SONNET, 1000, 0, 0, 300000, 70000), call(3, HAIKU, 200000, 0, 0, 0, 20000, { inside: 'Weigh the carrots' }), call(12, SONNET, 1000, 250000, 0, 100000, 5000, { again5m: 200000 })]],
   ] },
   ...['bakery', 'candles', 'daisies', 'eggs'].map((word, i) => ({ file: 'shop/' + word, folder: '/work/' + word, turns: [
     ['Open the ' + word, [call(0, [SONNET, HAIKU][i % 2], 201000 * (i + 1), 0, 0, 0, 30000 * (i + 1), [{ searches: 30 }, {}, { searches: 20, apart: true }, {}][i])]],
@@ -45,23 +48,28 @@ const dollars = c => {
 const cost = calls => calls.reduce((t, c) => Object.values(dollars(c)).reduce((a, b) => a + b, t), 0)
 const usd = v => '$' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 
+const callsOf = talk => talk.turns.flatMap(([, calls]) => calls)
+const within = talk => TALKS.filter(s => s.parent && s.parent === path.basename(talk.file)).flatMap(callsOf)
+
+// A talk with a parent is a subagent: its own file, whose lines carry the parent's id.
 function trace(talk, id) {
   const lines = [], own = []
   let n = 0
-  const add = (minute, o) => lines.push(JSON.stringify({ timestamp: new Date(Date.UTC(2026, 10, 3, 9, minute)).toISOString(), cwd: talk.folder, sessionId: id, ...o }))
-  const answer = (minute, model, usage, content = { type: 'text', text: 'Done' }) => add(minute, { type: 'assistant', requestId: `req-${id}-${++n}`, message: { id: `msg-${id}-${n}`, role: 'assistant', model, content: [content], usage } })
+  const add = (minute, o) => lines.push(JSON.stringify({ timestamp: new Date(Date.UTC(2026, 10, 3, 9, minute)).toISOString(), cwd: talk.folder, sessionId: talk.parent ?? id, isSidechain: !!talk.parent, ...o }))
+  const answer = (minute, model, usage, content = { type: 'text', text: 'Done' }, more = {}) => add(minute, { ...more, type: 'assistant', requestId: `req-${id}-${++n}`, message: { id: `msg-${id}-${n}`, role: 'assistant', model, content: [content], usage } })
   for (const [prompt, calls] of talk.turns) {
     if (prompt) add(calls[0].minute, { type: 'user', message: { role: 'user', content: prompt } })
     for (const c of calls) {
       own.push(c)
+      if (c.inside) add(c.minute, { type: 'user', isSidechain: true, message: { role: 'user', content: c.inside } })
       answer(c.minute, c.model, { input_tokens: c.input, output_tokens: c.output, cache_read_input_tokens: c.read, cache_creation_input_tokens: c.w5 + c.w1,
         ...c.old ? {} : { cache_creation: { ephemeral_5m_input_tokens: c.w5, ephemeral_1h_input_tokens: c.w1 } }, server_tool_use: { web_search_requests: c.apart ? 0 : c.searches ?? 0 } },
-      c.apart ? { type: 'tool_use', id: 'search-' + id, name: 'WebSearch', input: { query: 'flowers' } } : undefined)
+      c.apart ? { type: 'tool_use', id: 'search-' + id, name: 'WebSearch', input: { query: 'flowers' } } : undefined, c.inside ? { isSidechain: true } : {})
       if (c.apart) add(c.minute, { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'search-' + id, content: 'Found' }] }, toolUseResult: { searchCount: c.searches } })
     }
   }
   if (talk.unpriced) answer(1, 'an-unknown-model', { input_tokens: talk.unpriced, output_tokens: 0 })
-  if (talk.above) add(2, { type: 'cost-state', totalCostUSD: cost(own) + talk.above })
+  if (talk.above != null) add(2, { type: 'cost-state', totalCostUSD: cost([...own, ...within(talk)]) + talk.above })
   return lines.join('\n') + '\n' + (talk.cutOff ? '{"type":"assis' : '')
 }
 
@@ -71,7 +79,7 @@ async function open(t, talks) {
   talks.forEach((talk, i) => {
     const file = path.join(home, 'claude/projects', talk.file + '.jsonl')
     fs.mkdirSync(path.dirname(file), { recursive: true })
-    fs.writeFileSync(file, trace(talk, 's' + i))
+    fs.writeFileSync(file, trace(talk, path.basename(talk.file)))
   })
   const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
   t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
@@ -115,11 +123,12 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
   assert.equal(await page.locator('.total').innerText(), usd(cost(all)))
   await charts(page.locator('section.top'), all, 'top')
 
-  const byFolder = Object.groupBy(TALKS, talk => talk.folder.split('/').pop()), callsOf = talk => talk.turns.flatMap(([, calls]) => calls)
+  const byFolder = Object.groupBy(TALKS, talk => talk.folder.split('/').pop())
   const lists = {
     projects: Object.entries(byFolder).map(([name, talks]) => [name, talks.flatMap(callsOf)]),
-    conversations: TALKS.map(talk => [talk.turns.find(([p]) => p)[0], callsOf(talk)]),
-    prompts: TALKS.flatMap(talk => talk.turns.filter(([p]) => p)),
+    conversations: TALKS.filter(talk => !talk.parent).map(talk => [talk.turns.find(([p]) => p)[0], [...callsOf(talk), ...within(talk)]]),
+    // A subagent's cost belongs to the prompt that started it, not to a prompt of its own.
+    prompts: TALKS.filter(talk => !talk.parent).flatMap(talk => talk.turns.filter(([p]) => p).map(([p, calls]) => [p, p === 'Plant the apples' ? [...calls, ...within(talk)] : calls])),
   }
   for (const [what, items] of Object.entries(lists)) {
     const section = page.locator('section.list', { has: page.getByRole('heading', { name: new RegExp(`^Top \\d+ ${what}$`) }) })
@@ -148,4 +157,15 @@ test('Calls without a price are never reported as no traces.', async t => {
   const text = await page.locator('main').innerText()
   assert.doesNotMatch(text, /No traces found/)
   assert.match(text, /1 call\s+5,000 tokens not in the total above/)
+})
+
+test('With four model families the smaller ones are added up as Other, and a tiny cost is never shown as nothing.', async t => {
+  const talk = (name, model, input) => ({ file: 'shop/' + name, folder: '/work/' + name, turns: [['Ask about ' + name, [call(0, model, input, 0, 0, 0, 0)]]] })
+  const page = await open(t, [talk('roses', FABLE, 900000), talk('tulips', OPUS, 1000000), talk('lilies', SONNET, 600000), talk('moss', HAIKU, 300000), talk('seeds', HAIKU, 400)])
+  if (!page) return
+  assert.equal(await page.locator('.total').innerText(), '$14.50')
+  assert.equal(await page.locator('.top .model svg').getAttribute('aria-label'), 'Fable $9.00, Opus $4.00, Other $1.50')
+  assert.match(await page.locator('.top .model svg').textContent(), /^Other\$1\.5010\.3%Opus\$4\.0027\.6%Fable\$9\.0062\.1%$/)
+  const row = page.locator('.item', { has: page.getByText('Ask about seeds', { exact: true }) })
+  assert.deepEqual(await row.locator('.track b').allTextContents(), ['<$0.01', '<$0.01'])
 })

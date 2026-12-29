@@ -5,7 +5,7 @@ import { readCodex } from '../read-codex.mjs'
 
 export const MODELS = {
   claude: ['claude-opus-5-6', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-4-5-20251101', 'claude-sonnet-4-6', 'claude-fable-5-1', 'an-unknown-model'],
-  codex: ['gpt-6.3-astra', 'gpt-6-luna', 'gpt-5.5', 'gpt-5.4-mini', 'codex-unknown'],
+  codex: ['gpt-6.3-astra', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-5.5', 'gpt-5.4-mini', 'codex-unknown'],
 }
 const tokens = fc.oneof(fc.nat(3000), fc.nat(400000))
 const event = tool => fc.oneof(

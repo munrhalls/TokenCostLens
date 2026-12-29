@@ -44,6 +44,8 @@ test('Every total equals the sum of its parts.', async () => {
 // The prices here were typed in a second time from the two official pages, not taken from the app.
 // Each invented call is multiplied by hand and compared with what the app says.
 const LIST = { // input, output, read from cache; dollars per million
+  // OpenAI Standard rates, 29 Dec 2026. https://developers.openai.com/api/docs/pricing
+  'gpt-6.2-sol': [2, 10, .1], 'gpt-6.1-terra': [1, 5, .05],
   'claude-opus-5-6': [4, 20, .2], 'claude-sonnet-5-5': [2, 10, .1], 'claude-haiku-5-5': [.1, .5, .01], 'claude-opus-4-5-20251101': [5, 25, .5],
   'claude-sonnet-4-6': [3, 15, .3], 'claude-fable-5-1': [10, 50, .25], 'gpt-6.3-astra': [8, 40, .4], 'gpt-6-luna': [.1, .5, .01], 'gpt-5.5': [5, 30, .5], 'gpt-5.4-mini': [.75, 4.5, .075],
 }
@@ -68,8 +70,16 @@ test('A call costs its tokens times the list price.', async () => {
     const x = build(readAll(list))
     for (const c of list) {
       const lines = write(c), found = new Map(everyCall(x[c.tool]).filter(y => y.file === c.file).map(y => [lines[y.line - 1].id, y]))
-      for (const e of c.events) if (e.kind === 'call') {
-        const expected = byHand(c.tool, e), got = found.get(e.id).cost
+      let prompt = null
+      for (const e of c.events) {
+        if (e.kind === 'prompt') prompt = c.sub && e.hidden ? null : e.text
+        if (e.kind !== 'call') continue
+        const expected = byHand(c.tool, e), call = found.get(e.id), got = call.cost
+        if (c.tool === 'codex') {
+          assert.equal(call.prompt?.text ?? null, prompt)
+          const bucket = expected == null ? x.codex.incomplete.noPrice : prompt ? x.codex.calls : x.codex.incomplete.noPrompt
+          assert.ok(bucket.includes(call), 'Codex call counted in the wrong total')
+        }
         if (expected == null) assert.equal(got, null, e.model + ' has no public price for this call')
         else same(got, expected, e.model)
       }

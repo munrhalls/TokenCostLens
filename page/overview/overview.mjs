@@ -1,4 +1,5 @@
 import { overview } from '/page/overview/data.mjs'
+import { details, detailsUrl, el, pct, section, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
 // Data: { total, start, end, unpriced?, split, projects, conversations, prompts }. A split is dollars by model, then by kind of cost.
@@ -36,10 +37,7 @@ const TOOLS = {
 }
 const SHOWN = 5, INK = '#191919'
 
-const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e }
 const sum = l => l.reduce((a, b) => a + b, 0)
-const usd = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const pct = (v, t) => { const p = 100 * v / t; return v > 0 && p < .05 ? '<0.1%' : v > 0 ? (p > 99.95 ? '100' : p.toFixed(1)) + '%' : '0%' }
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const text = (x, y, s, at = '') => `<text x="${x}" y="${y}" ${at}>${s}</text>`
 const svg = (box, w, h, label, body) => {
@@ -164,17 +162,30 @@ const incomplete = groups => el('section', 'list', el('h2', '', 'Incomplete trac
 
 const app = document.querySelector('#app'), folders = {}
 let sides = null, progress = '', newest = 'claude'
-const chosen = () => ({ '#claude': 'claude', '#codex': 'codex' })[location.hash] ?? newest
+// The address: #tool, or #tool/level and #tool/level/number for the cost spikes behind it.
+const parts = () => location.hash.slice(1).split('/')
+const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
 
 function show() {
   const id = chosen(), d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
   document.title = tool.title + ' · TokenCostLens'
-  for (const a of document.querySelectorAll('.switch a')) a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
-  const some = d?.total > 0
+  const some = d?.total > 0, [, level, number] = parts(), inside = ['projects', 'conversations', 'prompts', 'calls'].includes(level)
+  for (const a of document.querySelectorAll('.switch a')) {
+    a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
+    a.href = inside ? detailsUrl(a.dataset.tool, level) : '#' + a.dataset.tool
+  }
+  // The spikes compare every cost with the average, so their own page waits for all traces.
+  if (inside && some && !progress) {
+    const { page, open } = details(d.spikes, id, level)
+    app.replaceChildren(page)
+    if (number) open(number - 1)
+    return
+  }
   const range = progress || (some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` + (d.unpriced ? ` · ${d.unpriced}` : '') : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
   const intro = el('div', 'intro', el('h1', '', tool.title), some ? el('div', 'total', usd(d.total)) : el('div'), el('div', 'range', range), some ? el('div', 'range price', 'Total cost, at API list price') : null)
   app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split) : null),
+    ...(some ? [section(d.spikes, id)] : []),
     ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l)) : []),
     ...(d?.incomplete.length ? [incomplete(d.incomplete)] : []))
 }
@@ -208,7 +219,13 @@ async function load() {
   progress = ''
   update()
 }
-addEventListener('hashchange', () => { show(); scrollTo(0, 0) })
+// From the details of a spike back to the section they were opened from, any other way to the top.
+addEventListener('hashchange', e => {
+  const was = new URL(e.oldURL).hash.split('/'), now = parts()
+  scrollTo(0, 0)
+  show()
+  if (was.length > 1 && now.length < 2 && was[0] === '#' + now[0]) app.querySelector('.spikes')?.scrollIntoView()
+})
 progress = 'Reading your traces'
 show()
 load().catch(() => { progress = 'The app stopped before every trace was read. Start it again and reload this page.'; show() })

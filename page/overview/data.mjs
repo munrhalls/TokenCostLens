@@ -1,5 +1,6 @@
 // Turns the app's records into what the Costs page draws. Every dollar comes from build() in costs.mjs.
-import { build, KINDS as TOKENS, sum } from '/costs.mjs'
+import { build, KINDS as TOKENS, sum } from '../../costs.mjs'
+import { spikesOf } from './spikes-data.mjs'
 
 const KINDS = ['read', 'write', 'exp5m', 'exp1h', 'input', 'output', 'search']
 const many = (v, word) => v.toLocaleString('en-US') + ' ' + word + (v === 1 ? '' : 's')
@@ -49,6 +50,7 @@ export function overview(records) {
       projects: top([...group(talks, t => t.cwd).values()].map(l => item(l[0].project, many(l.length, 'conversation'), l.flatMap(t => t.calls))), 25),
       conversations: top(talks.map(t => item(t.name, `${t.project} · ${many(t.turns.length, 'turn')} · ${many(t.calls.length, 'call')}`, t.calls)), 25),
       prompts: top(prompts, 25),
+      spikes: spikesOf(talks, c => kinds(c, tool)),
       // What the traces hold only in part: name, count, amount, whether the total has it, and what is missing.
       incomplete: [
         noPrompt.length && ['No readable prompt', many(noPrompt.length, 'call'), sum(noPrompt, c => c.cost), true, 'The call and its tokens are there, the prompt before it can’t be read.' + (tool === 'codex' ? ' Codex stores prompts to its subagents encrypted.' : '')],

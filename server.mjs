@@ -27,6 +27,8 @@ const PAGE = {
   // The Costs page, the first thing the app opens. '/' keeps the older screens.
   '/costs': ['page/overview/index.html', 'text/html'], '/page/overview/overview.css': ['page/overview/overview.css', 'text/css'],
   '/page/overview/overview.mjs': ['page/overview/overview.mjs', 'text/javascript'], '/page/overview/data.mjs': ['page/overview/data.mjs', 'text/javascript'],
+  '/page/overview/spikes.mjs': ['page/overview/spikes.mjs', 'text/javascript'], '/page/overview/spikes-data.mjs': ['page/overview/spikes-data.mjs', 'text/javascript'],
+  '/page/overview/spikes.css': ['page/overview/spikes.css', 'text/css'],
   '/page/jost-bold.woff2': ['page/jost-bold.woff2', 'font/woff2'],
 }
 

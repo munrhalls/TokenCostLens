@@ -32,6 +32,10 @@ The Codex tab shows the total at API list price for the Codex traces on your com
 
 Costs are counted per call. In a conversation the calls are listed most expensive first, each by the prompt before them.
 
+### Where do my costs spike?
+
+The Costs page has a Cost spikes section: the projects, conversations, prompts and calls that cost at least 5x the average of their level. Each spike opens in its conversation, with the prompt before it, the pause before it and what its cost is made of.
+
 ### Is it my bill?
 
 No. It is API list price × the recorded tokens, also for calls covered by a subscription.

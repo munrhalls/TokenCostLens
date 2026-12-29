@@ -40,8 +40,15 @@ function toolLabel(name, input) {
   return oneLine(name + ' ' + (key ? input[key] : ''))
 }
 
+// What one call did, in a few words: the files it wrote, or else the tools it ran.
+function didLabel(uses) {
+  const file = b => ['Write', 'Edit'].includes(b.name) && typeof b.input?.file_path === 'string' && b.input.file_path.split(/[\\/]/).pop()
+  const wrote = uses.map(file).filter(Boolean), all = [...new Set(wrote.length ? wrote : uses.map(b => oneLine(String(b.input?.description ?? b.name))))]
+  return (wrote.length ? 'Wrote ' : 'Ran: ') + all.slice(0, 2).join(', ') + (all.length > 2 ? ` and ${all.length - 2} more` : '')
+}
+
 export function readClaude(text, file) {
-  const calls = new Map(), prompts = [], damaged = [], tools = new Map(), asked = new Map(), searched = new Map()
+  const calls = new Map(), prompts = [], damaged = [], tools = new Map(), asked = new Map(), searched = new Map(), done = new Map()
   let before = [], custom = '', auto = '', cwd = '', session = '', start = null, end = null, own = null, lastUsed = -1
   // Older versions write a subagent's lines into the same file, so each side keeps its own last prompt.
   let latest = [-1, -1], mainBefore = -1
@@ -70,7 +77,11 @@ export function readClaude(text, file) {
         input: count(u.input_tokens), output: count(u.output_tokens),
       }
       const now = { key, line, model: typeof m.model === 'string' ? m.model : '', tokens, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
-      for (const b of blocks(m.content)) if (b.type === 'tool_use') { tools.set(b.id, toolLabel(b.name, b.input)); asked.set(b.id, key ?? line) }
+      for (const b of blocks(m.content)) if (b.type === 'tool_use') {
+        tools.set(b.id, toolLabel(b.name, b.input))
+        asked.set(b.id, key ?? line)
+        done.set(key ?? line, [...done.get(key ?? line) ?? [], b])
+      }
       // One call is written on several lines. The last one holds the final counts.
       if (old) Object.assign(old, now)
       else {
@@ -116,6 +127,7 @@ export function readClaude(text, file) {
   const searches = new Map()
   for (const [id, n] of searched) searches.set(asked.get(id), (searches.get(asked.get(id)) ?? 0) + n)
   for (const [key, n] of searches) { const c = calls.get(key); if (c) c.searches ||= n }
+  for (const [key, list] of done) { const c = calls.get(key); if (c) c.did = didLabel(list) }
   // A subagent has a file of its own, agent-<id>.jsonl, whose lines name the conversation that started it.
   const name = file.split(/[\\/]/).pop().replace(/\.jsonl$/, '')
   return { tool: 'claude', file, session: name.startsWith('agent-') && session || name, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, damaged }

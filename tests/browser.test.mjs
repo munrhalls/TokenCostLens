@@ -28,7 +28,8 @@ function invent(home) {
         const hash = `#/${tool}/x/${word}/${number}`
         prompts.set(hash, text)
         if (tool === 'codex') costs.set(hash, 0.0152 + 0.004 * (i + 1) * (k + 1))
-        events.push({ kind: 'prompt', text }, call(`${tool}-${i}-${k}`, 100 * (i + 1) * (k + 1), model))
+        // The last Claude Code call costs far more than all the others: a spike at every level.
+        events.push({ kind: 'prompt', text }, call(`${tool}-${i}-${k}`, tool === 'claude' && i === 6 && k === 6 ? 600000 : 100 * (i + 1) * (k + 1), model))
       }
       // A call before any prompt, one without a price, and one cost without a call: these belong in Incomplete traces.
       if (i === 0) events.unshift(call(tool + '-early', 50, model))
@@ -161,6 +162,28 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     await page.getByText('Nothing is sent out').waitFor()
     await menu.getByRole('link', { name: 'Costs' }).click()
     await page.getByRole('heading', { name: 'Top 25 projects' }).waitFor()
+
+    // Cost spikes: from the section to the spike at every level, down to its prompt, and back.
+    await page.locator('.switch a', { hasText: 'Claude Code' }).click()
+    for (const level of ['projects', 'conversations', 'prompts', 'calls']) {
+      await page.getByRole('link', { name: 'View details: ' + level }).click()
+      await page.getByRole('heading', { name: `All ${level}, oldest first` }).waitFor()
+      await page.locator('.biggest button').first().click()
+      if (level === 'projects') {
+        const chart = page.locator('.talk svg'), { width, height } = await chart.boundingBox()
+        await chart.click({ position: { x: width / 2, y: height / 2 } })
+      }
+      const shown = await page.locator('.talk').last().innerText()
+      assert.match(shown, /Count the grapes in basket 6 for claude/, level)
+      assert.match(shown, /Spike 1 of 1/, level)
+      assert.doesNotMatch(await page.locator('main').innerText(), /undefined|NaN|\[object/)
+      await page.getByRole('link', { name: 'All costs' }).click()
+      await page.getByRole('heading', { name: 'Cost spikes' }).waitFor()
+    }
+    await page.locator('.switch a', { hasText: 'Codex' }).click()
+    await page.getByText('None of the 7 projects costs 5x the average').waitFor()
+    await page.getByRole('link', { name: 'View details: calls' }).click()
+    await page.getByText('0 of 50 calls').waitFor()
     assert.deepEqual(outside, [], browserName)
     assert.deepEqual(errors, [], browserName)
     await browser.close()

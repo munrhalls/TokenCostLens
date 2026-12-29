@@ -1,0 +1,92 @@
+/* Cost spikes: the section on the Costs page and the details page. Three sizes: 36, 24, 18. */
+.pill { display: inline-block; font: inherit; font-size: 18px; line-height: 1.3; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 99px; padding: 4px 18px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.pill:hover { background: var(--soft); }
+.pill:disabled { color: #767676; border-color: #d0d0d0; cursor: default; background: #fff; }
+/* Section on the Costs page */
+.spikes { padding: 48px 0 96px; border-top: 2px solid var(--ink); font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.spikes h2 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
+.spikes .rule { margin: 8px 0 0; }
+.level, .heads { display: grid; grid-template-columns: 540px minmax(0, 1fr); column-gap: 48px; }
+.heads { margin-top: 48px; color: #555; }
+.level { margin-top: 48px; align-items: start; }
+.heads + .level { margin-top: 24px; }
+.level h3 { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0; }
+.level .title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.split { display: flex; height: 38px; background: #dedede; border-left: 1px solid var(--ink); font-size: 24px; font-weight: 500; line-height: 38px; }
+.split i { flex: none; background: #4a4a4a; color: #fff; font-style: normal; text-align: center; font-weight: 700; }
+.split .out { padding-left: 10px; font-weight: 700; }
+.split .rest { margin-left: auto; padding-right: 10px; }
+.split .tight { margin: auto; padding: 0; }
+.sides { display: flex; justify-content: space-between; margin-top: 8px; }
+.sides b { font-weight: 700; }
+.sides span + span { color: #555; }
+.names { list-style: none; margin: 0; padding: 0; }
+.names a { display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; gap: 12px; align-items: baseline; margin: 0 -8px; padding: 6px 8px; border-radius: 6px; text-decoration: none; }
+.names a::after { content: '›'; color: #555; }
+.names a:hover { background: var(--soft); }
+.names span { font-size: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #555; }
+.names span b { font-weight: 500; color: var(--ink); }
+.none { align-self: center; margin: 0; color: #555; }
+/* Details page */
+.details { font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.bar-top { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; }
+.levels { display: flex; border: 1px solid var(--edge); border-radius: 99px; padding: 3px; }
+.levels a { text-decoration: none; font: inherit; border: 0; border-radius: 99px; padding: 6px 20px; background: none; color: var(--ink); cursor: pointer; }
+.levels a[aria-current] { background: #000; color: #fff; }
+.band { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 14px; background: var(--band); color: #fff; border-radius: 10px; padding: 24px 32px; margin: 48px 0 64px; }
+.band h1 { font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: 0; margin: 0; }
+.band .total { font-size: 56px; margin: 0; text-align: right; }
+.band p { margin: 0; font-size: 24px; color: var(--band-mute); }
+.band p + p, .band .right { text-align: right; }
+.details section { margin-bottom: 96px; }
+.details h2 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
+.details .rule { margin: 8px 0 32px; color: #555; }
+.details svg { display: block; width: 100%; overflow: visible; }
+.click { cursor: pointer; }
+/* What came before one spike */
+.talk { margin-top: 44px; padding: 32px; background: var(--soft); border-radius: 10px; scroll-margin: 20px 0 24px; }
+.talk .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 32px; align-items: start; }
+.talk h3 { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.talk .head p { margin: 0; color: #555; }
+.talk svg { margin-top: 24px; }
+.talk .nav { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+.facts { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 12px 24px; margin: 0; }
+.talk .facts { margin-top: 24px; }
+.facts dt { color: #555; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.facts .now { font-weight: 700; color: var(--ink); }
+.facts .now span { display: block; font-weight: 400; }
+.anatomy .strip { display: flex; gap: 1px; height: 24px; }
+.anatomy .strip i { display: block; min-width: 1px; box-sizing: border-box; }
+.anatomy ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.anatomy li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 56px; gap: 8px; align-items: center; }
+.anatomy li i { width: 14px; height: 14px; box-sizing: border-box; }
+.anatomy li span { text-align: right; color: #555; }
+.anatomy li b { font-weight: 500; }
+/* Top five and the typical spike share one frame: facts left, money right */
+.biggest { list-style: none; margin: 32px 0 0; padding: 0; }
+.biggest > li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 340px; column-gap: 24px; padding: 32px 0; border-top: 1px solid var(--read); }
+.biggest .rank { font-size: 24px; font-weight: 700; line-height: 1.25; color: var(--band); }
+.biggest h3 { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.biggest p, .typical p { margin: 0 0 16px; color: #555; }
+.biggest .pill { margin-top: 16px; }
+.cost { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.biggest .cost { margin-bottom: 16px; }
+.typical { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 24px; margin-top: 32px; }
+.typical .facts { grid-template-columns: 330px minmax(0, 1fr); align-content: start; }
+.dash { margin-left: auto; color: #555; }
+/* Kinds of spikes: the approved list, one bar per kind */
+.sorts { margin-top: 32px; }
+.sort { display: grid; grid-template-columns: 430px minmax(0, 1fr); align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 12px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.sort:hover, .sort[aria-pressed=true] { background: var(--soft); }
+.sort .what { padding-right: 24px; }
+.sort .what b { display: block; font-size: 24px; font-weight: 500; line-height: 1.25; }
+.sort[aria-pressed=true] .what b { font-weight: 700; color: var(--band); }
+.sort small { display: block; font-size: 18px; color: #555; }
+.sort .track { display: flex; align-items: center; gap: 12px; align-self: stretch; margin: -12px 0; border-left: 1px solid var(--ink); }
+.sort .track i { flex: none; height: 38px; background: #4a4a4a; }
+.sort[aria-pressed=true] .track i { background: var(--band); }
+.sort .track b { font-size: 24px; font-weight: 700; }
+.sort .track span { color: #555; }
+.sorts + .typical { margin-top: 48px; }
+.pill[hidden] { display: none; }

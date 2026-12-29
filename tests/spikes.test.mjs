@@ -1,0 +1,46 @@
+// Checks the cost spikes: which items are spikes, and that no dollar is lost or counted twice at any level.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as fc from 'fast-check'
+import { overview } from '../page/overview/data.mjs'
+import { conversations, readAll } from './invent.mjs'
+
+const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${why}: ${a} is not ${b}`)
+const sum = (list, f) => list.reduce((t, x) => t + f(x), 0)
+
+test('Every level adds up to the total, and exactly the items at 5x the average or more are spikes.', () => {
+  fc.assert(fc.property(conversations, list => {
+    for (const side of Object.values(overview(readAll(list)))) {
+      if (!side.total) continue
+      const { total, levels } = side.spikes
+      near(total, side.total, 'total')
+      for (const l of levels) {
+        near(l.line, 5 * total / l.all, l.level + ' line')
+        near(l.cost, sum(l.spikes, x => x.cost), l.level + ' spikes')
+        assert.ok(l.spikes.every(x => x.cost >= l.line))
+        // Each spike has one column. No other column reaches the line.
+        assert.deepEqual(l.cols.map(c => c[1]).filter(r => r != null).sort((a, b) => a - b), l.spikes.map((_, i) => i))
+        assert.ok(l.cols.every(([cost, rank]) => rank == null ? cost < l.line : cost === l.spikes[rank].cost))
+        near(sum(l.sorts, s => s[2]), l.cost, l.level + ' kinds')
+        assert.equal(sum(l.sorts, s => s[1]), l.spikes.length)
+        if (l.size === 1) near(sum(l.cols, c => c[0]), total, l.level + ' columns')
+        for (const x of l.spikes) { near(sum(l.kinds(x), v => v), x.cost, 'anatomy'); assert.doesNotMatch(JSON.stringify(l.facts(x)), /undefined|NaN/) }
+      }
+      const [projects, talks, prompts, calls] = levels.map(l => l.all)
+      assert.ok(projects <= talks && talks <= prompts && prompts <= calls)
+    }
+  }), { numRuns: 500 })
+})
+
+test('A spike after a pause shows the pause, its prompt and the re-written cache.', () => {
+  const at = m => Date.UTC(2026, 0, 1) + m * 60000, prompts = [{ line: 1, text: 'Plan the garden', from: 'you' }, { line: 9, text: 'Now the fence', from: 'you' }]
+  const call = (i, minute, prompt, write, read) => ({ key: 'c' + i, line: i, model: 'claude-opus-5-6', time: at(minute), prompt, searches: 0, events: [], results: [], did: '',
+    tokens: { cacheRead: read, cacheWrite5m: 0, cacheWrite1h: write, input: 0, output: 1 } })
+  const calls = [call(0, 0, 0, 400, 0), ...Array.from({ length: 10 }, (_, i) => call(i + 1, i + 1, 0, 1, 400 + i)), call(11, 200, 1, 400000, 0)]
+  const { spikes } = overview([{ tool: 'claude', file: '/a/one.jsonl', session: 'one', title: 'Garden', cwd: '/work/garden', start: at(0), end: at(200), calls, prompts, own: null, damaged: [] }]).claude
+  const l = spikes.levels.find(l => l.level === 'Calls')
+  assert.equal(l.spikes.length, 1)
+  assert.equal(l.spikes[0].name, 'Call 12')
+  assert.deepEqual(l.facts(l.spikes[0]), [['First prompt', 'Plan the garden'], ['Prompt before it', 'Now the fence'], ['Just before', '3h 10min without a call']])
+  assert.ok(l.kinds(l.spikes[0])[2] > 0, 'part of it is a 1h re-write')
+})

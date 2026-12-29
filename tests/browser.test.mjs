@@ -149,7 +149,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     await menu.getByRole('link', { name: 'About' }).click()
     await page.getByText('Nothing is sent out').waitFor()
     await menu.getByRole('link', { name: 'Costs' }).click()
-    await page.getByRole('heading', { name: 'Top 5 projects' }).waitFor()
+    await page.getByRole('heading', { name: 'Top 25 projects' }).waitFor()
     assert.deepEqual(outside, [], browserName)
     assert.deepEqual(errors, [], browserName)
     await browser.close()

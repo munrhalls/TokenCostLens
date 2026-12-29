@@ -42,7 +42,7 @@ function toolLabel(name, input) {
 
 export function readClaude(text, file) {
   const calls = new Map(), prompts = [], damaged = [], tools = new Map(), asked = new Map(), searched = new Map()
-  let before = [], custom = '', auto = '', cwd = '', start = null, end = null, own = null, lastUsed = -1
+  let before = [], custom = '', auto = '', cwd = '', session = '', start = null, end = null, own = null, lastUsed = -1
   // Older versions write a subagent's lines into the same file, so each side keeps its own last prompt.
   let latest = [-1, -1], mainBefore = -1
 
@@ -51,6 +51,7 @@ export function readClaude(text, file) {
     if (typeof d.customTitle === 'string') custom = d.customTitle
     if (typeof d.aiTitle === 'string') auto = d.aiTitle
     if (!cwd && typeof d.cwd === 'string') cwd = d.cwd
+    if (!session && typeof d.sessionId === 'string') session = d.sessionId
     start ??= time
     end = Math.max(end, time) || null
     if (d.type === 'cost-state') {
@@ -74,7 +75,7 @@ export function readClaude(text, file) {
       if (old) Object.assign(old, now)
       else {
         lastUsed = Math.max(lastUsed, latest[side])
-        calls.set(key ?? line, { ...now, time, prompt: latest[side], ...between(before) })
+        calls.set(key ?? line, { ...now, time, prompt: latest[side], main: side ? latest[0] : undefined, ...between(before) })
         before = []
       }
     } else if (d.type === 'user') {
@@ -107,7 +108,7 @@ export function readClaude(text, file) {
       }
       s = s.replace(/<\/?pasted_content[^>]*>/g, '').trim()
       if (!s || s.startsWith('[Request interrupted') || (source == null && !d.isSidechain && s.startsWith('<'))) return
-      prompts.push({ line, text: cut(s), from: d.isSidechain || peer || source === 'sdk' ? 'agent' : source === 'system' ? 'tool' : 'you' })
+      prompts.push({ line, time, text: cut(s), from: d.isSidechain || peer || source === 'sdk' ? 'agent' : source === 'system' ? 'tool' : 'you' })
       if (!side) mainBefore = latest[0]
       latest[side] = prompts.length - 1
     }
@@ -115,5 +116,7 @@ export function readClaude(text, file) {
   const searches = new Map()
   for (const [id, n] of searched) searches.set(asked.get(id), (searches.get(asked.get(id)) ?? 0) + n)
   for (const [key, n] of searches) { const c = calls.get(key); if (c) c.searches ||= n }
-  return { tool: 'claude', file, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, damaged }
+  // A subagent has a file of its own, agent-<id>.jsonl, whose lines name the conversation that started it.
+  const name = file.split(/[\\/]/).pop().replace(/\.jsonl$/, '')
+  return { tool: 'claude', file, session: name.startsWith('agent-') && session || name, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, damaged }
 }

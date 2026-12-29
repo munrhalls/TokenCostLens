@@ -95,8 +95,18 @@ export function build(records) {
 
 function side(records, tool) {
   const seen = new Set(), ids = new Set(), conversations = [], priced = [], jumps = [], incomplete = { total: 0, noCall: [], noPrompt: [], noPrice: [], damaged: [] }
+  // What the calls of a conversation cost with those of its subagents, each call once: Claude Code's own total covers both.
+  const whole = new Map(), counted = new Set()
+  for (const r of records) if (r.tool === tool && r.session) for (const c of r.calls) {
+    const key = r.session + ' ' + (c.key ?? r.file + ' ' + c.line)
+    if (!counted.has(key)) whole.set(r.session, (whole.get(r.session) ?? 0) + (price(c).cost ?? 0))
+    counted.add(key)
+  }
+  const starters = new Map(records.filter(r => r.tool === tool && r.session && lastPart(r.file) === r.session + '.jsonl').map(r => [r.session, r]))
   for (const r of records) {
     if (r.tool !== tool) continue
+    // A Claude Code subagent belongs to the last prompt the conversation had when the subagent started.
+    const starter = tool === 'claude' && starters.get(r.session), launch = starter && starter !== r ? starter.prompts.findLast(p => p.time <= r.start) : undefined
     const { file } = r, base = lastPart(file).replace(/\.jsonl$/, ''), id = ids.has(base) ? base + '-' + hash(file) : base
     ids.add(id)
     const firstText = r.prompts.find(p => p.text)?.text ?? ''
@@ -104,29 +114,29 @@ function side(records, tool) {
       id, file, cwd: r.cwd, title: (r.title || firstText.trim().split('\n')[0].slice(0, 80)).replace(/\s+/g, ' ').trim() || 'Conversation without a title',
       session: r.session, total: 0, calls: [], url: `#/${tool}/c/${encodeURIComponent(id)}`, copies: 0, noCall: 0, noPrompt: [], noPrice: [], damaged: r.damaged.length,
     }
-    let before = null, all = 0
+    // The call before, kept apart for a subagent whose lines stand in the same file.
+    const last = [null, null]
+    const all = whole.get(r.session) ?? 0
     r.calls.forEach((raw, i) => {
-      const p = price(raw), prompt = r.prompts[raw.prompt], number = i + 1
+      const at = raw.main === undefined ? 0 : 1, before = last[at], p = price(raw), prompt = r.prompts[raw.prompt], number = i + 1
       const call = {
         id: id + '/' + number, conversation: id, number, file, line: raw.line, model: raw.model, tokens: raw.tokens, cost: p.cost,
         prompt: prompt?.text ? prompt : null, url: `#/${tool}/x/${encodeURIComponent(id)}/${number}`,
-        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, events: raw.events, results: raw.results, before, turn: raw.turn,
+        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, events: raw.events, results: raw.results, before, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
       }
-      all += p.cost ?? 0
-      const previous = before
-      before = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h,
+      last[at] = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h,
         // Seconds the cache lives: a call that only reads keeps the life of the write before it.
-        life: raw.tokens.cacheWrite1h ? 3600 : raw.tokens.cacheWrite5m ? 300 : previous?.life ?? 300 }
+        life: raw.tokens.cacheWrite1h ? 3600 : raw.tokens.cacheWrite5m ? 300 : before?.life ?? 300 }
       const key = raw.key ?? file + ' ' + raw.line
       if (seen.has(key)) { conversation.copies++; return }
       seen.add(key)
       if (call.cost == null) return void conversation.noPrice.push(call)
       if (!call.prompt) return void conversation.noPrompt.push(call)
       conversation.calls.push(call)
-      if (previous?.cost != null && call.cost > previous.cost) jumps.push(call)
+      if (before?.cost != null && call.cost > before.cost) jumps.push(call)
     })
     conversation.total = sum(conversation.calls, c => c.cost)
-    // Claude Code also writes its own running total. What it has above the calls in the file has no call to open.
+    // Claude Code also writes its own running total. What it has above the calls in the files has no call to open.
     // With copied calls that total may include the earlier conversation too, so it isn't used.
     if (r.own && !conversation.copies && r.own.cost - all > 1e-6) {
       conversation.noCall = r.own.cost - all

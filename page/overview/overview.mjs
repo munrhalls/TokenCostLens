@@ -38,7 +38,7 @@ const SHOWN = 5, INK = '#191919'
 
 const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e }
 const sum = l => l.reduce((a, b) => a + b, 0)
-const usd = v => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const usd = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const pct = (v, t) => { const p = 100 * v / t; return v > 0 && p < .05 ? '<0.1%' : v > 0 ? (p > 99.95 ? '100' : p.toFixed(1)) + '%' : '0%' }
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const text = (x, y, s, at = '') => `<text x="${x}" y="${y}" ${at}>${s}</text>`

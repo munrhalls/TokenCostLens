@@ -118,3 +118,19 @@ test('A damaged trace never disappears silently and never changes another trace\
     same(withOld.found, plain.found, 'an unknown Codex version')
   }), RUNS)
 })
+
+test('Codex counts cached input toward 272,000 tokens and charges long rates only above it.', () => {
+  const call = (input_tokens, model = 'gpt-6.3-astra') => ({
+    type: 'token_usage_record', payload: { model, response_id: model + input_tokens,
+      usage: { input_tokens, cached_input_tokens: 260000, cache_write_input_tokens: 10000, output_tokens: 1000, reasoning_output_tokens: 500 } }
+  })
+  const trace = [
+    { type: 'event_msg', payload: { type: 'item_completed', item: { type: 'UserMessage', content: 'Compare' } } },
+    call(272000), call(272001), call(272001, 'gpt-5.6-cyber')
+  ].map(row => JSON.stringify(row)).join('\n')
+  const { calls, incomplete } = build([read('codex', trace, 'boundary.jsonl')]).codex
+  // Dollars per million for cache read, write, fresh input and output: 0.4/10/8/40, then 0.8/20/16/60.
+  same(calls[0].cost, 0.26, 'at the threshold')
+  same(calls[1].cost, 0.500016, 'one more input token')
+  assert.deepEqual(incomplete.noPrice.map(c => c.model), ['gpt-5.6-cyber'])
+})

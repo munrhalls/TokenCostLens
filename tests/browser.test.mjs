@@ -13,14 +13,15 @@ const call = (id, output, model) => ({ kind: 'call', id, model, read: 20000, wri
 
 // Invented traces: 7 conversations in 7 folders for each tool, so that every list has an "Everything else" row.
 function invent(home) {
-  const words = ['apples', 'bread', 'candles', 'daisies', 'eggs', 'flour', 'grapes'], prompts = []
+  const words = ['apples', 'bread', 'candles', 'daisies', 'eggs', 'flour', 'grapes'], prompts = new Map()
   for (const [tool, model, folder] of [['claude', 'claude-opus-5-6', 'claude/projects/shop'], ['codex', 'gpt-6.3-astra', 'codex/sessions/2026']]) {
     fs.mkdirSync(path.join(home, folder), { recursive: true })
     words.forEach((word, i) => {
       const events = []
       for (let k = 0; k < 7; k++) {
         const text = `Count the ${word} in basket ${k} for ${tool}`
-        prompts.push(text)
+        const number = k + 1 + Number(i === 0) // apples has a call before its first prompt
+        prompts.set(`#/${tool}/x/${word}/${number}`, text)
         events.push({ kind: 'prompt', text }, call(`${tool}-${i}-${k}`, 100 * (i + 1) * (k + 1), model))
       }
       // A call before any prompt, one without a price, and one cost without a call: these belong in Incomplete traces.
@@ -30,6 +31,10 @@ function invent(home) {
       fs.writeFileSync(path.join(home, folder, word + '.jsonl'), lines + (i === 3 ? '{"cut off' : ''))
     })
   }
+  const active = path.join(home, 'codex/sessions/2026'), archive = path.join(home, 'codex/archived_sessions')
+  fs.mkdirSync(archive)
+  fs.renameSync(path.join(active, 'grapes.jsonl'), path.join(archive, 'grapes.jsonl'))
+  fs.copyFileSync(path.join(active, 'eggs.jsonl'), path.join(archive, 'eggs.jsonl'))
   return prompts
 }
 
@@ -82,6 +87,8 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     for (const [tool, name] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
       await page.getByRole('link', { name, exact: true }).click()
       await page.waitForSelector(`#tabs a[href="#/${tool}"][aria-current="page"]`)
+      // 49 calls at $0.0152 for input and cache, plus 78,400 output tokens at $40/M.
+      if (tool === 'codex') assert.match(await page.locator('h1').innerText(), /^\$3\.88 /)
       const seen = new Set(), waiting = ['#/' + tool]
       let calls = 0
       while (waiting.length) {
@@ -93,7 +100,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
         assert.doesNotMatch(text, /undefined|NaN|not recorded|\[object/)
         if (hash.includes('/x/')) {
           calls++
-          assert.ok(prompts.some(p => p.includes(' for ' + tool) && text.includes(p)), 'no prompt at ' + hash)
+          assert.equal(await page.locator('main .q').last().innerText(), prompts.get(hash), hash)
           assert.match(text, /Check this number/)
         } else waiting.push(...await openRows())
       }
@@ -101,7 +108,12 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
 
       // By mouse from the total to the raw line, then Back and reload.
       await go('#/' + tool)
-      for (const level of ['/p/', '/c/', '/x/']) { await click(page.locator('main a.row').first()); assert.ok((await place()).includes(level)) }
+      for (const level of ['/p/', '/c/', '/x/']) {
+        await click(page.locator('main a.row').first())
+        assert.ok((await place()).includes(level))
+        // Grapes has seven calls, 19,600 output tokens, and 4,900 on its largest call.
+        if (tool === 'codex') assert.equal((await page.locator('h1').innerText()).split(' ')[0], level === '/x/' ? '$0.21' : '$0.89')
+      }
       await page.getByRole('button', { name: 'Show the raw line' }).last().click()
       await page.locator('.raw', { hasText: 'output_tokens' }).waitFor()
       const at = await place(), shown = await page.locator('h1').innerText()
@@ -117,7 +129,15 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       await go('#/' + tool)
       await click(page.getByRole('link', { name: /^Incomplete traces/ }))
       const groups = await page.locator('main h2').allInnerTexts()
-      assert.equal(groups.length, tool === 'claude' ? 4 : 3, groups.join())
+      if (tool === 'claude') assert.equal(groups.length, 4, groups.join())
+      else {
+        assert.equal(await page.locator('h1').innerText(), '$0.02 in incomplete traces')
+        assert.deepEqual(groups, [
+          'Calls without a readable prompt: $0.02',
+          'Calls without a public price: 20,950 tokens',
+          'Damaged lines: 1 line'
+        ])
+      }
     }
     // The two other pages in the menu, and back to the costs.
     const menu = page.getByRole('navigation', { name: 'Pages' })

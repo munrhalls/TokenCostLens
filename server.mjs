@@ -7,9 +7,9 @@ import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { readClaude } from './read-claude.mjs'
 import { readCodex } from './read-codex.mjs'
 
-if (!isMainThread) parentPort?.on('message', ({ file, tool }) => {
+if (!isMainThread) parentPort?.on('message', ({ file, tool, name }) => {
   let record
-  try { record = (tool === 'claude' ? readClaude : readCodex)(fs.readFileSync(file, 'utf8'), file) } catch (e) { record = unreadable(file, tool, e) }
+  try { record = (tool === 'claude' ? readClaude : readCodex)(fs.readFileSync(file, 'utf8'), file); if (name) record.title = name } catch (e) { record = unreadable(file, tool, e) }
   parentPort.postMessage(JSON.stringify(record))
 })
 
@@ -35,14 +35,23 @@ function folders() {
   return { claude: [path.join(claude, 'projects')], codex: [path.join(codex, 'sessions'), path.join(codex, 'archived_sessions')] }
 }
 
+// Codex keeps its conversation names in one file next to the traces. The last line for an id is its current name.
+function codexNames() {
+  const names = new Map()
+  let text = ''
+  try { text = fs.readFileSync(path.join(path.dirname(folders().codex[0]), 'session_index.jsonl'), 'utf8') } catch { /* no such file: the first prompt is the name */ }
+  for (const line of text.split('\n')) try { const { id, thread_name: name } = JSON.parse(line); if (id && typeof name === 'string') names.set(id, name.trim()) } catch { /* an empty or damaged line */ }
+  return names
+}
+
 function listTraces() {
-  const found = []
+  const found = [], names = codexNames()
   for (const [tool, list] of Object.entries(folders())) for (const folder of list) {
     let entries = []
     try { entries = fs.readdirSync(folder, { recursive: true, withFileTypes: true }) } catch { /* no such folder: no traces there */ }
     for (const e of entries) if (e.isFile() && e.name.endsWith('.jsonl')) try {
       const file = path.join(e.parentPath, e.name), { size, mtimeMs } = fs.statSync(file)
-      found.push({ file, tool, size, time: mtimeMs })
+      found.push({ file, tool, size, time: mtimeMs, name: tool === 'codex' ? names.get(e.name.slice(-42, -6)) : undefined })
     } catch { /* deleted a moment ago */ }
   }
   return found.sort((a, b) => b.time - a.time)
@@ -62,15 +71,15 @@ export function readTraces(send, end) {
   for (const f of list) {
     listed.add(f.file)
     const known = read.get(f.file)
-    if (known?.size === f.size && known.time === f.time) { send(known.record); left-- } else wanted.push(f)
+    if (known?.size === f.size && known.time === f.time && known.name === f.name) { send(known.record); left-- } else wanted.push(f)
   }
   if (!left) { finish(); return stop }
 
   const start = () => {
     const worker = new Worker(new URL(import.meta.url))
     let f
-    const next = () => { if (open && (f = wanted.shift())) worker.postMessage({ file: f.file, tool: f.tool }) }
-    const done = record => { read.set(f.file, { size: f.size, time: f.time, record }); if (open) send(record); if (!--left) finish() }
+    const next = () => { if (open && (f = wanted.shift())) worker.postMessage({ file: f.file, tool: f.tool, name: f.name }) }
+    const done = record => { read.set(f.file, { size: f.size, time: f.time, name: f.name, record }); if (open) send(record); if (!--left) finish() }
     workers.add(worker)
     worker.on('message', record => { done(record); next() })
     // A file that breaks its worker (too big for memory) is listed like any other damaged one.

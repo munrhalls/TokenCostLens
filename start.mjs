@@ -24,7 +24,8 @@ Usage: tokencostlens [options]
                   tokencostlens --help
 
 It reads the traces in ~/.claude/projects, ~/.codex/sessions and
-~/.codex/archived_sessions, or under CLAUDE_CONFIG_DIR and CODEX_HOME.
+~/.codex/archived_sessions, and the conversation names in
+~/.codex/session_index.jsonl, or under CLAUDE_CONFIG_DIR and CODEX_HOME.
 It sends nothing. --json has project names, no prompts, titles or full paths;
 an agent that runs it sends what it reads to its provider.`
 

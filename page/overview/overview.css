@@ -1,0 +1,50 @@
+/* The Costs page. Three sizes on the first screen: total 56, titles 36, everything else 24. */
+@font-face { font-family: Jost; src: url(../jost-bold.woff2) format('woff2'); font-weight: 700; size-adjust: 108%; }
+:root { --band: #a8431c; --band-mute: #fbe3d8; }
+[data-tool=codex] { --band: #222a5e; --band-mute: #d9dbe8; }
+html { scroll-padding-top: 76px; }
+body { padding-top: 76px; }
+main { max-width: 1120px; padding: 0 24px 60px; box-sizing: border-box; }
+
+.appbar { height: 76px; padding-inline: max(24px, calc((100vw - 1120px) / 2 + 24px)); }
+.switch { margin-left: auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid #8c8c8c; border-radius: 99px; padding: 3px; font-size: 19px; font-weight: 500; line-height: 1.2; text-align: center; }
+.switch a { border-radius: 99px; padding: 6px 20px; color: #fff; text-decoration: none; }
+.switch a[aria-current] { background: #fff; color: #000; }
+#menu { margin-left: 40px; }
+
+.intro { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 14px; background: var(--band); color: #fff; border-radius: 10px; padding: 24px 32px; margin: 18px 0 30px; }
+.intro h1 { font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: 0; margin: 0; }
+.total { font-size: 56px; font-weight: 500; letter-spacing: -.01em; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+.range { font-size: 24px; color: var(--band-mute); }
+.price { text-align: right; }
+
+h2, h3 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
+.pies { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+.pies h3 { text-align: center; margin-bottom: 22px; }
+.model h3 { width: 334px; }
+.pies svg { display: block; margin: 0 auto; overflow: visible; fill: var(--ink); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.model svg { margin: 0; }
+.top { padding-bottom: 26px; }
+.top .pies { align-items: center; }
+
+.list { padding: 32px 0 64px; border-top: 2px solid var(--ink); }
+.list h2 { margin-bottom: 24px; }
+.list .pies { margin-top: 48px; }
+.item { display: grid; grid-template-columns: 390px 1fr; align-items: center; padding: 12px 0; }
+.item[hidden] { display: none; }
+.who { min-width: 0; padding-right: 16px; font-size: 24px; line-height: 1.25; }
+.who .name { font-weight: 500; }
+.who small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 18px; color: #555; }
+.track { display: flex; align-items: center; gap: 12px; align-self: stretch; margin: -12px 0; border-left: 1px solid var(--ink); }
+.track i { height: 38px; background: #4a4a4a; }
+.track b { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.more { display: block; margin: 24px auto 0; padding: 8px 24px; font: inherit; font-size: 18px; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 99px; cursor: pointer; }
+
+/* Codex has the wider vertical steps: 24 title to chart, 32 heading to list, 48 into a block, 64 between blocks, 96 between sections. */
+[data-tool=codex] .intro { margin: 48px 0 64px; }
+[data-tool=codex] .pies h3 { margin-bottom: 24px; }
+[data-tool=codex] .top { padding-bottom: 96px; }
+[data-tool=codex] .top .pies { align-items: start; }
+[data-tool=codex] .list { padding: 48px 0 96px; }
+[data-tool=codex] .list h2 { margin-bottom: 32px; }
+[data-tool=codex] .list .pies { margin-top: 64px; }

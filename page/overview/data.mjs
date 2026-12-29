@@ -46,7 +46,7 @@ export function overview(records) {
       total: sum(calls, c => c.cost), split: split(calls),
       start: times.reduce((a, b) => Math.min(a, b), Infinity), end: times.reduce((a, b) => Math.max(a, b), 0),
       unpriced: unpriced.length && many(unpriced.length, unpriced.every(c => c.model === 'codex-auto-review') ? 'reviewer call' : 'call') + ' not priced',
-      projects: top([...group(talks, t => t.cwd).values()].map(l => item(l[0].project, many(l.length, 'conversation'), l.flatMap(t => t.calls))), 5),
+      projects: top([...group(talks, t => t.cwd).values()].map(l => item(l[0].project, many(l.length, 'conversation'), l.flatMap(t => t.calls))), 25),
       conversations: top(talks.map(t => item(t.name, `${t.project} · ${many(t.turns.length, 'turn')} · ${many(t.calls.length, 'call')}`, t.calls)), 25),
       prompts: top(prompts, 25),
       // What the traces hold only in part: name, count, amount, whether the total has it, and what is missing.

@@ -13,15 +13,21 @@ const call = (id, output, model) => ({ kind: 'call', id, model, read: 20000, wri
 
 // Invented traces: 7 conversations in 7 folders for each tool, so that every list has an "Everything else" row.
 function invent(home) {
-  const words = ['apples', 'bread', 'candles', 'daisies', 'eggs', 'flour', 'grapes'], prompts = new Map()
+  const words = ['apples', 'bread', 'candles', 'daisies', 'eggs', 'flour', 'grapes'], prompts = new Map(), costs = new Map([['#/codex', 3.8808]])
   for (const [tool, model, folder] of [['claude', 'claude-opus-5-6', 'claude/projects/shop'], ['codex', 'gpt-6.3-astra', 'codex/sessions/2026']]) {
     fs.mkdirSync(path.join(home, folder), { recursive: true })
     words.forEach((word, i) => {
       const events = []
+      // In each Codex conversation, seven calls cost $0.0152 each before output at $40/M.
+      const total = 7 * 0.0152 + 2800 * (i + 1) * 0.00004
+      costs.set('#/codex/p/' + encodeURIComponent('/work/' + word), total)
+      costs.set('#/codex/c/' + word, total)
       for (let k = 0; k < 7; k++) {
         const text = `Count the ${word} in basket ${k} for ${tool}`
         const number = k + 1 + Number(i === 0) // apples has a call before its first prompt
-        prompts.set(`#/${tool}/x/${word}/${number}`, text)
+        const hash = `#/${tool}/x/${word}/${number}`
+        prompts.set(hash, text)
+        if (tool === 'codex') costs.set(hash, 0.0152 + 0.004 * (i + 1) * (k + 1))
         events.push({ kind: 'prompt', text }, call(`${tool}-${i}-${k}`, 100 * (i + 1) * (k + 1), model))
       }
       // A call before any prompt, one without a price, and one cost without a call: these belong in Incomplete traces.
@@ -35,7 +41,7 @@ function invent(home) {
   fs.mkdirSync(archive)
   fs.renameSync(path.join(active, 'grapes.jsonl'), path.join(archive, 'grapes.jsonl'))
   fs.copyFileSync(path.join(active, 'eggs.jsonl'), path.join(archive, 'eggs.jsonl'))
-  return prompts
+  return { prompts, costs }
 }
 
 // Chrome, Firefox and WebKit (Safari's engine), and on Windows also Edge.
@@ -47,7 +53,7 @@ const BROWSERS = [['Chrome', chromium, { channel: 'chrome' }], ['Firefox', firef
 // Every request the browser makes is written down; none may leave this computer.
 // A browser that can't start is left out with a note; on GitHub's machines (CI) that fails the test.
 test('Any amount I click leads to a prompt, and the app contacts nothing outside this computer.', async t => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-')), prompts = invent(home)
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-')), { prompts, costs } = invent(home)
   const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
   t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
   const url = await new Promise((resolve, reject) => {
@@ -79,16 +85,16 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       await target.click()
       await page.evaluate(() => window.drawn)
     }
-    const openRows = async () => {
+    const openRows = async tool => {
       const more = page.getByRole('button', { name: /^Everything else/ })
       while (await more.count()) { await more.first().focus(); await page.keyboard.press('Enter') }
-      return page.locator('main a.row').evaluateAll(rows => rows.map(r => r.getAttribute('href')))
+      const rows = await page.locator('main a.row').evaluateAll(list => list.map(r => [r.hash, r.querySelector('.num').firstChild.textContent]))
+      if (tool === 'codex') for (const [hash, amount] of rows) assert.equal(amount, '$' + costs.get(hash).toFixed(2), hash)
+      return rows.map(([hash]) => hash)
     }
     for (const [tool, name] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
       await page.getByRole('link', { name, exact: true }).click()
       await page.waitForSelector(`#tabs a[href="#/${tool}"][aria-current="page"]`)
-      // 49 calls at $0.0152 for input and cache, plus 78,400 output tokens at $40/M.
-      if (tool === 'codex') assert.match(await page.locator('h1').innerText(), /^\$3\.88 /)
       const seen = new Set(), waiting = ['#/' + tool]
       let calls = 0
       while (waiting.length) {
@@ -98,12 +104,18 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
         await go(hash)
         const text = await page.locator('main').innerText()
         assert.doesNotMatch(text, /undefined|NaN|not recorded|\[object/)
+        if (tool === 'codex') {
+          const cost = costs.get(hash)
+          assert.equal((await page.locator('h1').innerText()).split(' ')[0], '$' + cost.toFixed(2), hash)
+          if (hash.includes('/x/')) assert.equal(await page.locator('main table tr:last-child td:last-child').innerText(), '$' + cost.toFixed(6), hash)
+        }
         if (hash.includes('/x/')) {
           calls++
           assert.equal(await page.locator('main .q').last().innerText(), prompts.get(hash), hash)
           assert.match(text, /Check this number/)
-        } else waiting.push(...await openRows())
+        } else waiting.push(...await openRows(tool))
       }
+      if (tool === 'codex') assert.deepEqual(seen, new Set(costs.keys()))
       assert.equal(calls, 49, 'every call with a prompt and a price was opened')
 
       // By mouse from the total to the raw line, then Back and reload.
@@ -111,8 +123,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       for (const level of ['/p/', '/c/', '/x/']) {
         await click(page.locator('main a.row').first())
         assert.ok((await place()).includes(level))
-        // Grapes has seven calls, 19,600 output tokens, and 4,900 on its largest call.
-        if (tool === 'codex') assert.equal((await page.locator('h1').innerText()).split(' ')[0], level === '/x/' ? '$0.21' : '$0.89')
+        if (tool === 'codex') assert.equal(costs.get(await place()).toFixed(2), level === '/x/' ? '0.21' : '0.89')
       }
       await page.getByRole('button', { name: 'Show the raw line' }).last().click()
       await page.locator('.raw', { hasText: 'output_tokens' }).waitFor()

@@ -32,6 +32,8 @@ const PAGE = {
   '/page/jost-bold.woff2': ['page/jost-bold.woff2', 'font/woff2'],
   // How it works, also on the website.
   '/page/how.html': ['page/how.html', 'text/html'], '/page/how.css': ['page/how.css', 'text/css'], '/page/how.js': ['page/how.js', 'text/javascript'],
+  // About, also on the website.
+  '/page/about.html': ['page/about.html', 'text/html'], '/page/about.css': ['page/about.css', 'text/css'], '/page/about.js': ['page/about.js', 'text/javascript'],
 }
 
 function folders() {

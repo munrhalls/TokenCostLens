@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" font-family="Jost, system-ui, sans-serif" role="img" aria-label="What npx tokencostlens does. 1: it downloads the TokenCostLens code from npm. This is the only step that uses the internet. 2: on your computer, the code reads your Claude Code and Codex traces. 3: it passes them to a page in your browser, at an address only this computer can reach. 4: the page adds up and shows your costs. The code writes no files, and nothing is sent out.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 550" font-family="Jost, system-ui, sans-serif" role="img" aria-label="What npx tokencostlens does. 1: it downloads the TokenCostLens code from npm. This is the only step that uses the internet. 2: on your computer, the code reads your Claude Code and Codex logs. 3: it passes them to a page in your browser, at an address only this computer can reach. 4: the page adds up and shows your costs. The code writes no files, and nothing is sent out.">
  <defs><marker id="tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
- <rect width="1000" height="600" rx="12" fill="#000"/>
+ <rect width="1000" height="550" rx="12" fill="#000"/>
  <!-- the command -->
  <rect x="266" y="18" width="240" height="40" rx="10" fill="#1a1a1a" stroke="#d4d4d4"/>
  <text x="386" y="44" font-family="ui-monospace, monospace" font-size="17" fill="#fff" text-anchor="middle">npx tokencostlens</text>
  <!-- laptop -->
- <rect x="40" y="124" width="692" height="410" rx="18" fill="#d4d4d4"/>
- <rect x="52" y="136" width="668" height="386" rx="7" fill="#000"/>
- <path d="M16 534H756L742 545Q735 549 724 549H48Q37 549 30 545Z" fill="#d4d4d4"/>
- <text x="386" y="580" font-size="18" font-weight="500" fill="#d4d4d4" text-anchor="middle">Your computer</text>
+ <rect x="40" y="124" width="692" height="360" rx="18" fill="#d4d4d4"/>
+ <rect x="52" y="136" width="668" height="336" rx="7" fill="#000"/>
+ <path d="M16 484H756L742 495Q735 499 724 499H48Q37 499 30 495Z" fill="#d4d4d4"/>
+ <text x="386" y="530" font-size="18" font-weight="500" fill="#d4d4d4" text-anchor="middle">Your computer</text>
  <!-- arrows -->
  <g fill="none" stroke="#d4d4d4" stroke-width="3" stroke-linecap="round" marker-end="url(#tip)">
   <path d="M386 66V222"/><path d="M194 262C258 262 258 288 316 288"/><path d="M194 392C266 392 248 288 316 288"/><path d="M452 288H520"/>
@@ -19,7 +19,7 @@
  </g>
  <path d="M114 242h20M114 253h30M114 264h25M114 372h20M114 383h30M114 394h25" stroke="#8c8c8c" stroke-width="3" stroke-linecap="round"/>
  <g text-anchor="middle" fill="#fff" font-size="15" font-weight="500"><text x="134" y="302">Claude Code</text><text x="134" y="432">Codex</text></g>
- <g text-anchor="middle" font-size="12" fill="#d4d4d4" font-family="ui-monospace, monospace"><text x="134" y="320">~/.claude/projects</text><text x="134" y="450">~/.codex/sessions</text></g>
+ <g text-anchor="middle" font-size="13.5" fill="#d4d4d4" font-family="ui-monospace, monospace"><text x="134" y="320">~/.claude/projects</text><text x="134" y="450">~/.codex/sessions</text></g>
  <!-- code -->
  <rect x="328" y="234" width="116" height="108" rx="14" fill="#d4d4d4"/>
  <path d="M367 268l-18 20 18 20M405 268l18 20-18 20M393 262l-14 52" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -30,8 +30,8 @@
  <!-- steps -->
  <g fill="#fff"><circle cx="414" cy="80" r="12"/><circle cx="80" cy="174" r="12"/><circle cx="314" cy="382" r="12"/><circle cx="524" cy="174" r="12"/></g>
  <g font-size="14" font-weight="500" text-anchor="middle" fill="#000"><text x="414" y="85">1</text><text x="80" y="179">2</text><text x="314" y="387">3</text><text x="524" y="179">4</text></g>
- <g font-size="17" font-weight="500" fill="#fff"><text x="434" y="86">Downloads the code from npm</text><text x="100" y="180">Reads your traces</text><text x="334" y="388">Passes them to your browser</text><text x="544" y="180">Adds up your costs</text></g>
- <g font-size="14" fill="#d4d4d4"><text x="434" y="107">The only step that uses the internet.</text><text x="100" y="198">Prompts included. Read only.</text><text x="334" y="408">At an address only this computer can reach.</text><text x="334" y="428">The code writes no files.</text><text x="544" y="198">On the page it opens.</text></g>
+ <g font-size="17" font-weight="500" fill="#fff"><text x="434" y="86">Downloads the code from npm</text><text x="100" y="180">Reads your logs</text><text x="334" y="388">Passes them to your browser</text><text x="544" y="180">Adds up your costs</text></g>
+ <g font-size="15" fill="#d4d4d4"><text x="434" y="107">The only step that uses the internet.</text><text x="100" y="201">Prompts included. Read only.</text><text x="334" y="408">At an address only this computer can reach.</text><text x="334" y="428">The code writes no files.</text><text x="544" y="201">On the page it opens.</text></g>
  <!-- nothing out -->
  <path d="M742 288H770" stroke="#8c8c8c" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 7"/>
  <path d="M780 276l24 24M804 276l-24 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/>

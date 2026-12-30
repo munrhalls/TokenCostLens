@@ -23,7 +23,6 @@ h2 { font-size: 16px; font-weight: 500; margin: 26px 0 6px; }
 .sub { color: var(--mute); overflow-wrap: anywhere; }
 
 #tabs { display: flex; gap: 6px; }
-#tabs[hidden] { display: none; }
 #tabs a { padding: 5px 18px; text-decoration: none; border: 1px solid var(--read); border-radius: 99px; }
 #tabs a[aria-current] { background: #000; border-color: #000; color: #fff; }
 #loading { display: flex; gap: 14px; align-items: center; color: var(--mute); margin-top: 12px; font-variant-numeric: tabular-nums; }
@@ -65,10 +64,6 @@ tr:last-child td { font-weight: 500; border: 0; }
 .chart { display: block; width: 100%; height: 110px; cursor: pointer; border-bottom: 1px solid var(--line); }
 .incomplete { margin-top: 32px; }
 
-.text li { margin: 4px 0; }
-.text p, .text ul { max-width: 700px; }
-.drawing { aspect-ratio: 1000 / 600; margin: 16px 0; }
-.drawing svg { display: block; width: 100%; }
 
 /* Below 960 px one page stands in for the app. Only CSS switches, so a wider window brings the app back at once. */
 #small { display: none; }

@@ -1,0 +1,23 @@
+# Publishes the package to npm when a GitHub release is published. npm trusts this file by name, so no token is stored.
+name: publish
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chrome firefox webkit
+      - run: npm test
+      - run: npm publish

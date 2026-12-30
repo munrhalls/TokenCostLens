@@ -12,11 +12,11 @@ const HUE = { claude: '#a8431c', codex: '#222a5e' }
 export const detailsUrl = (tool, word, spike) => `#${tool}/${word}${spike == null ? '' : '/' + (spike + 1)}`
 
 // What a cost is made of: one strip, and the biggest parts by name.
-const KINDS = [['Cache read', '#dedede'], ['Cache write', '#a3a3a3'], ['1h cache re-write', '#5a5a5a'], ['5min cache re-write', '#7d7d7d'], ['Input, search', '#fff'], ['Output', '#000']]
+const KINDS = [['Cache read', '#dedede'], ['Cache write', '#a3a3a3'], ['1h cache re-write', '#5a5a5a'], ['5min cache re-write', '#7d7d7d'], ['Input, search', '#fff'], ['Output', '#000'], ['Input re-sent', '#7d7d7d']]
 function anatomy(kinds, tool) {
   const total = kinds.reduce((a, b) => a + b, 0) || 1, named = KINDS.map(([name, tone], j) => j === 4 && tool === 'codex' ? ['Input', '#5a5a5a'] : [name, tone])
   const box = j => { const i = el('i'); i.style.background = named[j][1]; if (named[j][1] === '#fff') i.style.border = '1px solid #8c8c8c'; return i }
-  const order = kinds.map((v, j) => [v, j]).filter(([, j]) => tool !== 'codex' || (j !== 2 && j !== 3)).sort((a, b) => b[0] - a[0])
+  const order = kinds.map((v, j) => [v, j]).filter(([, j]) => tool === 'codex' ? j !== 2 && j !== 3 : j !== 6).sort((a, b) => b[0] - a[0])
   const strip = el('div', 'strip', ...order.filter(([v]) => v / total >= .0005).map(([v, j]) => { const i = box(j); i.style.flex = `${100 * v / total} 0 0`; return i }))
   return el('div', 'anatomy', strip, el('ul', '', ...order.map(([v, j]) => el('li', '', box(j), named[j][0], el('b', '', usd(v)), el('span', '', pct(v, total))))))
 }
@@ -66,12 +66,13 @@ export const columns = (cols, line, opt) => {
   draw(); return svg
 }
 
-const spectrum = (l, tool, pick) => columns(l.cols, l.line, {
-  W: 1072, H: 260, hue: HUE[tool], mark: true, top: r => r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
+// Without spikes every column opens: the item it stands for, or the most expensive of several.
+const spectrum = (l, tool, pick) => columns(l.spikes.length ? l.cols : l.cols.map(([cost, , x]) => [cost, l.shown.indexOf(x)]), l.line, {
+  W: 1072, H: 260, hue: HUE[tool], mark: true, top: r => l.spikes.length && r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
   foot: (step, H) => l.days.filter(([b, t], i, a) => b * step < 1000 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
 })
 
-const PART = ['read from cache', 'written to cache', 'written to cache', 'written to cache', 'of input outside the cache', 'of output']
+const PART = ['read from cache', 'written to cache', 'written to cache', 'written to cache', 'of input outside the cache', 'of output', 'of input outside the cache']
 const BY = { you: 'Your prompt', agent: 'Prompt from an agent', tool: 'Automatic message', none: 'Prompt' }
 const head = (what, name, sub, close) => el('div', 'head', el('h2', '', el('span', '', what + ': '), name), button('Close', close), el('p', '', sub))
 const chartTitle = (title, note) => el('div', 'chart-title', el('h3', '', title), el('p', '', note))
@@ -105,7 +106,7 @@ export function talkView(data, tool, start, close) {
     // The first prompt only when it is another one. A new prompt comes after the pause.
     if (later) rows.push(['First prompt', talk.prompts[0].text || 'No text in the trace'])
     if (previous?.prompt !== prompt) { before(); asked() } else { asked(); before() }
-    const list = facts(rows), tokens = at.tokens[[0, 1, 1, 1, 2, 3][most]]
+    const list = facts(rows), tokens = at.tokens[[0, 1, 1, 1, 2, 3, 2][most]]
     list.append(el('dt', 'now', `Call ${n(index + 1)}`), el('dd', 'now', `${usd(at.cost)}, with ${many(tokens, 'token')} ${PART[most]}`, at.did ? el('span', '', at.did) : null), el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))
     // The call's own screen: every token count, its list price and the line in the trace.
     const check = el('a', 'pill', 'Check this number')
@@ -150,8 +151,8 @@ const reason = (l, x) => {
   return wait ? `After ${wait}` : `Mostly ${SORT[x.kind][0].toLowerCase()} · ${x.where}`
 }
 const spikeLine = (l, x, tool) => {
-  const a = el('a', '', el('span', '', el('b', '', x.name)), el('b', '', usd(x.cost)), el('small', '', reason(l, x)), el('small', 'times', `${n(Math.round(x.cost / l.line * 5))}x average`))
-  a.href = detailsUrl(tool, l.word, l.spikes.indexOf(x))
+  const a = el('a', '', el('span', '', el('b', '', x.name)), el('b', '', usd(x.cost)), el('small', '', reason(l, x)), el('small', 'times', `${x.cost < l.line ? (x.cost / l.line * 5).toFixed(1) : n(Math.round(x.cost / l.line * 5))}x average`))
+  a.href = detailsUrl(tool, l.word, l.shown.indexOf(x))
   a.title = `${x.name} · ${x.where}`
   return a
 }
@@ -168,9 +169,9 @@ const GROWS = {
   write: 'Big when much is new at once: long files or results, or the first call after the conversation was compacted.',
   read: 'Grows with the length of the conversation.',
   exp1h: 'The longer the conversation, the more it costs.', exp5m: 'The longer the conversation, the more it costs.',
-  input: 'Big when much of the conversation is not in the cache.', output: 'Big when it writes or thinks a lot.',
+  input: 'Big when much of the conversation is not in the cache.', resent: 'The longer the conversation, the more it costs.', output: 'Big when it writes or thinks a lot.',
 }
-export const terms = tool => (tool === 'codex' ? ['read', 'write', 'input', 'output'] : ['write', 'read', 'exp1h', 'exp5m', 'input', 'output'])
+export const terms = tool => (tool === 'codex' ? ['read', 'resent', 'input', 'output', 'write'] : ['write', 'read', 'exp1h', 'exp5m', 'input', 'output'])
   .map(k => [k === 'input' && tool === 'claude' ? 'Input, search' : SORT[k][0], `${SORT[k][1]}${k === 'input' && tool === 'claude' ? ', and web searches' : ''}. ${GROWS[k]}`])
 // Counted, not guessed: which part was the biggest in each call spike.
 const causes = calls => 'The biggest part of its cost anatomy.' + (calls.spikes.length ? ` In your ${many(calls.spikes.length, 'call spike')}: ` + [...calls.sorts].sort((a, b) => b[1] - a[1]).map(([k, count]) => `${SORT[k][0].toLowerCase()} in ${n(count)}`).join(', ') + '.' : '')
@@ -196,7 +197,8 @@ export function section(data, tool) {
     const more = el('a', 'pill', 'View details')
     more.href = detailsUrl(tool, l.word)
     more.setAttribute('aria-label', 'View details: ' + l.word)
-    const names = l.spikes.length ? el('ul', 'names', ...l.spikes.slice(0, 3).map(x => el('li', '', spikeLine(l, x, tool)))) : el('p', 'none', l.all === 1 ? `There is only one ${l.one}` : `None of the ${n(l.all)} ${l.word} costs 5x the average`)
+    const none = l.spikes.length ? null : el('p', 'none', l.all === 1 ? `There is only one ${l.one}` : `None of the ${n(l.all)} ${l.word} costs 5x the average. The biggest:`)
+    const names = el('div', none ? 'plain' : '', none, el('ul', 'names', ...l.shown.slice(0, 3).map(x => el('li', '', spikeLine(l, x, tool)))))
     s.append(el('div', 'level', el('div', '', el('div', 'title', el('h3', '', l.level), more), bar, el('div', 'sides',
       el('span', '', el('b', '', l.spikes.length ? many(l.spikes.length, 'spike') : 'No spikes'), ' · ' + usd(l.cost)),
       el('span', '', `${l.spikes.length ? many(others, 'other') : 'All ' + n(l.all)} · ${usd(Math.max(0, data.total - l.cost))}`))), names))
@@ -212,6 +214,7 @@ const SORT = {
   write: ['Cache write', 'New text saved to the cache, so later calls can read it'],
   read: ['Cache read', 'The conversation so far, read again from the cache'],
   input: ['Input', 'Text sent without the cache, at the full input price'],
+  resent: ['Input re-sent', 'Sent before, and sent again at the full input price after more than 30 minutes without a call'],
   you: ['Your prompts', 'Typed by you'], agent: ['Agents', 'Written by another agent or session'], tool: ['Automatic messages', 'For example a background command that finished'], none: ['No readable prompt', 'The trace doesn’t hold its text'],
 }
 // Kinds as bars. A click opens the biggest spikes of that kind right under it. Others stay open, so nothing moves above the click.
@@ -242,15 +245,15 @@ export function details(data, tool, word) {
     close()
     chart.size(90)
     chart.redraw(i)
-    const x = l.spikes[i]
+    const x = l.shown[i]
     view = x.open ? talkView(data, tool, x.open, done) : projectView(data, tool, x, done)
     slot.append(view)
     chart.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
   const chart = spectrum(l, tool, i => open(i))
   const list = () => {
-    const top = l.spikes.slice(0, 5)
-    ranked.append(el('h2', '', top.length === 1 ? `The biggest ${l.one} spike` : `The ${top.length} biggest ${l.one} spikes`), el('ol', 'biggest', ...top.map((x, i) => {
+    const top = l.shown.slice(0, 5), what = l.spikes.length ? `${l.one} spikes` : l.word
+    ranked.append(el('h2', '', top.length > 1 ? `The ${top.length} biggest ${what}` : l.spikes.length ? `The biggest ${l.one} spike` : `The only ${l.one}`), el('ol', l.spikes.length ? 'biggest' : 'biggest plain', ...top.map((x, i) => {
       const go = button(x.open ? 'See it in its conversation' : 'See its conversations', () => open(i, go))
       return el('li', '', el('div', 'rank', String(i + 1)), el('div', '', el('h3', '', x.name), el('p', '', x.where), facts(l.facts(x)), go),
         el('div', '', el('div', 'cost', usd(x.cost)), anatomy(l.kinds(x), tool)))
@@ -260,13 +263,14 @@ export function details(data, tool, word) {
   new IntersectionObserver(([e]) => bar.classList.toggle('stuck', e.intersectionRatio < 1), { rootMargin: '-77px 0px 0px 0px', threshold: [1] }).observe(bar)
   const page = el('div', 'details', bar,
     el('div', 'band', el('h1', '', l.level.slice(0, -1) + ' spikes'), el('div', 'total', usd(l.cost)), el('p', '', `${n(l.spikes.length)} of ${many(l.all, l.one)}`), el('p', '', `${pct(l.cost, data.total)} of ${usd(data.total)}`)),
-    el('section', '', ...titled(`All ${l.word}`, [LEVEL[l.word](tool), ['Dark column', `One ${l.one} spike. Red: the three biggest.`],
-        ['Light column', l.size > 1 ? `${n(l.size)} other ${l.word}, as tall as the most expensive of them.` : `One other ${l.one}.`], ['Dashed line', `5x the average ${l.one}. From here up it is a ${l.one} spike.`]]),
-      el('p', 'rule', (l.spikes.length ? 'Click a dark or red column to open it. ' : '') + `Dashed line: 5x the average ${l.one}, ${usd(l.line)}.`), chart), slot)
+    el('section', '', ...titled(`All ${l.word}`, [LEVEL[l.word](tool), ...(l.spikes.length ? [['Dark column', `One ${l.one} spike. Red: the three biggest.`]] : []),
+        ['Light column', l.size > 1 ? `${n(l.size)} ${l.spikes.length ? 'other ' : ''}${l.word}, as tall as the most expensive of them.` : `One ${l.spikes.length ? 'other ' : ''}${l.one}.`], ['Dashed line', `5x the average ${l.one}. From here up it is a ${l.one} spike.`]]),
+      el('p', 'rule', (l.spikes.length ? 'Click a dark or red column to open it. ' : `${l.all === 1 ? `There is only one ${l.one}` : `None of the ${n(l.all)} ${l.word} costs 5x the average`}. Click a column to open ${l.size > 1 ? 'the most expensive one in it' : 'it'}. `) + `Dashed line: 5x the average ${l.one}, ${usd(l.line)}.`), chart), slot)
   if (l.spikes.length) {
     page.append(el('section', '', ...titled(l.spikes.length === 1 ? `The ${l.one} spike, summed up` : `All ${n(l.spikes.length)} ${l.one} spikes, summed up`, [[`${l.level.slice(0, -1)} spike`, `A ${l.one} that costs at least 5x the average ${l.one}.`], ...terms(tool)]), l.sorts.length > 1 ? sorts(l, tool, open) : null,
-      el('div', 'typical', facts(l.typical), l.word === 'calls' ? null : el('div', '', el('p', '', 'Cost anatomy'), anatomy(l.kinds(), tool)))), ranked)
-    list()
+      el('div', 'typical', facts(l.typical), l.word === 'calls' ? null : el('div', '', el('p', '', 'Cost anatomy'), anatomy(l.kinds(), tool)))))
   }
-  return { page, open: i => { if (l.spikes[i]) open(i) } }
+  page.append(ranked)
+  list()
+  return { page, open: i => { if (l.shown[i]) open(i) } }
 }

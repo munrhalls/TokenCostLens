@@ -124,7 +124,7 @@ function side(records, tool) {
         prompt: prompt?.text ? prompt : null, url: `#/${tool}/x/${encodeURIComponent(id)}/${number}`,
         time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, events: raw.events, results: raw.results, did: raw.did, before, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
       }
-      last[at] = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h,
+      last[at] = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h, input: raw.tokens.input,
         // Seconds the cache lives: a call that only reads keeps the life of the write before it.
         life: raw.tokens.cacheWrite1h ? 3600 : raw.tokens.cacheWrite5m ? 300 : before?.life ?? 300 }
       const key = raw.key ?? file + ' ' + raw.line

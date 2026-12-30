@@ -140,3 +140,6 @@
 .talk .meaning { background: #fff; }
 .talk .explain:hover, .talk .explain[aria-expanded=true] { background: #fff; }
 .talk .explain svg { margin: 0; }
+/* A level without spikes lists its biggest items. Red is only for spikes. */
+.none { margin-bottom: 8px; }
+.plain .names a > b, .plain > li:nth-child(-n+3) .rank, .plain > li:nth-child(-n+3) .cost { color: var(--ink); }

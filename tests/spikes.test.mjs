@@ -45,3 +45,21 @@ test('A spike after a pause shows the pause, its prompt and the re-written cache
   assert.deepEqual(l.facts(l.spikes[0]), [['First prompt', 'Plan the garden'], ['Prompt before it', 'Now the fence'], ['Just before', '3h 10min without a call']])
   assert.ok(l.kinds(l.spikes[0])[2] > 0, 'part of it is a 1h re-write')
 })
+
+test('Codex: input sent before and sent again after more than 30 minutes is re-sent, a shorter pause or a compaction is not.', () => {
+  const at = m => Date.UTC(2026, 0, 1) + m * 60000, prompts = [{ line: 1, text: 'Plan the garden', from: 'you' }]
+  const resent = (minutes, events = []) => {
+    const call = (i, minute, read, input, events) => ({ key: 'c' + i, line: i, model: 'gpt-6.3-astra', time: at(minute), prompt: 0, searches: 0, events, results: [], did: '', tokens: { cacheRead: read, cacheWrite5m: 0, cacheWrite1h: 0, input, output: 0 } })
+    // The first call sends 100,000 tokens. The second reads 10,000 of them from the cache and sends 90,000 again, with 5,000 new.
+    const { split, spikes } = overview([{ tool: 'codex', file: '/a/one.jsonl', session: 'one', title: 'Garden', cwd: '/work/garden', start: at(0), end: at(minutes), calls: [call(0, 0, 0, 100000, []), call(1, minutes, 10000, 95000, events)], prompts, own: null, damaged: [] }]).codex
+    const { input, resent } = split['gpt-6.3-astra'], calls = spikes.levels[3]
+    near(input + resent, 195000 * 8 / 1e6, 'all input')
+    // Nothing is a spike here, so the page lists the calls themselves.
+    assert.equal(calls.spikes.length, 0)
+    assert.equal(calls.shown.length, 2)
+    return resent
+  }
+  near(resent(31), 90000 * 8 / 1e6, 'after 31 minutes')
+  assert.equal(resent(30), 0)
+  assert.equal(resent(31, [{ line: 2, text: 'The conversation was compacted' }]), 0)
+})

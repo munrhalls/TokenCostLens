@@ -61,3 +61,24 @@ test('After compaction, fresh input is not classified as re-sent after a long pa
   assert.equal(input, 0.016)
   assert.equal(resent, 0)
 })
+
+test('Two sessions in one project stay separate when a helper runs in the first.', () => {
+  const request = (session_id, turn, output_tokens, root_turn_id = turn) => {
+    const row = call(turn, turn, { input_tokens: 0, output_tokens })
+    return { ...row, payload: { ...row.payload, session_id, root_turn_id } }
+  }
+  const user = { type: 'session_meta', payload: { cwd: '/garden', thread_source: 'user' } }
+  const first = trace([user, prompt('a', 'Plant'), request('one', 'a', 1000)], 'one.jsonl')
+  const second = trace([user, prompt('b', 'Water'), request('two', 'b', 2000)], 'two.jsonl')
+  const helper = trace([
+    { type: 'session_meta', payload: { cwd: '/garden', thread_source: 'subagent' } },
+    { type: 'turn_context', payload: { turn_id: 'h', effort: 'low' } },
+    request('one', 'h', 3000, 'a')
+  ], 'helper.jsonl')
+
+  const side = overview([second, helper, first]).codex
+  const expected = [['Plant', 0.16], ['Water', 0.08]]
+  assert.deepEqual(side.conversations.map(c => [c.name, c.cost]), expected)
+  assert.deepEqual(side.prompts.map(p => [p.name, p.cost]), expected)
+  assert.equal(side.effort.low['gpt-6.3-astra'].output, 0.12)
+})

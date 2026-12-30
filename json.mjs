@@ -1,6 +1,7 @@
 // What --json prints: a short form of what build() returns. No sums of its own.
 // No prompt text, no conversation titles, no full paths: an agent that reads this sends it to its provider.
-import { build, PRICE_READ } from './costs.mjs'
+import { build } from './costs.mjs'
+import { list, refresh } from './prices.mjs'
 import { readTraces } from './server.mjs'
 
 export function summary({ claude, codex }) {
@@ -17,10 +18,11 @@ export function summary({ claude, codex }) {
       jumps: s.jumps.slice(0, 5).map(c => ({ conversation: c.conversation, project: project.get(c.conversation), call: c.number, model: c.model, from: c.before.cost, cost: c.cost })),
     }
   }
-  return { unit: 'USD at API list price, not a bill', pricesRead: PRICE_READ, claude: side(claude), codex: side(codex) }
+  return { unit: 'USD at API list price, not a bill', pricesChecked: list.checked, claude: side(claude), codex: side(codex) }
 }
 
-export function printJson() {
+export async function printJson() {
+  await refresh()
   const records = []
   readTraces(line => {
     const record = JSON.parse(line)

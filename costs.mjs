@@ -1,85 +1,56 @@
-// The price table and every sum. Runs in the browser and in Node, reads no files.
+// Every price and every sum. Runs in the browser and in Node.
+import { list } from './prices.mjs'
 
-export const PRICE_READ = '27 December 2026'
 export const PRICE_PAGE = {
   claude: ['Anthropic’s price list', 'https://platform.claude.com/docs/en/about-claude/pricing'],
   codex: ['OpenAI’s price list', 'https://developers.openai.com/api/docs/pricing'],
 }
 export const KINDS = ['cacheRead', 'cacheWrite5m', 'cacheWrite1h', 'input', 'output']
 
-// Dollars per million tokens: read from cache, written for 5 minutes, written for 1 hour, input outside the cache, output.
-// For OpenAI the two writes are 30 minutes and 12 hours. null: no price is published.
-export const PRICES = new Map()
-const add = (names, ...rates) => names.split(' ').forEach(n => PRICES.set(n, rates))
-add('claude-fable-5-2 claude-mythos-5-2', .2, 10, 16, 8, 40)
-add('claude-fable-5-1 claude-mythos-5-1', .25, 12.5, 20, 10, 50)
-add('claude-fable-5 claude-mythos-5', 1, 12.5, 20, 10, 50)
-add('claude-opus-5-6 claude-opus-5-5', .2, 5, 8, 4, 20)
-add('claude-opus-5 claude-opus-4-8 claude-opus-4-7 claude-opus-4-6 claude-opus-4-5', .5, 6.25, 10, 5, 25)
-add('claude-opus-4-1 claude-opus-4', 1.5, 18.75, 30, 15, 75)
-add('claude-sonnet-5-6 claude-sonnet-5-5', .1, 2.5, 4, 2, 10)
-add('claude-sonnet-5', .2, 2.5, 4, 2, 10)
-add('claude-sonnet-4-6 claude-sonnet-4-5 claude-sonnet-4', .3, 3.75, 6, 3, 15)
-add('claude-haiku-5-5', .01, .125, .2, .1, .5)
-add('claude-haiku-4-5', .1, 1.25, 2, 1, 5)
-add('gpt-6.3-astra gpt-6.2-astra gpt-6.3-astra-law gpt-6.2-astra-law gpt-6.3-astra-healthcare gpt-6.2-astra-healthcare', .4, 10, 20, 8, 40)
-add('gpt-6-astra', 1, 12.5, 25, 10, 50)
-add('gpt-6-astra-law gpt-6-astra-healthcare', 1, null, null, 10, 50)
-add('gpt-6.2-sol gpt-6.1-sol gpt-6.2-sol-healthcare', .1, 2.5, 5, 2, 10)
-add('gpt-6.1-sol-healthcare', .1, null, null, 2, 10)
-add('gpt-6-sol', .2, 2.5, 5, 2, 10)
-add('gpt-6.1-terra gpt-6.1-terra-healthcare', .05, 1.25, 2.5, 1, 5)
-add('gpt-6-luna gpt-6-luna-healthcare', .01, .125, .25, .1, .5)
-add('gpt-5.6-sol', .5, 6.25, 12.5, 5, 30)
-add('gpt-5.6-terra', .2, 2.5, 5, 2, 12)
-add('gpt-5.6-luna', .02, .25, .5, .2, 1.2)
-add('gpt-5.5', .5, null, null, 5, 30)
-add('gpt-5.5-pro gpt-5.4-pro', null, null, null, 30, 180)
-add('gpt-5.4', .25, null, null, 2.5, 15)
-add('gpt-6.2-cyber', 2, 50, 100, 40, 200)
-add('gpt-6-cyber', 2, 25, 50, 20, 100)
-add('gpt-6-rosalind', 1, 12.5, 25, 10, 50)
-const LONG = new Set([...PRICES.keys()].filter(n => n.startsWith('gpt')))
-add('gpt-5.6-cyber', 1.25, 15.625, 31.25, 12.5, 75)
-add('gpt-5.5-cyber-preview', 1.25, null, null, 12.5, 75)
-add('gpt-rosalind-research gpt-rosalind-discovery', .5, null, null, 5, 25)
-const SHORT_ONLY = new Set([...PRICES.keys()].filter(n => n.startsWith('gpt') && !LONG.has(n)))
-add('gpt-5.4-mini', .075, null, null, .75, 4.5)
-add('gpt-5.4-nano', .02, null, null, .2, 1.25)
-add('gpt-5.3-codex gpt-5.2', .175, null, null, 1.75, 14)
-add('gpt-5.2-pro', null, null, null, 21, 168)
-add('gpt-5.1 gpt-5-search-api', .125, null, null, 1.25, 10)
-add('chat-latest', .5, null, null, 5, 30)
-add('gpt-4.1', .5, null, null, 2, 8)
-add('gpt-4.1-mini', .1, null, null, .4, 1.6)
-add('gpt-4o', 1.25, null, null, 2.5, 10)
-add('gpt-4o-mini', .075, null, null, .15, .6)
-const FAST = new Set(['claude-fable-5-2', 'claude-mythos-5-2', 'claude-opus-5-6', 'claude-opus-5-5', 'claude-opus-5'])
+// The prices are in prices.json, in the order of KINDS: dollars per million tokens read from cache, written for 5 minutes,
+// written for 1 hour, input outside the cache, output. For OpenAI the two writes are 30 minutes and 12 hours. null: no price is published.
+// `fast`: fast mode has a price. `long`: whether prompts over 272,000 tokens have one; left out, they cost the same.
+// A call takes the newest row that had been read when the call was made. A call before the first row, or without a time, takes the first.
+const rowOf = (name, time) => {
+  const rows = Object.hasOwn(list.models, name) ? list.models[name] : null
+  return rows && (rows.findLast(r => Date.parse(r.read) <= time) ?? rows[0])
+}
+const date = time => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
+// What the app says about one tool's prices: when both pages were last checked, and the last time a known price changed.
+export function priceNews(tool) {
+  const all = Object.entries(list.models).filter(([n]) => n.startsWith('claude') === (tool === 'claude'))
+  const times = all.flatMap(([, rows]) => rows.slice(1).map(r => r.read)).sort(), changed = times.at(-1)
+  return { fresh: list.fresh, checked: list.checked, since: all.map(([, rows]) => rows[0].read).sort()[0],
+    changed, models: changed ? all.filter(([, rows]) => rows.slice(1).some(r => r.read === changed)).map(([n]) => n) : [] }
+}
+
 // Models before Claude 4.6 always use the standard price, wherever they run.
 const NO_US_PRICE = new Set(['claude-opus-4-5', 'claude-opus-4-1', 'claude-opus-4', 'claude-sonnet-4-5', 'claude-sonnet-4', 'claude-haiku-4-5'])
 export const SEARCH_FEE = .01
 
 // The cost of one call: rates per million and dollars in the order of KINDS, then the web search fee.
-export function price({ model, tokens, speed, geo, searches = 0 }) {
+export function price({ model, tokens, speed, geo, searches = 0, time }) {
   const none = { cost: null, rates: null, dollars: null, notes: [] }
   const name = model.replace(/-(\d{8}|\d{4}-\d\d-\d\d)$/, ''), counts = KINDS.map(k => tokens[k]), notes = []
   const prompt = tokens.cacheRead + tokens.cacheWrite5m + tokens.cacheWrite1h + tokens.input
-  let rates = PRICES.get(name)
-  if (!rates) return none
+  const row = rowOf(name, time)
+  if (!row) return none
+  let { rates } = row
   const times = f => { rates = rates.map((r, i) => r == null ? r : r * (Array.isArray(f) ? f[i] : f)) }
   if (name === 'claude-haiku-5-5' && prompt > 100000) { times(5); notes.push('price for prompts over 100,000 tokens') }
   if (prompt > 272000) {
-    if (SHORT_ONLY.has(name)) return none
-    if (LONG.has(name)) { times([2, 2, 2, 2, 1.5]); notes.push('price for prompts over 272,000 tokens') }
+    if (row.long === false) return none
+    if (row.long) { times([2, 2, 2, 2, 1.5]); notes.push('price for prompts over 272,000 tokens') }
   }
   if (speed === 'fast') {
-    if (!FAST.has(name)) return none
+    if (!row.fast) return none
     times(2); notes.push('fast mode price')
   }
   if (geo === 'us' && !NO_US_PRICE.has(name)) { times(1.1); notes.push('US-only inference, list price × 1.1') }
   if (rates.some((r, i) => r == null && counts[i])) return none
   const dollars = [...counts.map((n, i) => n * (rates[i] ?? 0) / 1e6), searches * SEARCH_FEE]
-  return { cost: sum(dollars, v => v), rates, dollars, notes }
+  return { cost: sum(dollars, v => v), rates, dollars, notes, read: date(row.read) }
 }
 
 export const sum = (list, f) => list.reduce((t, x) => t + f(x), 0)
@@ -122,7 +93,7 @@ function side(records, tool) {
       const call = {
         id: id + '/' + number, conversation: id, number, file, line: raw.line, model: raw.model, effort: raw.effort ?? '', tokens: raw.tokens, cost: p.cost,
         prompt: prompt?.text ? prompt : null, url: `#/${tool}/x/${encodeURIComponent(id)}/${number}`,
-        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, events: raw.events, results: raw.results, did: raw.did, before, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
+        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, priceRead: p.read, events: raw.events, results: raw.results, did: raw.did, before, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
       }
       last[at] = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h, input: raw.tokens.input,
         // Seconds the cache lives: a call that only reads keeps the life of the write before it.

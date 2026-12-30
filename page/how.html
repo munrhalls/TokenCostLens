@@ -39,7 +39,7 @@
 <section>
 <h2>Is this what I paid?</h2>
 <p><b>On a subscription, no.</b> You pay a fixed price. The dollars are what the same tokens cost through Anthropic’s API, so they show which project, conversation or prompt used the most. They are not a percentage of your limit.</p>
-<p><b>With an API key, your bill can differ.</b> Every call here uses the list price I read on <span class="read">27 December 2026</span>, not the price on the day of the call.</p>
+<p><b>With an API key, your bill can differ.</b> Each call uses the list price of the time it was made. The price pages are read every few hours, and a new price counts from the first time it was read. Calls before <span class="read">27 December 2026</span> use the prices of that day.</p>
 </section>
 <section>
 <h2>Is anything missing or counted twice?</h2>
@@ -56,7 +56,7 @@
 <details>
 <summary>How the numbers are tested</summary>
 <ul>
-<li><b>Prices.</b> The price of every Claude model was typed in a second time from Anthropic’s page, and the two lists must match.</li>
+<li><b>Prices.</b> The first price of every Claude model was typed in a second time from Anthropic’s page, and the two lists must match. A program reads later changes from the page. It stops if the page looks different, and a new price must not change an earlier call.</li>
 <li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
 <li><b>The Costs page.</b> It is opened in a real browser with invented logs, and its amounts must match sums made by hand.</li>
 <li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
@@ -88,7 +88,7 @@
 <section>
 <h2>Is this what I paid?</h2>
 <p><b>On a subscription, no.</b> You pay a fixed price. The dollars are what the same tokens cost through OpenAI’s API, so they show which project, conversation or prompt used the most. They are not a percentage of your limit.</p>
-<p><b>With an API key, your bill can differ.</b> Every call here uses the list price I read on <span class="read">27 December 2026</span>, not the price on the day of the call.</p>
+<p><b>With an API key, your bill can differ.</b> Each call uses the list price of the time it was made. The price pages are read every few hours, and a new price counts from the first time it was read. Calls before <span class="read">27 December 2026</span> use the prices of that day.</p>
 </section>
 <section>
 <h2>Is anything missing or counted twice?</h2>
@@ -105,7 +105,7 @@
 <details>
 <summary>How the numbers are tested</summary>
 <ul>
-<li><b>Prices.</b> The prices of six Codex models were typed in a second time from OpenAI’s page, and every test call must cost the same with both.</li>
+<li><b>Prices.</b> The prices of six Codex models were typed in a second time from OpenAI’s page, and every test call must cost the same with both. A program reads later changes from the page. It stops if the page looks different, and a new price must not change an earlier call.</li>
 <li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
 <li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
 <li><b>What tests can’t show</b> is whether a log is complete. Codex writes no total in dollars, so there is nothing to compare your calls with.</li>

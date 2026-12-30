@@ -36,12 +36,12 @@ test('Any cuts through the time add up to the whole, and a call keeps its number
 test('A day, hours in it and all time are picked on the strip, and the page follows.', async t => {
   const noon = (ago, hour) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ago, hour).toISOString() }
   // $1, $2 and $4 of input at $4 per million: two calls four days ago, one two days ago.
-  const line = (timestamp, id, input) => ({ type: 'assistant', timestamp, cwd: '/work/garden', requestId: 'r' + id, message: { id, model: 'claude-opus-5-6', content: [], usage: { input_tokens: input, output_tokens: 0 } } })
+  const line = (timestamp, id, input, model = 'claude-opus-5-6') => ({ type: 'assistant', timestamp, cwd: '/work/garden', requestId: 'r' + id, message: { id, model, content: [], usage: { input_tokens: input, output_tokens: 0 } } })
   const url = await startApp(t, home => {
     const folder = path.join(home, 'claude/projects/garden')
     fs.mkdirSync(folder, { recursive: true })
     fs.writeFileSync(path.join(folder, 'talk.jsonl'), [{ type: 'user', timestamp: noon(4, 8), cwd: '/work/garden', message: { role: 'user', content: 'Plant the apples' } },
-      line(noon(4, 9), 'one', 250000), line(noon(4, 15), 'two', 500000), line(noon(2, 12), 'three', 1000000)].map(l => JSON.stringify(l) + '\n').join(''))
+      line(noon(4, 9), 'one', 250000), line(noon(4, 15), 'two', 500000), line(noon(2, 12), 'three', 1000000), line(noon(1, 9), 'four', 1000, 'an-unknown-model')].map(l => JSON.stringify(l) + '\n').join(''))
   })
   const page = await openChrome(t, { viewport: { width: 1280, height: 900 } })
   if (!page) return
@@ -62,6 +62,10 @@ test('A day, hours in it and all time are picked on the strip, and the page foll
   assert.match(await page.locator('.intro .when').innerText(), /, 2 PM – 6 PM$/)
   await page.getByRole('button', { name: 'Whole day' }).click()
   assert.equal(await total(), '$3.00')
+  // A day with only a call that has no price is not a day without calls.
+  await col('Days', 3).click()
+  assert.equal(await page.locator('.intro .unpriced').innerText(), ' · 1 call not priced')
+  assert.equal(await page.getByText('No Claude Code calls in this time.').count(), 0)
   await page.getByRole('button', { name: 'Today' }).click()
   assert.equal(await total(), '$0.00')
   await page.getByText('No Claude Code calls in this time.').waitFor()

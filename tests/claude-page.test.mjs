@@ -18,7 +18,7 @@ const TALKS = [
   // Its own cost total is exactly its calls and those of its subagents, so nothing is without a call.
   { file: 'shop/a', folder: '/work/garden', above: 0, turns: [
     [null, [call(0, OPUS, 100000, 0, 0, 0, 10000)]], // before any prompt: in the total, not in the prompts
-    ['Plant the apples', [call(1, OPUS, 5000, 0, 400000, 0, 60000), call(2, OPUS, 1000, 0, 50000, 400000, 90000, { effort: 'high' }), call(3, OPUS, 0, 0, 0, 450000, 1000)]],
+    ['Plant the apples', [call(1, OPUS, 5000, 0, 400000, 0, 60000), call(2, OPUS, 1000, 0, 50000, 400000, 90000, { effort: 'high' }), call(3, OPUS, 0, 0, 40000, 410000, 1000)]],
     // 69 minutes later the 1-hour cache is gone: 450,000 of these 500,000 tokens were in it before.
     ['Water the beans', [call(72, OPUS, 1000, 0, 500000, 0, 20000, { again1h: 450000, effort: 'max' })]],
   ] },
@@ -28,7 +28,7 @@ const TALKS = [
   { file: 'shop/b', folder: '/work/garden', turns: [
     ['Count the carrots', [call(0, SONNET, 3000, 300000, 0, 0, 40300, { old: true }), call(1, HAIKU, 700000, 0, 0, 0, 30000)]],
     // 10 minutes later the 5-minute cache is gone, except for the 100,000 tokens still read from it.
-    ['Sort the carrots', [call(2, SONNET, 1000, 0, 0, 300000, 70000), call(3, HAIKU, 200000, 0, 0, 0, 20000, { inside: 'Weigh the carrots' }), call(12, SONNET, 1000, 250000, 0, 100000, 5000, { again5m: 200000 })]],
+    ['Sort the carrots', [call(2, SONNET, 1000, 30000, 0, 270000, 70000), call(3, HAIKU, 200000, 0, 0, 0, 20000, { inside: 'Weigh the carrots' }), call(12, SONNET, 1000, 250000, 0, 100000, 5000, { again5m: 200000 })]],
   ] },
   ...['bakery', 'candles', 'daisies', 'eggs'].map((word, i) => ({ file: 'shop/' + word, folder: '/work/' + word, turns: [
     ['Open the ' + word, [call(0, [SONNET, HAIKU][i % 2], 201000 * (i + 1), 0, 0, 0, 30000 * (i + 1), [{ searches: 30 }, {}, { searches: 20, apart: true }, {}][i])]],
@@ -93,16 +93,26 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
   // Both charts of a section: the amount beside each name, and the same amounts drawn as text.
   const charts = async (section, calls, what) => {
     const models = {}, kinds = {}
-    for (const name of Object.values(FAMILY)) models[name] = usd(cost(calls.filter(c => FAMILY[c.model] === name)))
+    for (const name of Object.values(FAMILY)) models[name] = cost(calls.filter(c => FAMILY[c.model] === name))
     for (const c of calls) for (const [k, v] of Object.entries(dollars(c))) kinds[k] = (kinds[k] ?? 0) + v
-    for (const k in kinds) kinds[k] = usd(kinds[k])
-    for (const [chart, expected] of [['.model', models], ['.cache', kinds]]) {
+    for (const [chart, amounts] of [['.model', models], ['.cache', kinds]]) {
+      const expected = Object.fromEntries(Object.entries(amounts).map(([k, v]) => [k, usd(v)]))
       const svg = section.locator(chart + ' svg[role=img]'), label = await svg.getAttribute('aria-label')
       const shown = Object.fromEntries([...label.matchAll(/(.+?) (\$[\d,.]+\d)(?:, |$)/g)].map(m => [m[1], m[2]]))
       for (const k in expected) if (expected[k] === '$0.00' && !(k in shown)) delete expected[k]
       assert.deepEqual(shown, expected, what + ' ' + chart)
       const drawn = (await svg.locator('text').allTextContents()).join(' ')
       for (const v of Object.values(shown)) if (v !== '$0.00') assert.ok(drawn.includes(v), `${what} ${chart}: ${v} is not drawn`)
+      // The drawing itself: every slice and bar is as big as its share of the dollars.
+      const sizes = chart === '.cache' ? await svg.locator('rect').evaluateAll(l => l.map(r => Number(r.getAttribute('width'))))
+        : await svg.locator('path[d*=" A"]').evaluateAll(l => l.map(p => {
+          const [x1, y1, , , , big, , x2, y2] = p.getAttribute('d').match(/-?[\d.]+(?:e-?\d+)?/g).slice(2).map(Number), turn = (Math.atan2(x2, -y2) - Math.atan2(x1, -y1) + 4 * Math.PI) % (2 * Math.PI)
+          return turn > Math.PI === (big === 1) ? turn : NaN
+        }))
+      const parts = Object.values(amounts).filter(v => v), total = l => l.reduce((a, b) => a + b, 0), big = (a, b) => b - a
+      const drawnParts = sizes.filter(v => v).sort(big).map(v => v / total(sizes)), realParts = parts.sort(big).map(v => v / total(parts))
+      assert.equal(drawnParts.length, realParts.length, what + ' ' + chart)
+      drawnParts.forEach((v, i) => assert.ok(Math.abs(v - realParts[i]) < .001, `${what} ${chart}: a part of ${realParts[i]} is drawn as ${v}`))
     }
   }
 

@@ -46,7 +46,8 @@
   },
   "scripts": {
     "start": "node start.mjs",
-    "test": "node --test --import ./tests/no-internet.mjs \"tests/*.test.mjs\""
+    "test": "node --test --import ./tests/no-internet.mjs \"tests/*.test.mjs\"",
+    "check-logs": "node tests/check-logs.mjs"
   },
   "devDependencies": {
     "fast-check": "^5.0.1",

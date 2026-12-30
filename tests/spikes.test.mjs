@@ -57,6 +57,14 @@ test('What stands beside the call spikes: the middle one, the late ones and the 
   assert.deepEqual(projects.facts(projects.shown[0])[1], ['Conversations that are spikes', '0 of 1, $0.00'])
 })
 
+test('A conversation has the calls of its subagent in the order they happened, each with its own tokens.', () => {
+  const call = (key, minute, tokens) => ({ key, line: 2, model: 'claude-opus-5-6', time: Date.UTC(2026, 0, 1, 0, minute), prompt: 0, searches: 0, events: [], results: [], did: '', tokens: { cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0, input: 0, output: 0, ...tokens } })
+  const file = (name, start, calls, from) => ({ tool: 'claude', file: `/a/${name}.jsonl`, session: 'one', title: name, cwd: '/work/garden', start: Date.UTC(2026, 0, 1, 0, start), end: 0, calls, prompts: [{ line: 1, time: Date.UTC(2026, 0, 1, 0, start), text: name, from }], own: null, damaged: [] })
+  const { talks } = overview([file('one', 0, [call('a', 0, { output: 10 }), call('c', 9, { cacheWrite5m: 300, cacheWrite1h: 40, cacheRead: 5 })], 'you'), file('agent-x', 1, [call('b', 4, { input: 7 })], 'agent')]).claude.spikes
+  assert.equal(talks.length, 1)
+  assert.deepEqual(talks[0].calls.map(c => [c.raw.time / 60000 % 60, c.gap, c.tokens]), [[0, 0, [0, 0, 0, 10]], [4, 240, [0, 0, 7, 0]], [9, 300, [5, 340, 0, 0]]])
+})
+
 test('A cache that is written again before it expired is no re-write.', () => {
   const call = (id, minute, write, read) => ({ key: id, line: minute + 2, model: 'claude-opus-5-6', time: Date.UTC(2026, 0, 1, 0, minute), prompt: 0, searches: 0, events: [], results: [], did: '', tokens: { cacheRead: read, cacheWrite5m: 0, cacheWrite1h: write, input: 0, output: 0 } })
   // 59 minutes later only 100,000 of the 400,000 tokens are read. The other writes are new to the cache, whatever the reason.

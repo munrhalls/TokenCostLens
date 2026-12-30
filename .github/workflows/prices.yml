@@ -1,0 +1,37 @@
+# Reads both official price pages every 3 hours and keeps the list, with its history, on the branch `prices`. The app loads it from there.
+# A page that looks different stops the run, the list stays as it is, and GitHub mails the owner. To fix a price by hand, edit prices.json on that branch.
+name: prices
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: prices
+  cancel-in-progress: false
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: prices
+          path: list
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: |
+          message=$(node .github/read-prices.mjs list/prices.json)
+          echo "$message"
+          cd list
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "$message" prices.json
+          git push

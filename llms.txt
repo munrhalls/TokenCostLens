@@ -6,6 +6,6 @@
 - For programs: `npx tokencostlens --json` prints one JSON object and exits: for each tool the totals, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost.
 - `--json` holds project names, no prompt text, conversation titles or full paths. An agent that runs it sends what it reads to its provider.
 - Options: `npx tokencostlens --help`
-- Reads: `~/.claude/projects`, `~/.codex/sessions`, `~/.codex/archived_sessions`, `~/.codex/session_index.jsonl` (conversation names), or the folders under `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. Sends nothing.
+- Reads: `~/.claude/projects`, `~/.codex/sessions`, `~/.codex/archived_sessions`, `~/.codex/session_index.jsonl` (conversation names), or the folders under `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. Downloads the newest price list from GitHub. Sends nothing.
 - Not for: your bill (amounts are API list price × recorded tokens), shares of a usage limit, or why a call cost what it did.
 - Source: https://github.com/munrhalls/TokenCostLens

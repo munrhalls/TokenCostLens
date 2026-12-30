@@ -1,4 +1,4 @@
-import { build, KINDS, PRICE_PAGE, PRICE_READ, SEARCH_FEE, sum } from '../costs.mjs'
+import { build, KINDS, PRICE_PAGE, SEARCH_FEE, sum } from '../costs.mjs'
 
 const NAME = { claude: 'Claude Code', codex: 'Codex' }
 const FIELD = {
@@ -147,7 +147,7 @@ function check(tool, c) {
   if (c.searches && priced) line('web_search_requests', n(c.searches), usd(SEARCH_FEE * 1000) + ' per 1,000', money(c.dollars[5]))
   line('Cost of this call', '', '', priced ? money(c.cost) : 'no price')
   const [name, url] = PRICE_PAGE[tool]
-  return [table, el('div', 'sub', 'Price: ', link(url, name), ', ' + (c.model || 'no model name in the trace') + ', read ' + PRICE_READ + (c.notes.length ? ' (' + c.notes.join('; ') + ')' : '') + '. The line in the trace:'), source(c.file, c.line)]
+  return [table, el('div', 'sub', 'Price: ', link(url, name), ', ' + (c.model || 'no model name in the trace') + (c.priceRead ? ', read ' + c.priceRead : '') + (c.notes.length ? ' (' + c.notes.join('; ') + ')' : '') + '. The line in the trace:'), source(c.file, c.line)]
 }
 
 function call(tool, c) {

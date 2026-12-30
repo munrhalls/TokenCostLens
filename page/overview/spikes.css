@@ -49,7 +49,8 @@
 .talk h3 { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .talk .head p { margin: 0; color: #555; }
 .talk svg { margin-top: 24px; }
-.talk .nav { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+.talk .nav { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.talk .nav span { color: #555; }
 .facts { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 12px 24px; margin: 0; }
 .talk .facts { margin-top: 24px; }
 .facts dt { color: #555; }
@@ -90,3 +91,41 @@
 .sort .track span { color: #555; }
 .sorts + .typical { margin-top: 48px; }
 .pill[hidden] { display: none; }
+
+.spikes .lead{font-size:24px;font-weight:500;margin:8px 0 0}.spikes .rule{color:#555}.names a>b{color:#9e1030}
+.names a{row-gap:0;padding:4px 8px}.names a::after{grid-column:3;grid-row:1}.names small{font-size:18px;color:#555;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;grid-row:2}.names .times,.names a>b{text-align:right}.names li+li{margin-top:2px}.level{margin-top:36px}
+/* One explanation per section, opened in place */
+.titled { display: flex; align-items: center; gap: 16px; }
+.explain { --quiet: #b4532c; display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 18px; line-height: 24px; color: var(--quiet); background: none; border: 0; border-radius: 99px; padding: 4px 12px 4px 8px; cursor: pointer; }
+[data-tool=codex] .explain { --quiet: #4f5c94; }
+.explain svg { flex: none; width: 20px; height: 20px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.explain path { stroke-width: 2; }
+.explain:hover, .explain[aria-expanded=true] { background: var(--soft); }
+.explain[aria-expanded=true] circle { fill: currentColor; }
+.explain[aria-expanded=true] path { stroke: #fff; }
+.meaning { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; margin: 16px 0 24px; padding: 24px 32px; background: var(--soft); border-radius: 10px; }
+.meaning[hidden] { display: none; }
+.meaning dt { font-weight: 700; }
+.meaning dd { margin: 0; color: #555; }
+/* Every section of the details page starts with a line, like on the Costs page. An opened spike is a section too. */
+.details > section, .slot { margin: 0; padding: 48px 0 96px; border-top: 2px solid var(--ink); }
+.details > .band + section { padding-top: 0; border-top: 0; }
+.slot:empty { display: none; }
+.slot .talk:first-child { margin-top: 0; }
+.biggest > li:nth-child(-n+3) .rank, .biggest > li:nth-child(-n+3) .cost { color: #9e1030; }
+.biggest .rank { color: var(--ink); }
+.details > section:has(+ .slot:not(:empty)) { padding-bottom: 48px; }
+/* An opened spike: its name is a section title, its chart has a title of its own */
+.talk h2 { font-size: 36px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.talk h2 span { font-weight: 400; color: #555; }
+.chart-title { margin-top: 32px; }
+.chart-title p { margin: 4px 0 0; color: #555; }
+.talk h2 { text-wrap: balance; }
+.project svg { margin-bottom: -36px; }
+/* An odd number of words: the first one has the whole line */
+.meaning div:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+/* The opened call */
+.one { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--edge); }
+.talk .meaning { background: #fff; }
+.talk .explain:hover, .talk .explain[aria-expanded=true] { background: #fff; }
+.talk .explain svg { margin: 0; }

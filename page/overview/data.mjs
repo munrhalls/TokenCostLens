@@ -26,6 +26,26 @@ function kinds(c, tool) {
   return d
 }
 
+// The kinds of gaps, each with its items, the biggest first: conversations, or single lines when they are damaged.
+function gapsOf(tool, { noCall, noPrice, noPrompt, damaged }, talks, built) {
+  const place = cwd => cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'No folder in the trace', tokens = calls => sum(calls, c => sum(TOKENS, k => c.tokens[k]))
+  const talkOf = new Map(talks.flatMap(t => t.every.map(c => [c, t]))), bySession = new Map(talks.flatMap(t => t.every.map(c => [c.session, t])))
+  const most = (l, f) => l.reduce((a, b) => f(b) > f(a) ? b : a), models = [...new Set(noPrice.map(c => c.model || 'calls without a model name'))]
+  return [
+    noCall.length && { kind: 'noCall', number: noCall.length, one: 'conversation', cost: sum(noCall, x => x.cost), counted: false,
+      items: noCall.map(x => ({ name: oneLine(x.title) || x.title, small: place(x.cwd), cost: x.cost, own: x.own, file: x.file, line: x.line })) },
+    noPrice.length && { kind: 'noPrice', number: noPrice.length, one: 'call', count: tokens(noPrice), counted: false, models, reviews: models.every(m => m === 'codex-auto-review'),
+      items: [...group(noPrice, c => c.session)].map(([session, l]) => {
+        const talk = bySession.get(session), top = most(l, c => tokens([c]))
+        return { name: talk?.name ?? 'Conversation without a title', small: (talk ? talk.project + ' · ' : '') + many(l.length, 'call'), calls: l.length, count: tokens(l), tokens: Object.fromEntries(TOKENS.map(k => [k, sum(l, c => c.tokens[k])])), file: top.file, line: top.line }
+      }).sort((a, b) => b.count - a.count) },
+    noPrompt.length && { kind: 'noPrompt', number: noPrompt.length, one: 'call', cost: sum(noPrompt, c => c.cost), counted: true,
+      items: [...group(noPrompt, c => talkOf.get(c))].map(([t, l]) => ({ name: t.name, small: `${t.project} · ${many(l.length, 'call')}`, cost: sum(l, c => c.cost), call: built.get(most(l, c => c.cost)) })).sort((a, b) => b.cost - a.cost) },
+    damaged.length && { kind: 'damaged', number: damaged.length, one: 'line', counted: false,
+      items: damaged.map(x => ({ name: x.reason, small: `${x.file.split(/[\\/]/).pop()} · line ${x.line}`, file: x.file, line: x.line })) },
+  ].filter(Boolean)
+}
+
 // `slice` { from, to } keeps the calls made in that time. Sums and re-writes are worked out before, so a cut changes no call's cost.
 let known = null, sides = null
 export function overview(records, slice) {
@@ -41,12 +61,12 @@ export function overview(records, slice) {
     const top = (items, n) => items.sort((a, b) => b.cost - a.cost).slice(0, n)
 
     // A subagent has a file of its own, but the session of the conversation that started it.
-    const talks = [...group(s.priced, c => c.session || c.id).values()].map(files => {
+    const everyTalk = [...group(s.priced, c => c.session || c.id).values()].map(files => {
       const main = files.find(f => f.calls.some(c => c.prompt?.from === 'you')) ?? files[0], every = files.flatMap(f => [...f.calls, ...f.noPrompt])
       const numbered = [...group(every, c => c.turn || c.prompt || 'none')].filter(([k]) => k !== 'none').map(([, l], i) => ({ number: i + 1, calls: l.filter(inside) }))
       const calls = every.filter(inside), turns = numbered.filter(t => t.calls.length)
       return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: main.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'No folder in the trace', every, calls, turns, asked: numbered.length }
-    }).filter(t => t.calls.length)
+    }), talks = everyTalk.filter(t => t.calls.length)
     // What a row of a list opens: its project, or its conversation at the most expensive call.
     const spikes = spikesOf(talks, c => kinds(c, tool)), built = new Map(spikes.talks.flatMap(t => t.calls.map(c => [c.raw, c])))
     const at = l => ({ call: built.get(l.reduce((a, b) => b.cost > a.cost ? b : a)) })
@@ -67,13 +87,10 @@ export function overview(records, slice) {
       conversations: top(talks.map(t => item(t.name, `${t.project} · ${many(t.turns.length, 'turn')} · ${many(t.calls.length, 'call')}`, t.calls, at(t.calls))), 25),
       prompts: top(prompts, 25),
       spikes,
-      // What the traces hold only in part: name, count, amount, whether the total has it, and what is missing.
-      incomplete: [
-        noPrompt.length && ['No readable prompt', many(noPrompt.length, 'call'), sum(noPrompt, c => c.cost), true, 'The call and its tokens are there, the prompt before it can’t be read.' + (tool === 'codex' ? ' Codex stores prompts to its subagents encrypted.' : '')],
-        noCall.length && ['No call', many(noCall.length, 'conversation'), sum(noCall, x => x.cost), false, 'Claude Code’s own cost total for the conversation is higher than the calls in its trace. This is the difference. It also makes calls in the background, such as prompt suggestions, that may not be in the trace.'],
-        unpriced.length && ['No public price', many(unpriced.length, 'call'), many(sum(unpriced, c => sum(TOKENS, k => c.tokens[k])), 'token'), false, 'There is no list price for ' + [...new Set(unpriced.map(c => c.model || 'calls without a model name'))].join(', ') + '.'],
-        damaged.length && ['Damaged lines', many(damaged.length, 'line'), 'Unknown amount', false, 'These lines can’t be read. The other lines of the same traces are counted.'],
-      ].filter(Boolean),
+      // What the traces hold only in part. What the total leaves out comes first.
+      incomplete: gapsOf(tool, { noCall, noPrice: unpriced, noPrompt, damaged }, everyTalk, built),
+      // These kinds exist, but a chosen time can't show them.
+      timeless: slice ? ['noCall', 'damaged'].filter(k => s.incomplete[k].length) : [],
     }]
   }))
 }

@@ -62,7 +62,7 @@ I built [the first version](https://github.com/munrhalls/TokenCostLens-Archived)
 - **They don't support a share of your limit.** I measured 1% of Claude Code's 5-hour limit on one model for one evening: it was worth between $0.37 and $0.73 at list price, depending on the kind of token. A percentage for one conversation would have been a guess.
 - **They have gaps.** Claude Code's own total can hold costs that have no call in the trace.
 
-So this version shows only what the traces hold, and keeps the incomplete parts on a screen of their own.
+So this version shows only what the traces hold, and lists the incomplete parts in a section of their own.
 
 ## It stays on your computer
 
@@ -76,7 +76,7 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 - **Cost spikes:** what costs at least 5x the average, on four levels: projects, conversations, prompts and calls.
 - **The top 25 projects, conversations and prompts.** Each opens down to its calls.
 - **Check this number,** on a call: each token count, its list price, the sum, and the raw line in the trace.
-- **Incomplete traces:** costs without a call, calls without a readable prompt or a public price, and damaged lines, with their amounts where there are any.
+- **Incomplete traces:** what the total leaves out, and why: calls missing from the trace, calls without a public price, and damaged lines. Calls without a readable prompt are listed too, but their cost is in the total. Each opens down to its line in the trace.
 
 ## Limits
 

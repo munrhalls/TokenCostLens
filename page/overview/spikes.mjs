@@ -9,7 +9,7 @@ const n = v => v.toLocaleString('en-US')
 const many = (v, word) => `${n(v)} ${word}${v === 1 ? '' : 's'}`
 const date = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-const button = (text, click) => { const b = el('button', 'pill', text); b.type = 'button'; b.onclick = click; return b }
+export const button = (text, click) => { const b = el('button', 'pill', text); b.type = 'button'; b.onclick = click; return b }
 const RED = '#9e1030' // the three biggest, on every screen
 const HUE = { claude: '#a8431c', codex: '#222a5e' }
 export const detailsUrl = (tool, word, spike) => `#${tool}/${word}${spike == null ? '' : '/' + (spike + 1)}`
@@ -77,15 +77,15 @@ const spectrum = (l, tool, pick) => columns(l.spikes.length ? l.cols : l.cols.ma
 
 const PART = ['read from cache', 'written to cache', 'written to cache', 'written to cache', 'of input outside the cache', 'of output', 'of input outside the cache']
 const BY = { you: 'Your prompt', agent: 'Prompt from an agent', tool: 'Automatic message', none: 'Prompt' }
-const head = (what, name, sub, close) => el('div', 'head', el('h2', '', el('span', '', what + ': '), name), button('Close', close), el('p', '', sub))
+export const head = (what, name, sub, close) => el('div', 'head', el('h2', '', el('span', '', what + ': '), name), button('Close', close), el('p', '', sub))
 const chartTitle = (title, note) => el('div', 'chart-title', el('h3', '', title), el('p', '', note))
 
 // The sum behind one call: each token count under its name in the trace, times its list price. Then where both were read.
-const FIELD = {
+export const FIELD = {
   claude: ['cache_read_input_tokens', 'ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens', 'input_tokens', 'output_tokens'],
   codex: ['cached_input_tokens', 'cache_write_input_tokens', '', 'input_tokens', 'output_tokens'],
 }
-const ROW = { claude: ['Cache read', 'Cache write, 5min', 'Cache write, 1h', 'Input', 'Output'], codex: ['Cache read', 'Cache write', '', 'Input', 'Output'] }
+export const ROW = { claude: ['Cache read', 'Cache write, 5min', 'Cache write, 1h', 'Input', 'Output'], codex: ['Cache read', 'Cache write', '', 'Input', 'Output'] }
 const aboutSum = tool => [
   ['Trace', `The file ${APP[tool]} writes on this computer while it works, one line per step. The token counts are in the line of this call.`],
   ['List price', 'What the same tokens cost through the API. It is not what a subscription charges.'],
@@ -93,10 +93,25 @@ const aboutSum = tool => [
 ]
 // The line with the counts of the sum in bold: the first of each name, the later ones are running totals.
 function marked(text, fields) {
-  const found = fields.map(f => text.match(new RegExp(`"${f}":\\s*\\d+`))).filter(Boolean).sort((a, b) => a.index - b.index), parts = []
+  const found = fields.map(f => text.match(new RegExp(`"${f}":\\s*[\\d.]+`))).filter(Boolean).sort((a, b) => a.index - b.index), parts = []
   let from = 0
   for (const m of found) { parts.push(text.slice(from, m.index), el('b', '', m[0])); from = m.index + m[0].length }
   return [...parts, text.slice(from)]
+}
+// One line of a trace: where it is, and a button that shows it in place.
+export function traceLine(file, line, fields, title = 'The line in the trace') {
+  const raw = el('pre')
+  raw.hidden = true
+  raw.tabIndex = 0
+  const show = button('Show the line', async () => {
+    raw.hidden = !raw.hidden
+    show.textContent = raw.hidden ? 'Show the line' : 'Hide the line'
+    if (raw.hidden || raw.textContent) return
+    try { raw.replaceChildren(...marked(await (await fetch('/line?' + new URLSearchParams({ file, line }))).text(), fields))
+      const first = raw.querySelector('b')
+      if (first) raw.scrollTop = first.offsetTop - 60 } catch { raw.textContent = 'The app has stopped. Start it again to see this line.' }
+  })
+  return [el('h4', 'line', title), el('p', '', `${file}, line ${line}`), show, raw]
 }
 function sumOf(c, tool) {
   // A trace can hold a count under another name than usual.
@@ -109,23 +124,13 @@ function sumOf(c, tool) {
   TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], field[i], i), n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(c.dollars[i]))) })
   if (c.searches) table.append(row('td', named('Web searches', c.fields.searches ?? 'web_search_requests'), n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(c.dollars[5])))
   table.append(row('td', 'Cost of this call', '', '', money(c.cost)))
-  const [name, url] = PRICE_PAGE[tool], source = el('a', '', name), raw = el('pre')
+  const [name, url] = PRICE_PAGE[tool], source = el('a', '', name)
   source.href = url
   source.target = '_blank'
   source.rel = 'noopener noreferrer'
-  raw.hidden = true
-  raw.tabIndex = 0
-  const show = button('Show the line', async () => {
-    raw.hidden = !raw.hidden
-    show.textContent = raw.hidden ? 'Show the line' : 'Hide the line'
-    if (raw.hidden || raw.textContent) return
-    try { raw.replaceChildren(...marked(await (await fetch('/line?' + new URLSearchParams({ file: c.file, line: c.line }))).text(), field.filter((f, i) => c.tokens[TOKENS[i]])))
-      const first = raw.querySelector('b')
-      if (first) raw.scrollTop = first.offsetTop - 60 } catch { raw.textContent = 'The app has stopped. Start it again to see this line.' }
-  })
   const [title, meaning] = titled('Tokens x list price', aboutSum(tool), 'h4')
   return el('div', 'check', title, meaning, table, facts([['Price', el('span', '', source, `, ${c.model}, read ${c.priceRead}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)]]),
-    el('h4', 'line', 'The line in the trace'), el('p', '', `${c.file}, line ${c.line}`), show, raw)
+    ...traceLine(c.file, c.line, field.filter((f, i) => c.tokens[TOKENS[i]])))
 }
 
 // The whole text of each prompt, with its line breaks. The app holds the first 4,000 characters; the rest is read from the trace.

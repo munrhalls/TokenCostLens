@@ -67,6 +67,18 @@ main { --free: min(100vh - 661px, (956px + var(--effort, 300px) - 100vh) * 999);
 .track b { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .more { display: block; margin: 24px auto 0; padding: 8px 24px; font: inherit; font-size: 18px; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 99px; cursor: pointer; }
 
-.part { font-size: 24px; line-height: 1.25; }
-.part b { font-weight: 700; font-variant-numeric: tabular-nums; }
-.part small { display: block; font-size: 18px; color: #555; }
+/* Incomplete traces: the kinds look and open like the kinds of cost spikes. */
+.gaps { font-size: 18px; line-height: 1.3; }
+.gaps > .titled { margin-bottom: 0; }
+.gaps > .meaning { margin: 16px 0 24px; }
+.gaps .lead { font-size: 24px; font-weight: 500; line-height: 1.3; margin: 8px 0 0; }
+.gaps .rule { margin: 8px 0 0; color: #555; }
+.gaps .track > * { flex: none; }
+.gaps .names a { cursor: pointer; }
+.gaps li[hidden] { display: none; }
+.gaps .inside > .pill { margin-top: 16px; }
+.gaps .inside > .others { margin: 12px 0 0; }
+.gaps .track > b:first-child { padding-left: 12px; }
+.gaps .check > .line:first-child { margin-top: 0; }
+/* The drawings of an opened conversation are as wide as it, the mark of its Explanation is not. */
+.list .talk .explain svg { width: 20px; }

@@ -20,10 +20,9 @@ export function strip(tools, slice, pick) {
   const first = dayOf(all.reduce((a, c) => Math.min(a, c.time), now)), days = [first]
   while (days.at(-1) <= now) days.push(dayOf(days.at(-1), 1))
   const what = el('b'), amounts = el('span', 'amounts')
-  // The chosen slice stands in the line above. Here: what the pointer is on, or else what to do.
-  const say = (s, on) => {
-    what.textContent = on ? named(s) : 'Click a day, or drag across days'
-    what.className = on ? 'on' : ''
+  // The time the amounts belong to: what the pointer is on, or else what is chosen.
+  const say = s => {
+    what.textContent = s ? named(s) : 'All time'
     amounts.replaceChildren(...tools.map(t => { const e = el('span', '', `${t.name} ${usd(t.calls.reduce((a, c) => within(s, c.time) ? a + c.cost : a, 0))}`); e.style.color = t.color; return e }))
   }
 
@@ -48,9 +47,9 @@ export function strip(tools, slice, pick) {
       ends.forEach((e, i) => { e.hidden = a < 0; e.style.left = `${100 * (i ? b + 1 : a) / count}%` })
     }
     const at = e => { const r = box.getBoundingClientRect(); return Math.max(0, Math.min(count - 1, Math.floor((e.clientX - r.left) / r.width * count))) }
-    const to = i => { a = Math.min(anchor, i); b = Math.max(anchor, i); paint(); say({ from: edges[a], to: edges[b + 1] }, true) }
+    const to = i => { a = Math.min(anchor, i); b = Math.max(anchor, i); paint(); say({ from: edges[a], to: edges[b + 1] }) }
     box.onpointerdown = e => { e.preventDefault(); box.setPointerCapture(e.pointerId); const end = ends.indexOf(e.target); anchor = end < 0 ? at(e) : end ? a : b; if (end < 0) to(anchor) }
-    box.onpointermove = e => { if (anchor !== null) to(at(e)); else { const i = at(e); say({ from: edges[i], to: edges[i + 1] }, true) } }
+    box.onpointermove = e => { if (anchor !== null) to(at(e)); else { const i = at(e); say({ from: edges[i], to: edges[i + 1] }) } }
     box.onpointerleave = () => { if (anchor === null) say(slice) }
     box.onpointerup = () => { if (anchor === null) return; anchor = null; change({ from: edges[a], to: edges[b + 1] }) }
     box.onkeydown = e => {
@@ -77,14 +76,15 @@ export function strip(tools, slice, pick) {
     months.append(m); i = n
   }
   const quick = (name, s) => { const e = el('button', 'pill', name); e.type = 'button'; e.onclick = () => pick(s); return e }
+  const title = (name, how) => el('p', 'how', el('b', '', name), how)
   const today = dayOf(now), out = el('div', 'strip',
     el('div', 'said', what, amounts, el('div', 'quick', quick('Today', { from: today, to: dayOf(now, 1) }), quick('Last 7 days', { from: Math.max(first, dayOf(now, -6)), to: dayOf(now, 1) }), quick('All time', null))),
-    months, row(days, whole, t => String(new Date(t).getDate()), pick))
+    title('Cost per day', 'Click a day, or drag across several.'), months, row(days, whole, t => String(new Date(t).getDate()), pick))
   if (whole && Math.round((whole.to - whole.from) / 864e5) <= 2) {
     const hours = []
     for (let t = whole.from; t <= whole.to; t += 36e5) hours.push(t)
     const every = hours.length > 26 ? 6 : 3, part = slice.from !== whole.from || slice.to !== whole.to
-    out.append(row(hours, part ? slice : null, t => new Date(t).getHours() % every ? '' : new Date(t).getHours() || hours.length < 26 ? hour(t) : date(t), pick))
+    out.append(title(`Cost per hour, ${named(whole)}`, 'Click an hour, or drag across several.'), row(hours, part ? slice : null, t => new Date(t).getHours() % every ? '' : new Date(t).getHours() || hours.length < 26 ? hour(t) : date(t), pick))
   }
   say(slice)
   return out

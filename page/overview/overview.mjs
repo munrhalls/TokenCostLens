@@ -1,6 +1,6 @@
 import { priceNews } from '/costs.mjs'
 import { overview } from '/page/overview/data.mjs'
-import { named, strip } from '/page/overview/time.mjs'
+import { costIn, date, named, strip } from '/page/overview/time.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
@@ -223,15 +223,25 @@ const timebar = el('div', 'timebar')
 timebar.hidden = true
 document.querySelector('.appbar').after(timebar)
 const pick = s => { slice = s; sides = overview(records, slice); show() }
-const when = (place, words) => { const b = el('button', 'when', words); b.type = 'button'; b.setAttribute('aria-expanded', String(opened === place)); b.onclick = () => { opened = opened === place ? '' : place; show() }; return b }
+const when = (place, words) => { const b = el('button', 'when', words); b.type = 'button'; b.setAttribute('aria-expanded', String(opened === place)); b.title = 'Choose a time'; b.onclick = () => { opened = opened === place ? '' : place; show() }; return b }
+// The way back, beside every chosen time.
+const reset = () => { if (!slice) return null; const b = el('button', 'reset', 'Back to all time'); b.type = 'button'; b.onclick = () => pick(null); return b }
 const period = () => slice ? named(slice) : 'All time'
+// While a range is dragged, the band and the bar already say its name and cost.
+const follow = s => {
+  const tool = ever.find(t => t.id === chosen()), cost = usd(tool ? costIn(tool, s) : 0)
+  for (const b of document.querySelectorAll('.when')) b.textContent = named(s)
+  for (const e of document.querySelectorAll('.intro .total, .timebar .sum')) e.textContent = cost
+}
+// A time in which this tool made no calls.
+const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${id === 'codex' ? 'Codex' : 'Claude Code'} calls in this time.` + (other ? ` ${other.name} cost ${usd(costIn(other, slice))}.` : '')) }
 const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > 76 }
 addEventListener('scroll', away, { passive: true })
 function placeTime(id, total) {
   if (progress || !ever.length) return
   const band = app.querySelector('.intro, .band')
-  if (opened === 'band') band.after(strip(ever, slice, pick))
-  timebar.replaceChildren(el('div', 'line', when('bar', period()), el('span', '', `${TOOLS[id].title}: ${usd(total)}`)), ...(opened === 'bar' ? [strip(ever, slice, pick)] : []))
+  if (opened === 'band') band.after(strip(ever, slice, pick, follow))
+  timebar.replaceChildren(el('div', 'line', when('bar', period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(ever, slice, pick, follow)] : []))
   away()
 }
 // The address: #tool, or #tool/level and #tool/level/number for the cost spikes behind it.
@@ -256,12 +266,12 @@ function show() {
     if (number) open(number - 1)
     return
   }
-  const range = progress || (ever.length ? when('band', slice ? period() : `All time, ${day(Math.min(...ever.map(t => t.start)))} – ${day(Date.now())}`) : some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
-  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, !progress && some && d.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null), some || slice ? el('div', 'range price', 'Total cost, at API list price') : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
+  const range = progress || (ever.length ? when('band', slice ? period() : `All time, ${date(Math.min(...ever.map(t => t.start)))} – ${date(Date.now())}`) : some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
+  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, progress ? null : reset(), !progress && !slice && some && d.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null), some || slice ? el('div', 'range price', 'Total cost, at API list price') : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
-  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null),
+  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null, slice && !some ? none(id) : null),
     ...(some ? [section(d.spikes, id)] : []),
     ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
     ...(d?.incomplete.length ? [incomplete(d.incomplete, id)] : []))
@@ -296,7 +306,7 @@ async function load() {
   if (!complete) throw Error('stopped early')
   progress = ''
   const all = overview(records)
-  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ name, color, calls: all[k].calls, start: all[k].start })).filter(t => t.calls.length)
+  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, calls: all[k].calls, start: all[k].start })).filter(t => t.calls.length)
   update()
 }
 // From the details of a spike back to the section they were opened from, any other way to the top.

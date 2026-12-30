@@ -22,23 +22,34 @@ function pause(seconds) {
 }
 
 // One conversation with its calls in the order they happened, each knowing its prompt and the time since the call before.
-function talkOf({ name, project, cwd, calls }, split) {
+// `every` is the whole conversation, `calls` those in the chosen time. A call keeps its number, prompt and the call before it
+// from the whole one; `index` is its place among the chosen.
+function talkOf({ name, project, cwd, calls: chosen, every = chosen }, split) {
   const talk = { title: name, where: project, cwd, prompts: [] }, prompts = new Map()
-  talk.calls = [...calls].sort((a, b) => (a.time ?? 0) - (b.time ?? 0)).map((c, i, all) => {
+  let last = null
+  talk.calls = [...every].sort((a, b) => (a.time ?? 0) - (b.time ?? 0)).map((c, i, all) => {
     const d = split(c), key = c.turn || c.prompt || 'none', before = all[i - 1]
     if (!prompts.has(key)) { prompts.set(key, { index: prompts.size, asked: typeof key === 'object' ? key : null, calls: [] }); talk.prompts.push(prompts.get(key)) }
     const prompt = prompts.get(key), gap = c.time && before?.time ? (c.time - before.time) / 1000 : 0
     if (typeof key !== 'object' && c.prompt && (!prompt.asked || (prompt.asked.from !== 'you' && c.prompt.from === 'you'))) prompt.asked = c.prompt
     const call = {
-      talk, prompt, index: i, raw: c, url: c.url, cost: c.cost, time: c.time, gap, did: c.did ?? '',
+      talk, prompt, index: i, number: i + 1, prior: last, raw: c, url: c.url, cost: c.cost, time: c.time, gap, did: c.did ?? '',
       kinds: [d.read, d.write, d.exp1h, d.exp5m, d.input + d.search, d.output, d.resent],
       tokens: [c.tokens.cacheRead, c.tokens.cacheWrite5m + c.tokens.cacheWrite1h, c.tokens.input, c.tokens.output],
       before: [...(gap >= 300 ? [pause(gap) + ' without a call'] : []), ...(c.events ?? []).map(e => e.text)].join(' · '),
     }
     prompt.calls.push(call)
-    return call
+    return last = call
   })
-  for (const p of talk.prompts) { p.text = cut(clean(p.asked?.text ?? ''), 220); p.name = firstLine(p.asked?.text ?? ''); p.by = p.asked?.from ?? 'none'; p.cost = cost(p.calls) }
+  talk.first = talk.prompts[0]
+  if (chosen.length < every.length) {
+    const kept = new Set(chosen)
+    talk.calls = talk.calls.filter(c => kept.has(c.raw))
+    talk.calls.forEach((c, i) => { c.index = i })
+    for (const p of talk.prompts) p.calls = p.calls.filter(c => kept.has(c.raw))
+    talk.prompts = talk.prompts.filter(p => p.calls.length)
+  }
+  for (const p of new Set([talk.first, ...talk.prompts])) { p.text = cut(clean(p.asked?.text ?? ''), 220); p.name = firstLine(p.asked?.text ?? ''); p.by = p.asked?.from ?? 'none'; p.cost = cost(p.calls) }
   talk.cost = cost(talk.calls)
   return talk
 }
@@ -51,12 +62,12 @@ function facts(level, x, line) {
     const dark = x.talks.filter(t => t.cost >= line.Conversations), top = biggest(x.talks)
     return [['Most expensive conversation', `${top.title}, ${usd(top.cost)}`], ['Conversations that are spikes', `${n(dark.length)} of ${n(x.talks.length)}, ${usd(cost(dark))}`]]
   }
-  const first = ['First prompt', told(talk.prompts[0].text)]
+  const first = ['First prompt', told(talk.first.text)]
   if (level === 'Conversations') { const top = biggest(talk.prompts); return [first, ['Most expensive prompt', `${top.name}, ${usd(top.cost)}`], calls] }
-  const { prompt, index, before } = x.open, later = prompt.index > 0
+  const { prompt, prior, before } = x.open, later = prompt.index > 0
   if (level === 'Prompts') return [...(later ? [first] : []), ['This prompt', told(prompt.text)], calls]
   return [...(later ? [first, ['Prompt before it', told(prompt.text)]] : [first]),
-    ['Just before', before || (index ? `Call ${n(index)}, ${usd(talk.calls[index - 1].cost)}` : 'Nothing, this is the first call')]]
+    ['Just before', before || (prior ? `Call ${n(prior.number)}, ${usd(prior.cost)}` : 'Nothing, this is the first call')]]
 }
 
 function typical(level, spikes) {
@@ -99,12 +110,12 @@ export function spikesOf(talks, split) {
     }),
     Conversations: all.map(t => item(t, t.title, t.where, t.calls)),
     Prompts: all.flatMap(t => t.prompts.map(p => ({ ...item(t, p.name, p.name.slice(0, 40) === t.title.slice(0, 40) ? t.where : t.title, p.calls), prompt: p }))),
-    Calls: all.flatMap(t => t.calls.map(c => item(t, 'Call ' + n(c.index + 1), t.title, [c]))),
+    Calls: all.flatMap(t => t.calls.map(c => item(t, 'Call ' + n(c.number), t.title, [c]))),
   }
   const total = cost(all), line = Object.fromEntries(LEVELS.map(l => [l, TIMES * total / items[l].length]))
   // Kinds of spikes, from the traces alone: a call by its largest cost, a prompt or conversation by who wrote it.
   const KIND = {
-    Projects: () => '', Conversations: x => x.talk.prompts[0].by, Prompts: x => x.prompt.by,
+    Projects: () => '', Conversations: x => x.talk.first.by, Prompts: x => x.prompt.by,
     Calls: x => ['read', 'write', 'exp1h', 'exp5m', 'input', 'output', 'resent'][x.open.kinds.indexOf(Math.max(...x.open.kinds))],
   }
   const levels = LEVELS.map(level => {

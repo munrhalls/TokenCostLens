@@ -10,6 +10,7 @@
 | `read-codex.mjs` | `codex`, `effort`, `costs`, `browser` | Codex's own forms; effort per turn; every Codex amount down to its call |
 | `server.mjs`, `start.mjs`, `json.mjs`, `prices.mjs` | `claude-app` | only this computer can open the app; `--json` and its privacy; an unreadable or half-read log, or old prices, never look fine |
 | `page/overview/spikes-data.mjs` | `spikes` | which items are spikes, what stands beside them |
+| `page/overview/time.mjs`, the slice in `data.mjs` | `time` | parts of the time add up to the whole; a call keeps its number and prompt; clicks on the strip |
 | `page/`, `server.mjs` | `claude-page`, `spikes-page`, `browser` | amounts as shown, clicks, nothing sent out |
 
 - Expected amounts are typed in by hand or summed in the test, never taken from the app's own sums.

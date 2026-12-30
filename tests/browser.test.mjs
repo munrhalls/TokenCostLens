@@ -193,7 +193,13 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       } else if (list === 'conversations') assert.ok((await view.innerText()).includes(amount), list)
       const talk = page.locator('.list .talk').last()
       assert.match(await talk.innerText(), /Count the grapes in basket \d for claude/, list)
-      assert.match(await talk.getByRole('link', { name: 'Check this number' }).getAttribute('href'), /^\/#\/claude\/x\/grapes\/\d$/, list)
+      assert.match(await talk.getByRole('link', { name: 'Full prompts' }).getAttribute('href'), /^\/#\/claude\/x\/grapes\/\d$/, list)
+      // The sum opens in place: its total is the amount of the call, and its line is the one in the trace.
+      await talk.getByRole('button', { name: 'Check this number' }).click()
+      const cost = Number((await talk.locator('.check tr').last().innerText()).match(/\$([\d.]+)/)[1])
+      assert.ok((await talk.locator('.titled').innerText()).includes('$' + cost.toFixed(2)), list)
+      await talk.getByRole('button', { name: 'Show the line' }).click()
+      await talk.locator('.check pre', { hasText: 'output_tokens' }).waitFor()
       await row.click()
       assert.equal(await page.locator('.list .talk').count(), 0, list)
     }

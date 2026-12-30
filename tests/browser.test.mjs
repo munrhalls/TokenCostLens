@@ -141,7 +141,14 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
         if (tool === 'codex') assert.equal(costs.get(await place()).toFixed(2), level === '/x/' ? '0.21' : '0.89')
       }
       await page.getByRole('button', { name: 'Show the raw line' }).last().click()
-      await page.locator('.raw', { hasText: 'output_tokens' }).waitFor()
+      const raw = page.locator('.raw', { hasText: 'output_tokens' })
+      await raw.waitFor()
+      if (tool === 'codex') {
+        // The largest call is the seventh basket in the archived grapes conversation.
+        const { response_id, usage } = JSON.parse(await raw.textContent()).payload
+        assert.equal(response_id, 'resp-codex-6-6')
+        assert.equal(usage.output_tokens, 4900)
+      }
       const at = await place(), shown = await page.locator('h1').innerText()
       await page.goBack()
       assert.ok((await place()).includes('/c/'))

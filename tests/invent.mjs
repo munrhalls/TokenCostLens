@@ -11,7 +11,7 @@ const tokens = fc.oneof(fc.nat(3000), fc.nat(400000))
 const event = tool => fc.oneof(
   { weight: 2, arbitrary: fc.record({ kind: fc.constant('prompt'), text: fc.stringMatching(/^[a-z]{1,12}( [a-z]{1,8}){0,4}$/), hidden: fc.boolean() }) },
   { weight: 5, arbitrary: fc.record({
-    kind: fc.constant('call'), model: fc.constantFrom(...MODELS[tool]), read: tokens, write5m: tokens, write1h: tokens, input: tokens, output: tokens,
+    kind: fc.constant('call'), model: fc.constantFrom(...MODELS[tool]), read: tokens, write5m: fc.oneof(fc.constant(0), tokens), write1h: tokens, input: tokens, output: tokens,
     twice: fc.boolean(), fast: fc.boolean(), us: fc.boolean(), searches: fc.nat(3) }) },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('other') }) },
 )

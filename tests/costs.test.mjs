@@ -17,6 +17,14 @@ const everyCall = s => [...s.calls, ...s.incomplete.noPrompt, ...s.incomplete.no
 test('Every total equals the sum of its parts.', async () => {
   await fc.assert(fc.property(conversations, list => {
     const records = readAll(list), x = build(records)
+    // A correct grand total can hide calls moved between projects with the same name.
+    for (const project of x.codex.projects) {
+      for (const talk of project.conversations) {
+        const original = list.find(c => c.file === talk.file)
+        assert.equal(project.cwd, original.folder, talk.file)
+        for (const call of talk.calls) assert.equal(call.file, talk.file)
+      }
+    }
     for (const s of sides(x)) {
       for (const c of s.conversations) same(c.total, add(c.calls, y => y.cost), 'conversation')
       for (const p of s.projects) same(p.total, add(p.conversations, c => c.total), 'project')

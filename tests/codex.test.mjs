@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { isDeepStrictEqual } from 'node:util'
 import { build } from '../costs.mjs'
 import { overview } from '../page/overview/data.mjs'
 import { readCodex } from '../read-codex.mjs'
@@ -10,6 +11,16 @@ const prompt = (turn_id, content) => ({
 })
 const call = (turn_id, response_id, usage, model = 'gpt-6.3-astra') => ({
   type: 'token_usage_record', payload: { turn_id, root_turn_id: turn_id, response_id, model, usage }
+})
+
+test('A resumed trace keeps the original project and user even if another session header follows.', () => {
+  const record = trace([
+    { type: 'session_meta', payload: { cwd: '/garden', thread_source: 'user' } },
+    { type: 'session_meta', payload: { cwd: '/shop', thread_source: 'subagent' } },
+    prompt('a', 'Plant')
+  ])
+  assert.equal(record.cwd, '/garden')
+  assert.equal(record.prompts[0].from, 'you')
 })
 
 test('Codex reports an unsupported count format with its version and no invented cost.', () => {
@@ -63,10 +74,14 @@ for (const next of ['b', 'c']) {
     const side = overview([record]).codex
     assert.equal(side.total, 0.24)
     assert.deepEqual(record.calls.map(c => c.turn), ['a', 'b', next])
-    // The later prompt owns its turn. A standalone compaction has no user prompt.
-    const expected = next === 'b' ? 0.20 : 0.12
-    await t.test('Each prompt gets only its own turn', { todo: 'Overview uses the previous prompt across turns' }, () => {
-      assert.deepEqual(side.prompts.map(p => [p.name, p.cost]), [['Later', expected], ['Earlier', 0.04]])
+    const rows = side.prompts.map(p => [p.name, p.cost])
+    // Only the observed misattribution is pending. Missing rows or changed amounts must fail.
+    const known = next === 'b'
+      ? [['Earlier', 0.20], ['Earlier', 0.04]]
+      : [['Later', 0.12], ['Earlier', 0.08], ['Earlier', 0.04]]
+    await t.test('Each prompt gets only its own turn', t => {
+      if (isDeepStrictEqual(rows, known)) t.todo('Compaction still uses the previous prompt')
+      assert.deepEqual(rows, [['Later', next === 'b' ? 0.20 : 0.12], ['Earlier', 0.04]])
     })
   })
 }

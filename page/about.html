@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>About · TokenCostLens</title>
+<meta name="description" content="What TokenCostLens does with the Claude Code and Codex logs on your computer, who made it, and how to check it.">
+<link rel="canonical" href="https://tokencostlens.com/about">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="about.css">
+<script src="about.js"></script>
+</head>
+<body>
+<!-- One page for both places: the app serves it from page/, and the website copies it next to its first page. -->
+<header class="appbar"><div class="col">
+<a id="home" href="./"><img src="logo.svg" alt="" width="66" height="66"><span class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></span></a>
+<nav id="menu" aria-label="Pages"><a href="how">How it works</a><a aria-current="page">About</a></nav>
+</div></header>
+<main class="col">
+<h1>Everything stays on your computer</h1>
+<p>TokenCostLens reads the logs Claude Code and Codex already keep, your prompts included. It changes nothing in them and sends nothing out. There is no account and no tracking.</p>
+<p>Each time you open it, it downloads the newest price list from GitHub. Nothing about you or your logs is in that request. Without internet it uses the prices it has.</p>
+<div id="drawing"></div>
+<p>While the app runs, other programs and users on this computer can open its page too. Ctrl+C in the terminal stops it.</p>
+<section>
+<h2>Who made it, and why</h2>
+<p>I’m <a href="https://github.com/munrhalls" target="_blank" rel="noopener noreferrer">Munrhalls</a>, a software engineer. I use Claude Code and Codex on subscriptions, and I kept asking where my usage went: which project, which conversation, which prompt. I built TokenCostLens to see it.</p>
+</section>
+<section>
+<h2>Check it, or tell me what’s wrong</h2>
+<p>All the code is public, so you can check what it does with your logs. If an amount looks wrong or something is missing, report it on GitHub. Reports are public too, so leave your prompts out.</p>
+<p class="links"><a href="https://github.com/munrhalls/TokenCostLens" target="_blank" rel="noopener noreferrer">Read the code</a><a href="https://github.com/munrhalls/TokenCostLens/issues" target="_blank" rel="noopener noreferrer">Report a problem</a></p>
+</section>
+<p class="note">Free and open source, under the MIT license. Not made or endorsed by Anthropic or OpenAI.</p>
+</main>
+</body>
+</html>

@@ -38,6 +38,8 @@ jobs:
           npm ci
           npx playwright install --with-deps chrome firefox webkit
           npm test
+          # The package comes with the newest prices, for use without internet.
+          curl -fsS https://raw.githubusercontent.com/munrhalls/TokenCostLens/prices/prices.json -o prices.json
           npm publish
       - if: steps.new.outputs.release == 'true'
         run: gh release create "v${{ steps.new.outputs.version }}" --target "$GITHUB_SHA" --generate-notes

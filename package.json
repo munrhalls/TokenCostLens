@@ -37,6 +37,8 @@
     "read-claude.mjs",
     "read-codex.mjs",
     "costs.mjs",
+    "prices.mjs",
+    "prices.json",
     "page/"
   ],
   "engines": {
@@ -44,7 +46,7 @@
   },
   "scripts": {
     "start": "node start.mjs",
-    "test": "node --test \"tests/*.test.mjs\""
+    "test": "node --test --import ./tests/no-internet.mjs \"tests/*.test.mjs\""
   },
   "devDependencies": {
     "fast-check": "^5.0.1",

@@ -9,6 +9,7 @@ function mark() {
   root.dataset.tool = tool()
   for (const a of document.querySelectorAll('.switch a')) a.dataset.tool === tool() ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   if (inApp) for (const a of document.querySelectorAll('#home, #costs, .go')) a.href = '/costs#' + tool()
+  if (inApp) document.getElementById('about').href = 'about.html#' + tool()
 }
 addEventListener('DOMContentLoaded', () => {
   if (inApp) {
@@ -16,7 +17,7 @@ addEventListener('DOMContentLoaded', () => {
     costs.id = 'costs'
     costs.textContent = 'Costs'
     how.before(costs)
-    about.href = '/#/about'
+    about.id = 'about'
     for (const a of document.querySelectorAll('.go')) a.textContent = 'Open your costs'
   }
   mark()

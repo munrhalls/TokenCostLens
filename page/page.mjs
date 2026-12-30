@@ -1,4 +1,4 @@
-import { build, KINDS, PRICE_PAGE, PRICE_READ, SEARCH_FEE, sum } from '../costs.mjs'
+import { build, KINDS, PRICE_PAGE, SEARCH_FEE, sum } from '../costs.mjs'
 
 const NAME = { claude: 'Claude Code', codex: 'Codex' }
 const FIELD = {
@@ -147,7 +147,7 @@ function check(tool, c) {
   if (c.searches && priced) line('web_search_requests', n(c.searches), usd(SEARCH_FEE * 1000) + ' per 1,000', money(c.dollars[5]))
   line('Cost of this call', '', '', priced ? money(c.cost) : 'no price')
   const [name, url] = PRICE_PAGE[tool]
-  return [table, el('div', 'sub', 'Price: ', link(url, name), ', ' + (c.model || 'no model name in the trace') + ', read ' + PRICE_READ + (c.notes.length ? ' (' + c.notes.join('; ') + ')' : '') + '. The line in the trace:'), source(c.file, c.line)]
+  return [table, el('div', 'sub', 'Price: ', link(url, name), ', ' + (c.model || 'no model name in the trace') + (c.priceRead ? ', read ' + c.priceRead : '') + (c.notes.length ? ' (' + c.notes.join('; ') + ')' : '') + '. The line in the trace:'), source(c.file, c.line)]
 }
 
 function call(tool, c) {
@@ -186,27 +186,8 @@ function incomplete(tool) {
       'There: a line in the trace. Missing: its content in a form that can be read, so an amount in it, if any, is unknown. The other lines of the same trace are counted.')]
 }
 
-const bullets = (...items) => el('ul', '', ...items.map(i => el('li', '', i)))
-
-function about() {
-  const drawing = el('div', 'drawing')
-  // Placed in the page, not shown as an image, so that it uses the page's font.
-  fetch('page/local.svg').then(r => r.text()).then(t => drawing.append(new DOMParser().parseFromString(t, 'image/svg+xml').documentElement)).catch(() => {})
-  return [title('Everything stays on this computer'), drawing,
-    el('h2', '', 'Who made it'), el('p', '', 'I did, as its one author. It is free and open source, under the MIT license. It is not made or endorsed by Anthropic or OpenAI.'),
-    el('h2', '', 'What it reads'), el('p', '', 'The traces Claude Code and Codex CLI already keep, your prompts included, and the file with Codex’s conversation names' + (folders ? '. On this computer they are looked for in ' + [...folders.claude, ...folders.codex].join(', ') : '') + '.'),
-    el('h2', '', 'What it never does'),
-    bullets('It never sends your traces anywhere. The code makes no request to the internet, and the browser is told to let this page load from and connect to this app only.',
-      'It never changes a trace and writes no files.',
-      'It has no account and no telemetry.'),
-    el('p', '', 'The page is served at an address only this computer can reach, and requests from other websites are refused. Other programs on this computer can open that address while the app runs. Links to the price pages and to GitHub go online when you click them.'),
-    el('h2', '', 'The code'), bullets(link('https://github.com/munrhalls/TokenCostLens', 'TokenCostLens on GitHub'), link('https://github.com/munrhalls/TokenCostLens-Archived', 'The first version, archived'))]
-}
-const PAGES = { about }
-
 function screen() {
   const [, tool, kind] = location.hash.split('/')
-  if (PAGES[tool]) return [el('div', 'text', ...PAGES[tool]())]
   if (!sides) return [title('Reading your traces'), el('div', 'sub', 'Claude Code and Codex CLI keep them on this computer. The costs show here in a moment.')]
   if (kind === 'incomplete') return incomplete(tool)
   if (!kind) return home(tool)
@@ -216,12 +197,9 @@ function screen() {
 }
 
 function draw() {
-  const at = () => location.hash.split('/')[1] ?? '', page = PAGES[at()] ? at() : ''
-  if (sides && !page && !NAME[at()]) history.replaceState(null, '', '#/' + newest)
-  const mark = (links, here) => document.querySelectorAll(links).forEach(a => a.hash.slice(2) === here ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
-  mark('#tabs a', at())
-  mark('#menu a', page)
-  document.getElementById('tabs').hidden = !!page
+  const at = () => location.hash.split('/')[1] ?? ''
+  if (sides && !NAME[at()]) history.replaceState(null, '', '#/' + newest)
+  document.querySelectorAll('#tabs a').forEach(a => a.hash.slice(2) === at() ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
   app.replaceChildren(...screen().filter(Boolean))
 }
 

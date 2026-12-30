@@ -5,6 +5,7 @@
 | Changed | Run | It protects |
 |---|---|---|
 | `costs.mjs`, a price, `json.mjs` | `costs` | tokens x list price, every total = its parts, no call twice, damaged lines listed |
+| `prices.json`, `prices.mjs`, `.github/read-prices.mjs` | `prices`, `costs` | a new price never changes an earlier call; an odd price page changes nothing |
 | `read-claude.mjs` | `claude-prompts`, `claude-page` | which lines are prompts; every Claude Code amount on the page |
 | `read-codex.mjs` | `codex`, `effort`, `costs`, `browser` | Codex's own forms; effort per turn; every Codex amount down to its call |
 | `page/overview/spikes-data.mjs` | `spikes` | which items are spikes, what stands beside them |

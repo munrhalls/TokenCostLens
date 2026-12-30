@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
-import { build, price, PRICES } from '../costs.mjs'
+import { build, price } from '../costs.mjs'
 import { summary } from '../json.mjs'
+import { list as prices } from '../prices.mjs'
 import { conversations, MODELS, read, readAll, textOf, write } from './invent.mjs'
 
 const RUNS = { numRuns: 500, seed: 20261230 }
@@ -114,7 +115,7 @@ const CLAUDE = {
   'claude-haiku-5-5': [.1, .125, .2, .01, .5, null, true], 'claude-haiku-4-5': [1, 1.25, 2, .1, 5, null, false],
 }
 test('Every Claude model has the price on Anthropic\'s page.', () => {
-  assert.deepEqual([...PRICES.keys()].filter(n => n.startsWith('claude')).sort(), Object.keys(CLAUDE).sort())
+  assert.deepEqual(Object.keys(prices.models).filter(n => n.startsWith('claude')).sort(), Object.keys(CLAUDE).sort())
   const KIND = ['input', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead', 'output'], none = Object.fromEntries(KIND.map(k => [k, 0]))
   for (const [model, line] of Object.entries(CLAUDE)) {
     const [fast, us] = line.slice(5), cost = (tokens, more) => price({ model, tokens: { ...none, ...tokens }, ...more }).cost

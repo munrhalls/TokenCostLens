@@ -14,8 +14,9 @@ export function named({ from, to }) {
   return dayOf(from) === last ? `${long(from)}, ${hour(from)} – ${hour(to)}` : `${date(from)}, ${hour(from)} – ${date(to)}, ${hour(to)}`
 }
 
-// tools: [{ name, color, calls: [{ time, cost }] }]
-export function strip(tools, slice, pick) {
+// tools: [{ name, color, calls: [{ time, cost }] }]. `follow` gets the slice while it is being dragged, `pick` the one chosen.
+export const costIn = (tool, slice) => tool.calls.reduce((a, c) => within(slice, c.time) ? a + c.cost : a, 0)
+export function strip(tools, slice, pick, follow) {
   const all = tools.flatMap(t => t.calls.filter(c => c.time)), now = Date.now()
   const first = dayOf(all.reduce((a, c) => Math.min(a, c.time), now)), days = [first]
   while (days.at(-1) <= now) days.push(dayOf(days.at(-1), 1))
@@ -23,7 +24,7 @@ export function strip(tools, slice, pick) {
   // The time the amounts belong to: what the pointer is on, or else what is chosen.
   const say = s => {
     what.textContent = s ? named(s) : 'All time'
-    amounts.replaceChildren(...tools.map(t => { const e = el('span', '', `${t.name} ${usd(t.calls.reduce((a, c) => within(s, c.time) ? a + c.cost : a, 0))}`); e.style.color = t.color; return e }))
+    amounts.replaceChildren(...tools.map(t => { const e = el('span', '', `${t.name} ${usd(costIn(t, s))}`); e.style.color = t.color; return e }))
   }
 
   function row(edges, chosen, label, change) {
@@ -47,7 +48,7 @@ export function strip(tools, slice, pick) {
       ends.forEach((e, i) => { e.hidden = a < 0; e.style.left = `${100 * (i ? b + 1 : a) / count}%` })
     }
     const at = e => { const r = box.getBoundingClientRect(); return Math.max(0, Math.min(count - 1, Math.floor((e.clientX - r.left) / r.width * count))) }
-    const to = i => { a = Math.min(anchor, i); b = Math.max(anchor, i); paint(); say({ from: edges[a], to: edges[b + 1] }) }
+    const to = i => { a = Math.min(anchor, i); b = Math.max(anchor, i); paint(); const s = { from: edges[a], to: edges[b + 1] }; say(s); follow(s) }
     box.onpointerdown = e => { e.preventDefault(); box.setPointerCapture(e.pointerId); const end = ends.indexOf(e.target); anchor = end < 0 ? at(e) : end ? a : b; if (end < 0) to(anchor) }
     box.onpointermove = e => { if (anchor !== null) to(at(e)); else { const i = at(e); say({ from: edges[i], to: edges[i + 1] }) } }
     box.onpointerleave = () => { if (anchor === null) say(slice) }

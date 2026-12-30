@@ -23,6 +23,8 @@
 .col.on small { font-weight: 700; }
 .cols u { position: absolute; top: 0; height: 73px; width: 16px; margin-left: -8px; cursor: ew-resize; background: linear-gradient(var(--ink), var(--ink)) center / 4px 100% no-repeat; }
 .cols u[hidden] { display: none; }
+/* Where the charts would start. */
+.none { margin: 0; font-size: 24px; }
 /* Once the band has scrolled away, the slice stays under the bar. */
 .timebar { position: fixed; inset: 76px 0 auto; z-index: 2; background: #fff; border-bottom: 1px solid #8c8c8c; padding: 8px max(24px, calc((100vw - 1120px) / 2 + 24px)); font-size: 18px; }
 .timebar[hidden] { display: none; }

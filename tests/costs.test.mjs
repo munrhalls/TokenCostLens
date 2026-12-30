@@ -43,6 +43,9 @@ test('Every total equals the sum of its parts.', async () => {
       assert.equal(printed[k].incomplete.total, x[k].incomplete.total)
       for (const f of ['projects', 'conversations']) assert.deepEqual(printed[k][f].map(y => y.total), x[k][f].slice(0, 5).map(y => y.total))
     }
+    // Claude Code: a jump costs more than the call before it, and --json names the most expensive call of a conversation.
+    assert.ok(x.claude.jumps.every(c => c.cost > c.before.cost), 'a jump that costs less than the call before')
+    printed.claude.conversations.forEach((y, i) => assert.equal(y.mostExpensiveCall.cost, Math.max(...x.claude.conversations[i].calls.map(c => c.cost))))
     // No invented call is lost, and the order in which files arrive changes nothing.
     assert.equal(add(sides(x), s => everyCall(s).length), add(list, c => c.events.filter(e => e.kind === 'call').length))
     const turned = build([...records].reverse())
@@ -144,7 +147,8 @@ test('The same call in two files is counted once.', async () => {
 // Breaks one line: cut off in the middle, replaced by rubbish, or with counts that are no numbers.
 // The broken line must be listed with a reason, and every call on the other lines must cost what it cost before.
 test('A damaged trace never disappears silently and never changes another trace\'s cost.', async () => {
-  const rubbish = fc.constantFrom('null', '[]', '7', '"text"', '{', '\u0000\u0001', '{"type":"assistant","message":{"id":"a","model":"claude-opus-5-6","usage":{"input_tokens":"many","output_tokens":1}}}')
+  const rubbish = fc.constantFrom('null', '[]', '7', '"text"', '{', '\u0000\u0001', '{"type":"assistant","message":{"id":"a","model":"claude-opus-5-6","usage":{"input_tokens":"many","output_tokens":1}}}',
+    '{"type":"assistant","message":{"id":"a","model":"claude-opus-5-6","usage":{"input_tokens":-1,"output_tokens":1}}}')
   await fc.assert(fc.property(conversations, fc.nat(), fc.nat(), fc.nat(), fc.option(rubbish), (list, which, where, cut, junk) => {
     const c = list[which % list.length], lines = write(c)
     if (!lines.length) return

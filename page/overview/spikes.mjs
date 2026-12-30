@@ -98,13 +98,15 @@ function marked(text, fields) {
   return [...parts, text.slice(from)]
 }
 function sumOf(c, tool) {
+  // A trace can hold a count under another name than usual.
+  const field = TOKENS.map((k, i) => c.fields[k] ?? FIELD[tool][i])
   const money = v => '$' + v.toFixed(6), row = (tag, ...cells) => el('tr', '', ...cells.map(x => el(tag, '', x)))
   // Codex counts what came from the cache inside input_tokens, so the number in the trace is the bigger one.
   const cached = tool === 'codex' ? c.tokens.cacheRead + c.tokens.cacheWrite5m : 0
   const named = (name, field, i) => el('span', '', name, el('small', '', i === 3 && cached ? `${field}: ${n(c.tokens.input + cached)}, less ${n(cached)} cached` : field))
   const table = el('table', '', row('th', 'Kind, and its name in the trace', 'Tokens', 'Price per million', 'Cost'))
-  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], FIELD[tool][i], i), n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(c.dollars[i]))) })
-  if (c.searches) table.append(row('td', named('Web searches', 'web_search_requests'), n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(c.dollars[5])))
+  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], field[i], i), n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(c.dollars[i]))) })
+  if (c.searches) table.append(row('td', named('Web searches', c.fields.searches ?? 'web_search_requests'), n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(c.dollars[5])))
   table.append(row('td', 'Cost of this call', '', '', money(c.cost)))
   const [name, url] = PRICE_PAGE[tool], source = el('a', '', name), raw = el('pre')
   source.href = url
@@ -116,7 +118,7 @@ function sumOf(c, tool) {
     raw.hidden = !raw.hidden
     show.textContent = raw.hidden ? 'Show the line' : 'Hide the line'
     if (raw.hidden || raw.textContent) return
-    try { raw.replaceChildren(...marked(await (await fetch('/line?' + new URLSearchParams({ file: c.file, line: c.line }))).text(), FIELD[tool].filter((f, i) => c.tokens[TOKENS[i]])))
+    try { raw.replaceChildren(...marked(await (await fetch('/line?' + new URLSearchParams({ file: c.file, line: c.line }))).text(), field.filter((f, i) => c.tokens[TOKENS[i]])))
       const first = raw.querySelector('b')
       if (first) raw.scrollTop = first.offsetTop - 60 } catch { raw.textContent = 'The app has stopped. Start it again to see this line.' }
   })

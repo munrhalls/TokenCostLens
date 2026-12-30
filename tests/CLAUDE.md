@@ -6,12 +6,13 @@
 |---|---|---|
 | `costs.mjs`, a price, `json.mjs` | `costs` | tokens x list price, every total = its parts, no call twice, damaged lines listed |
 | `read-claude.mjs` | `claude-prompts`, `claude-page` | which lines are prompts; every Claude Code amount on the page |
-| `read-codex.mjs` | `codex-effort`, `costs`, `browser` | effort per turn; every Codex amount down to its call |
+| `read-codex.mjs` | `codex`, `effort`, `costs`, `browser` | Codex's own forms; effort per turn; every Codex amount down to its call |
 | `page/overview/spikes-data.mjs` | `spikes` | which items are spikes, what stands beside them |
 | `page/`, `server.mjs` | `claude-page`, `spikes-page`, `browser` | amounts as shown, clicks, nothing sent out |
 
 - Expected amounts are typed in by hand or summed in the test, never taken from the app's own sums.
 - Prices come from the official pages, with the date read. A new Claude model needs a line in `CLAUDE` in `costs.test.mjs`.
+- Claude Code and Codex tests change apart: work on one tool leaves the other's tests alone.
 - `invent.mjs` invents random traces, `app.mjs` starts the app and Chrome. Reuse them. Never put real traces here: the repo is public.
 - A failing random test prints a seed and the smallest example: that is a real bug, not a flaky test.
 - Before adding a test, plant the bug it is for. If a test already fails, don't add one.

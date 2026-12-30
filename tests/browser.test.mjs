@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
-import { startApp } from './app.mjs'
+import { price, PRICE_READ } from '../costs.mjs'
 import { textOf, write } from './invent.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
@@ -53,8 +55,20 @@ const BROWSERS = [['Chrome', chromium, { channel: 'chrome' }], ['Firefox', firef
 // Every request the browser makes is written down; none may leave this computer.
 // A browser that can't start is left out with a note; on GitHub's machines (CI) that fails the test.
 test('Any amount I click leads to a prompt, and the app contacts nothing outside this computer.', async t => {
-  let prompts, costs
-  const url = await startApp(t, home => { ({ prompts, costs } = invent(home)) })
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-')), { prompts, costs } = invent(home)
+  const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
+  t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  const url = await new Promise((resolve, reject) => {
+    let output = ''
+    const timer = setTimeout(() => reject(Error('No app URL in 60 seconds: ' + output)), 60000)
+    app.once('error', e => { clearTimeout(timer); reject(e) })
+    app.stdout.on('data', d => {
+      output += d
+      const m = output.match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)costs$/m)
+      if (m) { clearTimeout(timer); resolve(m[1]) }
+    })
+    app.once('exit', () => { clearTimeout(timer); reject(Error('the app stopped')) })
+  })
   let ran = 0
   for (const [browserName, engine, options] of BROWSERS) {
     let browser
@@ -73,13 +87,20 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     await page.goto(url)
     await page.waitForSelector('html[data-ready="yes"]')
 
-    const place = () => page.evaluate(() => location.hash), go = hash => page.evaluate(h => new Promise(done => { if (location.hash === h) return done(); addEventListener('hashchange', () => done(), { once: true }); location.hash = h }), hash)
-    // A click changes the address first and draws the new screen a moment later: wait for both.
-    const click = async target => {
-      await page.evaluate(() => { window.drawn = new Promise(done => addEventListener('hashchange', () => done(), { once: true })) })
-      await target.click()
-      await page.evaluate(() => window.drawn)
+    const place = () => page.evaluate(() => location.hash)
+    // Wait for the app's hashchange handler to finish, with Playwright's timeout.
+    const navigate = async action => {
+      await page.evaluate(() => {
+        window.drawn = false
+        addEventListener('hashchange', () => { window.drawn = true }, { once: true })
+      })
+      await action()
+      await page.waitForFunction(() => window.drawn)
     }
+    const go = async hash => {
+      if (await place() !== hash) await navigate(() => page.evaluate(h => { location.hash = h }, hash))
+    }
+    const click = target => navigate(() => target.click())
     const openRows = async tool => {
       const more = page.getByRole('button', { name: /^Everything else/ })
       while (await more.count()) { await more.first().focus(); await page.keyboard.press('Enter') }
@@ -121,7 +142,14 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
         if (tool === 'codex') assert.equal(costs.get(await place()).toFixed(2), level === '/x/' ? '0.21' : '0.89')
       }
       await page.getByRole('button', { name: 'Show the raw line' }).last().click()
-      await page.locator('.raw', { hasText: 'output_tokens' }).waitFor()
+      const raw = page.locator('.raw', { hasText: 'output_tokens' })
+      await raw.waitFor()
+      if (tool === 'codex') {
+        // The largest call is the seventh basket in the archived grapes conversation.
+        const { response_id, usage } = JSON.parse(await raw.textContent()).payload
+        assert.equal(response_id, 'resp-codex-6-6')
+        assert.equal(usage.output_tokens, 4900)
+      }
       const at = await place(), shown = await page.locator('h1').innerText()
       await page.goBack()
       assert.ok((await place()).includes('/c/'))
@@ -148,10 +176,21 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     // The two other pages in the menu, and back to the costs.
     const menu = page.getByRole('navigation', { name: 'Pages' })
     await menu.getByRole('link', { name: 'How it works' }).click()
-    await page.getByRole('heading', { name: 'Check it yourself' }).waitFor()
-    assert.equal(await page.locator('.flow > div').count(), 5)
-    assert.match(await page.locator('main').innerText(), /Limits: Claude Code[^]*Limits: Codex/)
-    assert.doesNotMatch(await page.locator('main').innerText(), /undefined|NaN|\[object/)
+    // The examples are typed into the page, so here they are priced again.
+    for (const [tool, name, model] of [['claude', 'Claude Code', 'claude-opus-5-6'], ['codex', 'Codex', 'gpt-6.3-astra']]) {
+      await page.locator('.switch').getByRole('link', { name, exact: true }).click()
+      const side = page.locator(`.side[data-for=${tool}]`), cells = await side.locator('tbody tr').evaluateAll(rows => rows.map(r => [...r.cells].slice(1).map(c => Number(c.innerText.match(/[\d,.]+/)[0].replaceAll(',', '')))))
+      await side.getByRole('heading', { name: 'Is this what I paid?' }).waitFor()
+      const [read, write, input, output] = cells.map(c => c[0]), real = price({ model, tokens: { cacheRead: read, cacheWrite5m: write, cacheWrite1h: 0, input, output } })
+      const kinds = [0, 1, 3, 4]
+      assert.deepEqual(cells.map(c => c[1]), kinds.map(i => real.rates[i]), tool)
+      assert.deepEqual(cells.map(c => c[2].toFixed(2)), kinds.map(i => real.dollars[i].toFixed(2)), tool)
+      assert.equal(await side.locator('tfoot td').innerText(), '$' + real.cost.toFixed(2), tool)
+      assert.equal(await side.locator('.read').innerText(), PRICE_READ)
+      await side.getByText('How the numbers are tested').click()
+      await side.getByRole('link', { name: 'Read the tests' }).waitFor()
+      assert.equal(await page.locator('.go:visible').getAttribute('href'), '/costs#' + tool)
+    }
     await menu.getByRole('link', { name: 'About' }).click()
     await page.getByText('Nothing is sent out').waitFor()
     await menu.getByRole('link', { name: 'Costs' }).click()

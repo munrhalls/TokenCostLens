@@ -73,7 +73,7 @@
 .biggest .rank { font-size: 24px; font-weight: 700; line-height: 1.25; color: var(--band); }
 .biggest h3 { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .biggest p, .typical p { margin: 0 0 16px; color: #555; }
-.biggest .pill { margin-top: 16px; }
+.biggest > li > div > .pill { margin-top: 16px; }
 .cost { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .biggest .cost { margin-bottom: 16px; }
 .typical { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 24px; margin-top: 32px; }
@@ -161,3 +161,12 @@
 .check .facts { grid-template-columns: 60px minmax(0, 1fr); margin-top: 16px; }
 .check pre { margin: 16px 0 0; padding: 16px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; color: #555; background: var(--soft); border-radius: 6px; position: relative; }
 .check pre b { color: var(--ink); background: #dedede; }
+/* Whole prompts, under the same buttons */
+.prompts div + div { margin-top: 32px; }
+.prompts pre { max-height: 420px; margin-top: 12px; font: inherit; font-size: 18px; color: var(--ink); }
+/* Opened from a list: under the clicked row, which stays marked */
+.kind > .slot, .biggest > li > .slot { grid-column: 1 / -1; padding: 0; border: 0; }
+.biggest > li > .slot { margin-top: 32px; }
+.inside .names a[aria-current] { background: #fff; }
+.names a[aria-current]::after { transform: rotate(90deg); }
+.inside .names a, .biggest > li > div > .pill { scroll-margin-top: 76px; }

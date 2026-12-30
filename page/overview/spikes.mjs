@@ -1,5 +1,6 @@
 // Cost spikes: the section on the Costs page, and the details page behind it. The numbers come from spikes-data.mjs.
 import { KINDS as TOKENS, PRICE_PAGE, PRICE_READ, SEARCH_FEE } from '../../costs.mjs'
+import { isCut, wholePrompt } from '../../read-claude.mjs'
 
 export const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e }
 export const usd = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -125,6 +126,28 @@ function sumOf(c, tool) {
     el('h4', 'line', 'The line in the trace'), el('p', '', `${c.file}, line ${c.line}`), show, raw)
 }
 
+// The whole text of each prompt, with its line breaks. The app holds the first 4,000 characters; the rest is read from the trace.
+function wholeOf(list) {
+  const box = el('div', 'check prompts')
+  let asked = false
+  box.fill = () => {
+    if (asked) return
+    asked = true
+    box.append(...list.map(([title, { text, file, line }]) => {
+      const size = el('p'), body = el('pre'), show = s => { size.textContent = many(s.length, 'character'); body.textContent = s }
+      body.tabIndex = 0
+      if (!isCut(text)) show(text)
+      else {
+        size.textContent = 'Reading the trace'
+        fetch('/line?' + new URLSearchParams({ file, line })).then(async r => { if (!r.ok) throw Error(); show(wholePrompt(await r.text())) })
+          .catch(() => { size.textContent = 'Only the start: the rest can’t be read from the trace now.'; body.textContent = text })
+      }
+      return el('div', '', el('h4', '', title), size, body)
+    }))
+  }
+  return box
+}
+
 // One conversation as columns, one per call. The open call's surroundings are told below, in the order they happened.
 export function talkView(data, tool, start, close) {
   const { talk } = start, { calls } = talk, line = data.line.Calls, hue = HUE[tool], spikes = calls.filter(c => c.cost >= line)
@@ -156,12 +179,18 @@ export function talkView(data, tool, start, close) {
     if (previous?.prompt !== prompt) { before(); asked() } else { asked(); before() }
     const list = facts(rows), tokens = at.tokens[[0, 1, 1, 1, 2, 3, 2][most]]
     list.append(el('dt', 'now', `Call ${n(index + 1)}`), el('dd', 'now', `${usd(at.cost)}, with ${many(tokens, 'token')} ${PART[most]}`, at.did ? el('span', '', at.did) : null), el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))
-    const sum = sumOf(at.raw, tool), check = button('Check this number', () => { sum.hidden = !sum.hidden; check.ariaExpanded = String(!sum.hidden); if (!sum.hidden) sum.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }), full = el('a', 'pill', 'Full prompts')
-    sum.hidden = true
-    check.ariaExpanded = 'false'
-    full.href = '/' + at.url
-    full.target = '_blank'
-    list.append(el('dt', '', ''), el('dd', '', check, ' ', full, sum))
+    // This call's prompt first: it is the one the button names.
+    const texts = [...(later ? [[BY[prompt.by], prompt]] : []), ['First prompt of the conversation', talk.prompts[0]]].filter(([, p]) => p.asked?.text).map(([title, p]) => [title, p.asked])
+    // Only when the page shows less than the whole text.
+    const cutHere = [talk.prompts[0], prompt].some(p => (p.asked?.text ?? '').replace(/\s+/g, ' ').trim() !== p.text)
+    // Each opens right under the buttons, so one open part closes the other.
+    const parts = [['Check this number', sumOf(at.raw, tool)], ...(cutHere ? [['Full prompt', wholeOf(texts)]] : [])].map(([name, box]) => ({ box, b: button(name, () => {
+      const open = box.hidden
+      for (const p of parts) { p.box.hidden = !(open && p.box === box); p.b.ariaExpanded = String(!p.box.hidden) }
+      if (open) { box.fill?.(); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }
+    }) }))
+    for (const p of parts) { p.box.hidden = true; p.b.ariaExpanded = 'false' }
+    list.append(el('dt', '', ''), el('dd', '', ...parts.flatMap(p => [p.b, ' ']), ...parts.map(p => p.box)))
     told.replaceChildren(list)
   }
   go(start)
@@ -266,17 +295,24 @@ const SORT = {
   resent: ['Input re-sent', 'Sent before, and sent again at the full input price after more than 30 minutes without a call'],
   you: ['Your prompts', 'Typed by you'], agent: ['Agents', 'Written by another agent or session'], tool: ['Automatic messages', 'For example a background command that finished'], none: ['No readable prompt', 'The trace doesn’t hold its text'],
 }
-// Kinds as bars. A click opens the biggest spikes of that kind right under it. Others stay open, so nothing moves above the click.
-function sorts(l, tool, open) {
+// Kinds as bars. A click opens the biggest spikes of that kind right under it and closes the other kind. The clicked bar stays where it is on the screen.
+function sorts(l, tool, open, close) {
+  const all = []
   return el('div', 'sorts', ...l.sorts.map(([kind, count, cost]) => {
     const [name, what] = SORT[kind], bar = el('i'), b = el('button', 'sort', el('span', 'what', el('b', '', name), el('small', '', what)), el('span', 'track', bar, el('b', '', usd(cost)), el('span', '', many(count, 'spike'))))
     const top = l.spikes.filter(x => x.kind === kind).slice(0, 5), inside = el('div', 'inside', el('p', '', count > top.length ? `The ${top.length} biggest` : count > 1 ? `All ${count}, biggest first` : 'The only one'),
-      el('ul', 'names', ...top.map(x => { const a = spikeLine(l, x, tool); a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(l.spikes.indexOf(x), a) }; return el('li', '', a) })))
+      el('ul', 'names', ...top.map(x => { const a = spikeLine(l, x, tool); a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(l.spikes.indexOf(x), a, a.closest('.kind')) }; return el('li', '', a) })))
     b.type = 'button'
     bar.style.width = 300 * cost / l.sorts[0][2] + 'px'
     b.ariaExpanded = 'false'
     inside.hidden = true
-    b.onclick = () => { inside.hidden = !inside.hidden; b.ariaExpanded = String(!inside.hidden) }
+    all.push({ b, inside })
+    b.onclick = () => {
+      const show = inside.hidden, y = b.getBoundingClientRect().top
+      close()
+      for (const k of all) { k.inside.hidden = !(show && k.b === b); k.b.ariaExpanded = String(!k.inside.hidden) }
+      scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' })
+    }
     return el('div', 'kind', b, inside)
   }))
 }
@@ -287,25 +323,35 @@ export function details(data, tool, word) {
   back.href = '#' + tool
   const levels = el('nav', 'levels', ...data.levels.map(x => { const a = el('a', '', x.level); a.href = detailsUrl(tool, x.word); if (x === l) a.setAttribute('aria-current', 'page'); return a }))
   levels.setAttribute('aria-label', 'Level')
-  let view = null
-  const close = () => { view?.drop?.(); view?.remove(); view = null; chart.size(260); chart.redraw(null) }
-  const open = (i, from) => {
-    const done = () => { close(); from?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+  let view = null, row = null
+  const close = () => { view?.drop?.(); view?.remove(); row?.removeAttribute('aria-current'); view = row = null; slot.remove(); chart.size(260); chart.redraw(null) }
+  // From the chart it opens under the chart. From a list it opens under what was clicked, and the chart far above stays as it is.
+  const open = (i, from, under) => {
+    const y = from?.getBoundingClientRect().top
     close()
-    chart.size(90)
-    chart.redraw(i)
-    const x = l.shown[i]
+    const x = l.shown[i], done = () => { close(); from?.focus({ preventScroll: true }); from?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
     view = x.open ? talkView(data, tool, x.open, done) : projectView(data, tool, x, done)
     slot.append(view)
-    chart.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    if (under) {
+      row = from
+      row.setAttribute('aria-current', 'true')
+      under.append(slot)
+      scrollBy({ top: from.getBoundingClientRect().top - y, behavior: 'instant' })
+      from.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    } else {
+      chart.size(90)
+      chart.parentElement.after(slot)
+      chart.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    }
+    chart.redraw(i)
   }
   const chart = spectrum(l, tool, i => open(i))
   const list = () => {
     const top = l.shown.slice(0, 5), what = l.spikes.length ? `${l.one} spikes` : l.word
     ranked.append(el('h2', '', top.length > 1 ? `The ${top.length} biggest ${what}` : l.spikes.length ? `The biggest ${l.one} spike` : `The only ${l.one}`), el('ol', l.spikes.length ? 'biggest' : 'biggest plain', ...top.map((x, i) => {
-      const go = button(x.open ? 'See it in its conversation' : 'See its conversations', () => open(i, go))
-      return el('li', '', el('div', 'rank', String(i + 1)), el('div', '', el('h3', '', x.name), el('p', '', x.where), facts(l.facts(x)), go),
+      const go = button(x.open ? 'See it in its conversation' : 'See its conversations', () => open(i, go, li)), li = el('li', '', el('div', 'rank', String(i + 1)), el('div', '', el('h3', '', x.name), el('p', '', x.where), facts(l.facts(x)), go),
         el('div', '', el('div', 'cost', usd(x.cost)), anatomy(l.kinds(x), tool)))
+      return li
     })))
   }
   const bar = el('div', 'bar-top', back, levels)
@@ -314,9 +360,9 @@ export function details(data, tool, word) {
     el('div', 'band', el('h1', '', l.level.slice(0, -1) + ' spikes'), el('div', 'total', usd(l.cost)), el('p', '', `${n(l.spikes.length)} of ${many(l.all, l.one)}`), el('p', '', `${pct(l.cost, data.total)} of ${usd(data.total)}`)),
     el('section', '', ...titled(`All ${l.word}`, [LEVEL[l.word](tool), ...(l.spikes.length ? [['Dark column', `One ${l.one} spike. Red: the three biggest.`]] : []),
         ['Light column', l.size > 1 ? `${n(l.size)} ${l.spikes.length ? 'other ' : ''}${l.word}, as tall as the most expensive of them.` : `One ${l.spikes.length ? 'other ' : ''}${l.one}.`], ['Dashed line', `5x the average ${l.one}. From here up it is a ${l.one} spike.`]]),
-      el('p', 'rule', (l.spikes.length ? 'Click a dark or red column to open it. ' : `${l.all === 1 ? `There is only one ${l.one}` : `None of the ${n(l.all)} ${l.word} costs 5x the average`}. Click a column to open ${l.size > 1 ? 'the most expensive one in it' : 'it'}. `) + `Dashed line: 5x the average ${l.one}, ${usd(l.line)}.`), chart), slot)
+      el('p', 'rule', (l.spikes.length ? 'Click a dark or red column to open it. ' : `${l.all === 1 ? `There is only one ${l.one}` : `None of the ${n(l.all)} ${l.word} costs 5x the average`}. Click a column to open ${l.size > 1 ? 'the most expensive one in it' : 'it'}. `) + `Dashed line: 5x the average ${l.one}, ${usd(l.line)}.`), chart))
   if (l.spikes.length) {
-    page.append(el('section', '', ...titled(l.spikes.length === 1 ? `The ${l.one} spike, summed up` : `All ${n(l.spikes.length)} ${l.one} spikes, summed up`, [[`${l.level.slice(0, -1)} spike`, `A ${l.one} that costs at least 5x the average ${l.one}.`], ...terms(tool)]), l.sorts.length > 1 ? sorts(l, tool, open) : null,
+    page.append(el('section', '', ...titled(l.spikes.length === 1 ? `The ${l.one} spike, summed up` : `All ${n(l.spikes.length)} ${l.one} spikes, summed up`, [[`${l.level.slice(0, -1)} spike`, `A ${l.one} that costs at least 5x the average ${l.one}.`], ...terms(tool)]), l.sorts.length > 1 ? sorts(l, tool, open, close) : null,
       el('div', 'typical', facts(l.typical), l.word === 'calls' ? null : el('div', '', el('p', '', 'Cost anatomy'), anatomy(l.kinds(), tool)))))
   }
   page.append(ranked)

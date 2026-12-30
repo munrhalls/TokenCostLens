@@ -57,6 +57,15 @@ test('What stands beside the call spikes: the middle one, the late ones and the 
   assert.deepEqual(projects.facts(projects.shown[0])[1], ['Conversations that are spikes', '0 of 1, $0.00'])
 })
 
+test('A cache that is written again before it expired is no re-write.', () => {
+  const call = (id, minute, write, read) => ({ key: id, line: minute + 2, model: 'claude-opus-5-6', time: Date.UTC(2026, 0, 1, 0, minute), prompt: 0, searches: 0, events: [], results: [], did: '', tokens: { cacheRead: read, cacheWrite5m: 0, cacheWrite1h: write, input: 0, output: 0 } })
+  // 59 minutes later only 100,000 of the 400,000 tokens are read. The other writes are new to the cache, whatever the reason.
+  const { split } = overview([{ tool: 'claude', file: '/a/one.jsonl', session: 'one', title: 'Garden', cwd: '/work/garden', start: 0, end: 0, calls: [call('a', 0, 400000, 0), call('b', 59, 300000, 100000)], prompts: [{ line: 1, text: 'Plan the garden', from: 'you' }], own: null, damaged: [] }]).claude
+  const { write, exp1h, exp5m } = split['claude-opus-5-6']
+  near(write, 700000 * 8 / 1e6, 'cache write')
+  assert.deepEqual([exp1h, exp5m], [0, 0])
+})
+
 test('Codex: input sent before and sent again after more than 30 minutes is re-sent, a shorter pause or a compaction is not.', () => {
   const at = m => Date.UTC(2026, 0, 1) + m * 60000, prompts = [{ line: 1, text: 'Plan the garden', from: 'you' }]
   const resent = (minutes, events = []) => {

@@ -6,12 +6,12 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
-// `fill` writes the traces into a temporary folder: claude/projects/… and codex/sessions/…. Returns the app's address, ending in /.
-export async function startApp(t, fill) {
+// `fill` writes the traces into a temporary folder: claude/projects/… and codex/sessions/…. `env`: more settings for the app. Returns the app's address, ending in /.
+export async function startApp(t, fill, env) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-'))
   t.after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   fill(home)
-  const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
+  const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex'), ...env } })
   t.after(() => app.kill())
   let out = ''
   return new Promise((resolve, reject) => {

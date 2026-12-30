@@ -93,7 +93,8 @@ test('A new price counts only for later calls, and the page says whether its pri
   }
   const [total, range, checked] = await top(newest)
   assert.equal(total, '$5.00')
-  assert.equal(range, 'Dec 3 – Dec 5, 2026')
+  // The time slice starts as all time: from the first call to today.
+  assert.equal(range, `All time, Dec 3 – ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)
   assert.match(checked, /^Prices checked .*last change Dec 4, 2026: claude-opus-5-6/)
   const [before, , old] = await top(shipped)
   assert.equal(before, '$3.00')

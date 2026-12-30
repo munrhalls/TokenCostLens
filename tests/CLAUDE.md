@@ -9,6 +9,7 @@
 | `read-claude.mjs` | `claude-prompts`, `claude-page` | which lines are prompts; every Claude Code amount on the page |
 | `read-codex.mjs` | `codex`, `effort`, `costs`, `browser` | Codex's own forms; effort per turn; every Codex amount down to its call |
 | `server.mjs`, `start.mjs`, `json.mjs`, `prices.mjs` | `claude-app` | only this computer can open the app; `--json` and its privacy; an unreadable or half-read log, or old prices, never look fine |
+| `read-claude.mjs`, a price, or a new version of Claude Code | `npm run check-logs` | the app against Claude Code's own totals, on your own logs. Prints counts only; not on GitHub |
 | `page/overview/spikes-data.mjs` | `spikes` | which items are spikes, what stands beside them |
 | `page/overview/time.mjs`, the slice in `data.mjs` | `time` | parts of the time add up to the whole; a call keeps its number and prompt; clicks on the strip |
 | `page/`, `server.mjs` | `claude-page`, `spikes-page`, `browser` | amounts as shown, clicks, nothing sent out |

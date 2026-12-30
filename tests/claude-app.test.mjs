@@ -105,6 +105,48 @@ test('A new price counts only for later calls, and the page says whether its pri
   await page.getByText('The app stopped before every trace was read.').waitFor({ timeout: 10000 })
 })
 
+test('While the logs are still being read, the page says that its total is not the whole.', async t => {
+  const url = await startApp(t, home => ['one', 'two', 'three'].forEach(n => save(path.join(home, 'claude'), n, PLANT, call('2026-12-03T12:01:00.000Z', n, 250000, 0)))), logs = await records(url)
+  // Between the app and the browser: gives the logs one by one, and the last only when it is asked to.
+  let last
+  const slow = http.createServer(async (req, res) => {
+    if (req.url !== '/traces') {
+      const r = await fetch(url + req.url.slice(1))
+      return res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') ?? 'text/plain' }).end(Buffer.from(await r.arrayBuffer()))
+    }
+    const send = o => res.write(JSON.stringify(o) + '\n')
+    send({ files: 3 })
+    send(logs[0])
+    setTimeout(send, 3200, logs[1]) // after 3 seconds the page shows what it has
+    last = () => { send(logs[2]); send({ done: true, folders: {} }); res.end() }
+  }).listen(0, '127.0.0.1')
+  await once(slow, 'listening')
+  t.after(() => { slow.closeAllConnections(); slow.close() })
+  const page = await openChrome(t)
+  if (!page) return
+  await page.goto(`http://127.0.0.1:${slow.address().port}/costs#claude`)
+  await page.getByText('Reading your traces: 1 of 3').waitFor()
+  assert.equal((await page.locator('.total').innerText()).trim(), '', 'no total before it means something')
+  await page.getByText('$2.00', { exact: true }).first().waitFor({ timeout: 15000 })
+  assert.equal(await page.locator('.range').first().innerText(), 'Reading your traces: 2 of 3')
+  last()
+  await page.getByText(/^All time, Dec 3/).waitFor()
+  assert.equal(await page.locator('.total').innerText(), '$3.00')
+})
+
+test('The app opens its Costs page in the browser.', { skip: process.platform === 'win32' && 'Windows opens it with its own command.' }, async t => {
+  // A stand-in for the command that opens a browser writes down what it is asked to open.
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-')), asked = path.join(home, 'asked')
+  for (const name of ['xdg-open', 'open']) fs.writeFileSync(path.join(home, name), `#!/bin/sh\nprintf %s "$1" > '${asked}.new' && mv '${asked}.new' '${asked}'\n`, { mode: 0o755 })
+  const app = spawn(process.execPath, ['start.mjs'], { cwd: REPO, env: { ...process.env, PATH: home + path.delimiter + process.env.PATH, CLAUDE_CONFIG_DIR: home, CODEX_HOME: home } })
+  t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+  let out = ''
+  app.stdout.on('data', d => { out += d })
+  for (let i = 0; i < 100 && !fs.existsSync(asked); i++) await new Promise(done => setTimeout(done, 100))
+  assert.match(out, /^TokenCostLens: http:\/\/127\.0\.0\.1:\d+\/costs$/m)
+  assert.equal(fs.readFileSync(asked, 'utf8'), out.match(/http\S+/)[0])
+})
+
 test('A wrong option or a port in use stops the app with the reason.', async t => {
   const busy = net.createServer().listen(0, '127.0.0.1')
   await once(busy, 'listening')

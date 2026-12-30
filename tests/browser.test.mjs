@@ -197,9 +197,9 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       // The sum opens in place: its total is the amount of the call, and its line is the one in the trace.
       await talk.getByRole('button', { name: 'Check this number' }).click()
       const cost = Number((await talk.locator('.check tr').last().innerText()).match(/\$([\d.]+)/)[1])
-      assert.ok((await talk.locator('.titled').innerText()).includes('$' + cost.toFixed(2)), list)
+      assert.ok((await talk.locator('.titled').first().innerText()).includes('$' + cost.toFixed(2)), list)
       await talk.getByRole('button', { name: 'Show the line' }).click()
-      await talk.locator('.check pre', { hasText: 'output_tokens' }).waitFor()
+      await talk.locator('.check pre b', { hasText: /^"output_tokens": ?\d+$/ }).waitFor()
       await row.click()
       assert.equal(await page.locator('.list .talk').count(), 0, list)
     }

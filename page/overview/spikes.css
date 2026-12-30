@@ -144,13 +144,20 @@
 .none { margin-bottom: 8px; }
 .plain .names a > b, .plain > li:nth-child(-n+3) .rank, .plain > li:nth-child(-n+3) .cost { color: var(--ink); }
 /* The sum behind one call, under its button */
-.check { margin-top: 16px; padding: 24px; background: #fff; border-radius: 10px; }
+.check { margin-top: 16px; scroll-margin: 140px 0 24px; padding: 24px; background: #fff; border-radius: 10px; }
 .check[hidden], .check pre[hidden] { display: none; }
 .pill[aria-expanded=true] { background: #000; color: #fff; }
-.check table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.check h4 { font-size: 18px; font-weight: 700; margin: 0; }
+.check .line { margin-top: 32px; }
+.check p { margin: 4px 0 12px; color: #555; overflow-wrap: anywhere; }
+.check .meaning { margin: 12px 0; background: var(--soft); }
+.check .meaning dt { color: var(--ink); }
+.check td small { display: block; font-size: 16px; color: #555; }
+.check table { width: 100%; margin: 8px 0 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .check th, .check td { padding: 6px 0; text-align: right; font-weight: 400; border-bottom: 1px solid var(--read); }
 .check th { color: #555; }
 .check th:first-child, .check td:first-child { text-align: left; }
 .check tr:last-child td { font-weight: 700; border: 0; }
-.check .facts { grid-template-columns: 60px minmax(0, 1fr); }
-.check pre { margin: 16px 0 0; padding: 16px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; background: var(--soft); border-radius: 6px; }
+.check .facts { grid-template-columns: 60px minmax(0, 1fr); margin-top: 16px; }
+.check pre { margin: 16px 0 0; padding: 16px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; color: #555; background: var(--soft); border-radius: 6px; position: relative; }
+.check pre b { color: var(--ink); background: #dedede; }

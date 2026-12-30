@@ -82,13 +82,29 @@ const chartTitle = (title, note) => el('div', 'chart-title', el('h3', '', title)
 // The sum behind one call: each token count under its name in the trace, times its list price. Then where both were read.
 const FIELD = {
   claude: ['cache_read_input_tokens', 'ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens', 'input_tokens', 'output_tokens'],
-  codex: ['cached_input_tokens', 'cache_write_input_tokens', '', 'input_tokens outside the cache', 'output_tokens'],
+  codex: ['cached_input_tokens', 'cache_write_input_tokens', '', 'input_tokens', 'output_tokens'],
+}
+const ROW = { claude: ['Cache read', 'Cache write, 5min', 'Cache write, 1h', 'Input', 'Output'], codex: ['Cache read', 'Cache write', '', 'Input', 'Output'] }
+const aboutSum = tool => [
+  ['Trace', `The file ${APP[tool]} writes on this computer while it works, one line per step. The token counts are in the line of this call.`],
+  ['List price', 'What the same tokens cost through the API. It is not what a subscription charges.'],
+  tool === 'codex' ? ['Input re-sent', 'Has no row here: it costs the same as other input.'] : ['Cache re-write', 'Has no row here: it costs the same as other cache writes.'],
+]
+// The line with the counts of the sum in bold: the first of each name, the later ones are running totals.
+function marked(text, fields) {
+  const found = fields.map(f => text.match(new RegExp(`"${f}":\\s*\\d+`))).filter(Boolean).sort((a, b) => a.index - b.index), parts = []
+  let from = 0
+  for (const m of found) { parts.push(text.slice(from, m.index), el('b', '', m[0])); from = m.index + m[0].length }
+  return [...parts, text.slice(from)]
 }
 function sumOf(c, tool) {
   const money = v => '$' + v.toFixed(6), row = (tag, ...cells) => el('tr', '', ...cells.map(x => el(tag, '', x)))
-  const table = el('table', '', row('th', 'In the trace', 'Tokens', 'Price per million', 'Cost'))
-  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', FIELD[tool][i], n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(c.dollars[i]))) })
-  if (c.searches) table.append(row('td', 'web_search_requests', n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(c.dollars[5])))
+  // Codex counts what came from the cache inside input_tokens, so the number in the trace is the bigger one.
+  const cached = tool === 'codex' ? c.tokens.cacheRead + c.tokens.cacheWrite5m : 0
+  const named = (name, field, i) => el('span', '', name, el('small', '', i === 3 && cached ? `${field}: ${n(c.tokens.input + cached)}, less ${n(cached)} cached` : field))
+  const table = el('table', '', row('th', 'Kind, and its name in the trace', 'Tokens', 'Price per million', 'Cost'))
+  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], FIELD[tool][i], i), n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(c.dollars[i]))) })
+  if (c.searches) table.append(row('td', named('Web searches', 'web_search_requests'), n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(c.dollars[5])))
   table.append(row('td', 'Cost of this call', '', '', money(c.cost)))
   const [name, url] = PRICE_PAGE[tool], source = el('a', '', name), raw = el('pre')
   source.href = url
@@ -100,9 +116,13 @@ function sumOf(c, tool) {
     raw.hidden = !raw.hidden
     show.textContent = raw.hidden ? 'Show the line' : 'Hide the line'
     if (raw.hidden || raw.textContent) return
-    try { raw.textContent = await (await fetch('/line?' + new URLSearchParams({ file: c.file, line: c.line }))).text() } catch { raw.textContent = 'The app has stopped. Start it again to see this line.' }
+    try { raw.replaceChildren(...marked(await (await fetch('/line?' + new URLSearchParams({ file: c.file, line: c.line }))).text(), FIELD[tool].filter((f, i) => c.tokens[TOKENS[i]])))
+      const first = raw.querySelector('b')
+      if (first) raw.scrollTop = first.offsetTop - 60 } catch { raw.textContent = 'The app has stopped. Start it again to see this line.' }
   })
-  return el('div', 'check', table, facts([['Price', el('span', '', source, `, ${c.model}, read ${PRICE_READ}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)], ['Trace', el('span', '', `${c.file}, line ${n(c.line)}`)], ['', show]]), raw)
+  const [title, meaning] = titled('Tokens x list price', aboutSum(tool), 'h4')
+  return el('div', 'check', title, meaning, table, facts([['Price', el('span', '', source, `, ${c.model}, read ${PRICE_READ}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)]]),
+    el('h4', 'line', 'The line in the trace'), el('p', '', `${c.file}, line ${c.line}`), show, raw)
 }
 
 // One conversation as columns, one per call. The open call's surroundings are told below, in the order they happened.
@@ -136,7 +156,7 @@ export function talkView(data, tool, start, close) {
     if (previous?.prompt !== prompt) { before(); asked() } else { asked(); before() }
     const list = facts(rows), tokens = at.tokens[[0, 1, 1, 1, 2, 3, 2][most]]
     list.append(el('dt', 'now', `Call ${n(index + 1)}`), el('dd', 'now', `${usd(at.cost)}, with ${many(tokens, 'token')} ${PART[most]}`, at.did ? el('span', '', at.did) : null), el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))
-    const sum = sumOf(at.raw, tool), check = button('Check this number', () => { sum.hidden = !sum.hidden; check.ariaExpanded = String(!sum.hidden) }), full = el('a', 'pill', 'Full prompts')
+    const sum = sumOf(at.raw, tool), check = button('Check this number', () => { sum.hidden = !sum.hidden; check.ariaExpanded = String(!sum.hidden); if (!sum.hidden) sum.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }), full = el('a', 'pill', 'Full prompts')
     sum.hidden = true
     check.ariaExpanded = 'false'
     full.href = '/' + at.url

@@ -12,25 +12,32 @@ main { max-width: 1120px; padding: 0 24px 60px; box-sizing: border-box; }
 .switch a[aria-current] { background: #fff; color: #000; }
 #menu { margin-left: 40px; }
 
-.intro { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 14px; background: var(--band); color: #fff; border-radius: 10px; padding: 24px 32px; margin: 18px 0 30px; }
+.intro { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 14px; background: var(--band); color: #fff; border-radius: 10px; padding: 24px 32px; }
 .intro h1 { font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: 0; margin: 0; }
 .total { font-size: 56px; font-weight: 500; letter-spacing: -.01em; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
 .range { font-size: 24px; color: var(--band-mute); }
 .price { text-align: right; }
+/* No room for it on one line, and a second line would move everything below. Incomplete traces lists it in full. */
+@media (max-width: 1080px) { .unpriced { display: none; } }
 
 h2, h3 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
 .pies { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-.pies h3, .effort h3 { text-align: center; margin-bottom: 22px; }
+.pies h3, .effort h3 { text-align: center; margin-bottom: 24px; }
 .model h3 { width: 334px; }
 .pies svg, .effort svg { display: block; margin: 0 auto; overflow: visible; fill: var(--ink); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .model svg { margin: 0; }
-.effort { margin-top: 44px; }
-.top { padding-bottom: 26px; }
-.top .pies { align-items: center; }
+.effort { margin-top: max(64px, var(--free) - var(--above) - var(--below)); }
+/* Vertical distances, the same for both tools: 24 title to its chart, 48 above the band, 64 between groups, 96 between sections.
+   In a taller window the three distances of the first screen grow together, 3 : 4 : 6, and use up its height: the band stays closer
+   to its charts than the charts to what follows, and Thinking effort is never cut by the lower edge but comes with the first scroll.
+   --free: the window without the bar (76), the band (152) and the charts (433). Once Thinking effort fits too, it is negative and the distances are 48, 64, 64. */
+main { --free: min(100vh - 661px, (956px + var(--effort, 300px) - 100vh) * 999); --above: max(48px, var(--free) * 3 / 13); --below: max(64px, var(--free) * 4 / 13); }
+.top { padding-bottom: 96px; }
+.top .intro { margin: var(--above) 0 var(--below); }
 
-.list { padding: 32px 0 64px; border-top: 2px solid var(--ink); }
-.list h2 { margin-bottom: 24px; }
-.list .pies { margin-top: 48px; }
+.list { padding: 48px 0 96px; border-top: 2px solid var(--ink); }
+.list h2 { margin-bottom: 32px; }
+.list .pies { margin-top: 64px; }
 .item { display: grid; grid-template-columns: 390px 1fr; align-items: center; padding: 12px 0; }
 .item[hidden] { display: none; }
 .who { min-width: 0; padding-right: 16px; font-size: 24px; line-height: 1.25; }
@@ -40,16 +47,6 @@ h2, h3 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
 .track i { height: 38px; background: #4a4a4a; }
 .track b { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .more { display: block; margin: 24px auto 0; padding: 8px 24px; font: inherit; font-size: 18px; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 99px; cursor: pointer; }
-
-/* Codex has the wider vertical steps: 24 title to chart, 32 heading to list, 48 into a block, 64 between blocks, 96 between sections. */
-[data-tool=codex] .intro { margin: 48px 0 64px; }
-[data-tool=codex] .pies h3, [data-tool=codex] .effort h3 { margin-bottom: 24px; }
-[data-tool=codex] .effort { margin-top: 64px; }
-[data-tool=codex] .top { padding-bottom: 96px; }
-[data-tool=codex] .top .pies { align-items: start; }
-[data-tool=codex] .list { padding: 48px 0 96px; }
-[data-tool=codex] .list h2 { margin-bottom: 32px; }
-[data-tool=codex] .list .pies { margin-top: 64px; }
 
 .part { font-size: 24px; line-height: 1.25; }
 .part b { font-weight: 700; font-variant-numeric: tabular-nums; }

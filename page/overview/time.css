@@ -24,7 +24,8 @@
 .cols { position: relative; display: grid; cursor: pointer; touch-action: none; }
 .col { text-align: center; }
 .col:hover, .col.on { background: #ececec; }
-.bars { height: 72px; display: flex; flex-direction: column-reverse; align-items: stretch; margin: 0 4px; border-bottom: 1px solid var(--ink); }
+.bars { height: 72px; display: flex; flex-direction: column-reverse; align-items: center; margin: 0 4px; border-bottom: 1px solid var(--ink); }
+.bars i { width: 100%; max-width: 64px; }
 .some .col:not(.on) .bars i { opacity: .3; }
 .col small { position: relative; z-index: 1; display: block; height: 24px; font-size: 18px; white-space: nowrap; }
 .col.on small { font-weight: 700; }

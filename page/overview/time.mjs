@@ -4,7 +4,11 @@ import { el, usd } from '/page/overview/spikes.mjs'
 
 const dayOf = (t, add = 0) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime() }
 const text = (t, o) => new Date(t).toLocaleString('en-US', o)
-const date = t => text(t, { month: 'short', day: 'numeric' }), hour = t => text(t, { hour: 'numeric' }), long = t => text(t, { weekday: 'short', month: 'short', day: 'numeric' })
+const year = t => new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' } // named only when it isn't this one
+export const date = t => text(t, { month: 'short', day: 'numeric', ...year(t) })
+const hour = t => text(t, { hour: 'numeric' }), long = t => text(t, { weekday: 'short', month: 'short', day: 'numeric', ...year(t) })
+const FIT = 45 // days side by side with room for their numbers
+let view = null // the days shown when there are more
 
 // { from, to }: `to` is not in it any more. null is all time.
 export const within = (slice, t) => !slice || (t >= slice.from && t < slice.to)
@@ -27,7 +31,7 @@ export function strip(tools, slice, pick, follow) {
     amounts.replaceChildren(...tools.map(t => { const e = el('span', '', `${t.name} ${usd(costIn(t, s))}`); e.style.color = t.color; return e }))
   }
 
-  function row(edges, chosen, label, change) {
+  function row(name, edges, chosen, label, change) {
     const count = edges.length - 1, sums = edges.slice(1).map(() => tools.map(() => 0))
     tools.forEach((t, k) => { for (const c of t.calls) if (c.time >= edges[0] && c.time < edges[count]) { let a = 0, b = count; while (b - a > 1) { const m = (a + b) >> 1; c.time < edges[m] ? b = m : a = m } sums[a][k] += c.cost } })
     const max = Math.max(...sums.map(s => s.reduce((a, b) => a + b))) || 1
@@ -39,7 +43,7 @@ export function strip(tools, slice, pick, follow) {
     box.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`
     box.tabIndex = 0
     box.setAttribute('role', 'group')
-    box.setAttribute('aria-label', count > 24 && edges === days ? 'Days' : 'Hours')
+    box.setAttribute('aria-label', name)
     let anchor = null, a = -1, b = -1
     if (chosen) { a = edges.findIndex(e => e >= chosen.from); b = edges.findIndex(e => e >= chosen.to) - 1 }
     const paint = () => {
@@ -66,26 +70,52 @@ export function strip(tools, slice, pick, follow) {
     return box
   }
 
-  const whole = slice && { from: dayOf(slice.from), to: dayOf(slice.to - 1, 1) }
-  const months = el('div', 'months')
-  months.style.gridTemplateColumns = `repeat(${days.length - 1}, minmax(0, 1fr))`
-  for (let i = 0; i < days.length - 1;) {
-    const d = new Date(days[i]); let n = i
-    while (n < days.length - 1 && new Date(days[n]).getMonth() === d.getMonth()) n++
-    const m = el('button', '', text(days[i], { month: n - i > 4 ? 'long' : 'short' })), s = { from: days[i], to: days[n] }
-    m.type = 'button'; m.onclick = () => pick(s); m.style.gridColumn = `${i + 1} / ${n + 1}`
-    months.append(m); i = n
+  const today = dayOf(now), end = dayOf(now, 1), whole = slice && { from: dayOf(slice.from), to: dayOf(slice.to - 1, 1) }
+  // The names above a row, each over its columns: click one for all of it.
+  const above = (edges, part, name, next) => {
+    const box = el('div', 'months'), count = edges.length - 1
+    box.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`
+    for (let i = 0; i < count;) {
+      const d = new Date(edges[i]); let n = i
+      while (n < count && part(new Date(edges[n])) === part(d)) n++
+      const b = el('button', '', name(edges[i], n - i)), s = { from: Math.max(first, next(d, 0)), to: Math.min(end, next(d, 1)) }
+      b.type = 'button'; b.onclick = () => pick(s); b.style.gridColumn = `${i + 1} / ${n + 1}`
+      box.append(b); i = n
+    }
+    return box
   }
+  const month = (d, add) => new Date(d.getFullYear(), d.getMonth() + add, 1).getTime()
   const quick = (name, s) => { const e = el('button', 'pill', name); e.type = 'button'; e.onclick = () => pick(s); e.setAttribute('aria-pressed', String(s?.from === slice?.from && s?.to === slice?.to)); return e }
   const title = (name, how, ...more) => el('div', 'how', el('b', '', name), how, ...more)
-  const today = dayOf(now), out = el('div', 'strip',
-    el('div', 'said', what, amounts, el('div', 'quick', quick('Today', { from: today, to: dayOf(now, 1) }), quick('Last 7 days', { from: Math.max(first, dayOf(now, -6)), to: dayOf(now, 1) }), quick('All time', null))),
-    title('Cost per day', 'Click a day, or drag across several.'), months, row(days, whole, t => String(new Date(t).getDate()), pick))
+  const out = el('div', 'strip', el('div', 'said', what, amounts, el('div', 'quick', quick('Today', { from: today, to: end }), quick('Last 7 days', { from: Math.max(first, dayOf(now, -6)), to: end }), quick('All time', null))))
+
+  // More days than fit side by side: months first, and under them the days around the chosen time, or the last ones.
+  let shown = days
+  if (days.length - 1 > FIT) {
+    const months = [first]
+    while (months.at(-1) < end) months.push(Math.min(end, month(new Date(months.at(-1)), 1)))
+    const every = Math.ceil((months.length - 1) / 30), of = whole && { from: Math.max(first, month(new Date(whole.from), 0)), to: Math.min(end, month(new Date(whole.to - 1), 1)) }
+    out.append(title('Cost per month', 'Click a month, or drag across several.'), above(months, d => d.getFullYear(), t => text(t, { year: 'numeric' }), (d, add) => new Date(d.getFullYear() + add, 0, 1).getTime()),
+      row('Months', months, of, (t, i) => i % every ? '' : text(t, { month: 'short' }), pick))
+    const inView = view && view.from >= first && (!whole || (whole.from >= view.from && whole.to <= view.to))
+    if (whole && days.filter(d => d >= whole.from && d < whole.to).length > FIT) shown = null
+    else {
+      // The days stay where they are while the chosen time is among them, so a clicked day does not move.
+      if (!inView) {
+        const one = whole && month(new Date(whole.from), 0) === month(new Date(whole.to - 1), 0) && whole.to < dayOf(now, -33)
+        const to = one ? month(new Date(whole.from), 1) : whole ? Math.min(end, Math.max(whole.to, dayOf(whole.from, 35))) : end
+        view = { from: Math.max(first, one ? month(new Date(whole.from), 0) : Math.min(whole?.from ?? end, dayOf(to, -35))), to }
+      }
+      shown = days.filter(d => d >= view.from && d <= view.to)
+    }
+  }
+  if (shown) out.append(title('Cost per day', 'Click a day, or drag across several.'), above(shown, d => d.getMonth(), (t, n) => text(t, { month: n > 4 ? 'long' : 'short' }), month), row('Days', shown, whole, t => String(new Date(t).getDate()), pick))
   if (whole && Math.round((whole.to - whole.from) / 864e5) <= 2) {
     const hours = []
     for (let t = whole.from; t <= whole.to; t += 36e5) hours.push(t)
     const every = hours.length > 26 ? 6 : 3, part = slice.from !== whole.from || slice.to !== whole.to
-    out.append(title(`Cost per hour, ${named(whole)}`, 'Click an hour, or drag across several.', el('div', 'quick', quick(dayOf(whole.to - 1) === whole.from ? 'Whole day' : 'Both days', whole))), row(hours, part ? slice : null, t => new Date(t).getHours() % every ? '' : new Date(t).getHours() || hours.length < 26 ? hour(t) : date(t), pick))
+    out.append(title(`Cost per hour, ${named(whole)}`, 'Click an hour, or drag across several.', el('div', 'quick', quick(dayOf(whole.to - 1) === whole.from ? 'Whole day' : 'Both days', whole))),
+      row('Hours', hours, part ? slice : null, t => new Date(t).getHours() % every ? '' : new Date(t).getHours() || hours.length < 26 ? hour(t) : date(t), pick))
   }
   say(slice)
   return out

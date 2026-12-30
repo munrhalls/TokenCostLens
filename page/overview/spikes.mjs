@@ -1,4 +1,6 @@
 // Cost spikes: the section on the Costs page, and the details page behind it. The numbers come from spikes-data.mjs.
+import { KINDS as TOKENS, PRICE_PAGE, PRICE_READ, SEARCH_FEE } from '../../costs.mjs'
+
 export const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e }
 export const usd = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const pct = (v, t) => { const p = 100 * v / t; return v > 0 && p < .05 ? '<0.1%' : v > 0 ? (p > 99.95 ? '100' : p.toFixed(1)) + '%' : '0%' }
@@ -77,6 +79,32 @@ const BY = { you: 'Your prompt', agent: 'Prompt from an agent', tool: 'Automatic
 const head = (what, name, sub, close) => el('div', 'head', el('h2', '', el('span', '', what + ': '), name), button('Close', close), el('p', '', sub))
 const chartTitle = (title, note) => el('div', 'chart-title', el('h3', '', title), el('p', '', note))
 
+// The sum behind one call: each token count under its name in the trace, times its list price. Then where both were read.
+const FIELD = {
+  claude: ['cache_read_input_tokens', 'ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens', 'input_tokens', 'output_tokens'],
+  codex: ['cached_input_tokens', 'cache_write_input_tokens', '', 'input_tokens outside the cache', 'output_tokens'],
+}
+function sumOf(c, tool) {
+  const money = v => '$' + v.toFixed(6), row = (tag, ...cells) => el('tr', '', ...cells.map(x => el(tag, '', x)))
+  const table = el('table', '', row('th', 'In the trace', 'Tokens', 'Price per million', 'Cost'))
+  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', FIELD[tool][i], n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(c.dollars[i]))) })
+  if (c.searches) table.append(row('td', 'web_search_requests', n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(c.dollars[5])))
+  table.append(row('td', 'Cost of this call', '', '', money(c.cost)))
+  const [name, url] = PRICE_PAGE[tool], source = el('a', '', name), raw = el('pre')
+  source.href = url
+  source.target = '_blank'
+  source.rel = 'noopener noreferrer'
+  raw.hidden = true
+  raw.tabIndex = 0
+  const show = button('Show the line', async () => {
+    raw.hidden = !raw.hidden
+    show.textContent = raw.hidden ? 'Show the line' : 'Hide the line'
+    if (raw.hidden || raw.textContent) return
+    try { raw.textContent = await (await fetch('/line?' + new URLSearchParams({ file: c.file, line: c.line }))).text() } catch { raw.textContent = 'The app has stopped. Start it again to see this line.' }
+  })
+  return el('div', 'check', table, facts([['Price', el('span', '', source, `, ${c.model}, read ${PRICE_READ}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)], ['Trace', el('span', '', `${c.file}, line ${n(c.line)}`)], ['', show]]), raw)
+}
+
 // One conversation as columns, one per call. The open call's surroundings are told below, in the order they happened.
 export function talkView(data, tool, start, close) {
   const { talk } = start, { calls } = talk, line = data.line.Calls, hue = HUE[tool], spikes = calls.filter(c => c.cost >= line)
@@ -108,11 +136,12 @@ export function talkView(data, tool, start, close) {
     if (previous?.prompt !== prompt) { before(); asked() } else { asked(); before() }
     const list = facts(rows), tokens = at.tokens[[0, 1, 1, 1, 2, 3, 2][most]]
     list.append(el('dt', 'now', `Call ${n(index + 1)}`), el('dd', 'now', `${usd(at.cost)}, with ${many(tokens, 'token')} ${PART[most]}`, at.did ? el('span', '', at.did) : null), el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))
-    // The call's own screen: every token count, its list price and the line in the trace.
-    const check = el('a', 'pill', 'Check this number')
-    check.href = '/' + at.url
-    check.target = '_blank'
-    list.append(el('dt', '', ''), el('dd', '', check))
+    const sum = sumOf(at.raw, tool), check = button('Check this number', () => { sum.hidden = !sum.hidden; check.ariaExpanded = String(!sum.hidden) }), full = el('a', 'pill', 'Full prompts')
+    sum.hidden = true
+    check.ariaExpanded = 'false'
+    full.href = '/' + at.url
+    full.target = '_blank'
+    list.append(el('dt', '', ''), el('dd', '', check, ' ', full, sum))
     told.replaceChildren(list)
   }
   go(start)

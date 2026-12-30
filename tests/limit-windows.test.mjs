@@ -36,7 +36,7 @@ test('Newer forecasts replace overlapping ones, including copies across files. A
   const two = trace([reading(at + 10000, at + hour + 2000), reading(at + 2 * hour, at + 6 * hour),
     reading(at + 2 * hour, at + 100 * hour, 10080)])
   const ranges = limitWindows([two, one, one], 'codex', at + 3 * hour)
-  assert.deepEqual(ranges.map(w => [w.reset - at, w.to - at]), [[6 * hour, 3 * hour], [hour + 2000, hour + 2000], [100 * hour, 3 * hour]])
+  assert.deepEqual(ranges.map(w => [w.reset - at, w.to - at]), [[6 * hour, 3 * hour], [hour + 2000, hour], [100 * hour, 3 * hour]])
 })
 
 test('Only the part of a conversation inside the window counts, including the start and excluding the reset', () => {
@@ -86,4 +86,14 @@ test('Choose a window across midnight, compare the same time on the other tab an
   await page.locator('.intro .reset').click()
   assert.equal(await note.count(), 0)
   assert.equal(await menu.inputValue(), '')
+})
+
+test('An early weekly restart preserves earlier history without counting its calls twice', () => {
+  const log = trace([reading(at, at + 168 * hour, 10080), reading(at + hour, at + 168 * hour + 3000, 10080),
+    reading(at + 120 * hour, at + 288 * hour, 10080)])
+  const [current, earlier] = limitWindows([log], 'codex', at + 121 * hour)
+  assert.equal(earlier?.from, at + 3000)
+  assert.equal(earlier.to, current.from)
+  assert.equal(earlier.shortened, true)
+  assert.equal(current.to, at + 121 * hour)
 })

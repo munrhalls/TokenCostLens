@@ -143,9 +143,15 @@ export function limitWindows(records, tool, now = Date.now()) {
     for (const r of readings) {
       if (r.minutes !== minutes) continue
       const from = r.reset - minutes * 60000
-      // Successive readings can differ by a few seconds. Keep adjacent periods.
-      while (periods.length && periods.at(-1).reset > from + 10000) periods.pop()
-      periods.push({ from, to: Math.min(now, r.reset), reset: r.reset, minutes, tool })
+      // Small fluctuations or a new estimate covering a previous reading
+      // revise that same period. An early restart after it preserves history.
+      while (periods.length && (periods.at(-1).time >= from || Math.abs(periods.at(-1).reset - r.reset) <= 60000)) periods.pop()
+      periods.push({ ...r, from, tool })
+    }
+    for (let i = 0; i < periods.length; i++) {
+      const w = periods[i], next = periods[i + 1]
+      w.to = Math.min(now, w.reset, next?.from ?? Infinity)
+      w.shortened = w.to < w.reset && w.to < now
     }
     windows.push(...periods.reverse().filter(w => w.from < w.to))
   }

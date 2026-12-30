@@ -117,7 +117,7 @@ export function strip(tools, slice, pick, follow, history = tools, active = tool
       const group = el('optgroup')
       group.label = active.name + (minutes === 300 ? ' · Estimated 5-hour windows' : ' · Estimated weekly windows')
       active.windows.forEach((w, index) => {
-        if (w.minutes === minutes) group.append(new Option(named(w) + (w.to < w.reset ? ' so far' : ''), String(index)))
+        if (w.minutes === minutes) group.append(new Option(named(w) + (w.shortened ? ' (shortened)' : w.to < w.reset ? ' so far' : ''), String(index)))
       })
       if (group.children.length) menu.append(group)
     }
@@ -132,7 +132,8 @@ export function strip(tools, slice, pick, follow, history = tools, active = tool
   if (slice?.reset) {
     const source = history.find(t => t.id === slice.tool)
     const length = slice.minutes === 300 ? '5-hour' : 'weekly'
-    out.append(el('div', 'window-note', `Estimated ${source.name} ${length} window · Logged reset ${date(slice.reset)} at ${hour(slice.reset)}`))
+    const why = slice.shortened ? 'Ends at the next estimated start' : `Logged reset ${date(slice.reset)} at ${hour(slice.reset)}`
+    out.append(el('div', 'window-note', `Estimated ${source.name} ${length} window · ${why}`))
   }
 
   // More days than fit side by side: months first, and under them the days around the chosen time, or the last ones.

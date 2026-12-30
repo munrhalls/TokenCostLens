@@ -44,7 +44,9 @@ export function write(c) {
       : { timestamp, type: 'event_msg', payload: { type: 'item_completed', item: { type: 'UserMessage', content: [{ type: 'text', text: e.text }] } } })
     else if (e.kind === 'other') add({ timestamp, type: 'world_state', payload: { state: { a: 1 } } })
     else {
-      add({ timestamp, type: 'token_usage_record', payload: { response_id: 'resp-' + e.id, model: e.model, usage: { input_tokens: e.read + e.write5m + e.input, cached_input_tokens: e.read, cache_write_input_tokens: e.write5m, output_tokens: e.output } } }, e.id)
+      const call = output => add({ timestamp, type: 'token_usage_record', payload: { response_id: 'resp-' + e.id, model: e.model, usage: { input_tokens: e.read + e.write5m + e.input, cached_input_tokens: e.read, cache_write_input_tokens: e.write5m, output_tokens: output } } }, e.id)
+      if (e.twice) call(1)
+      call(e.output)
       add({ timestamp, type: 'event_msg', payload: { type: 'token_count', info: { last_token_usage: { input_tokens: 1 } } } })
     }
   })

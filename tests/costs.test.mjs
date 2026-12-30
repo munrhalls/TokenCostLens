@@ -1,4 +1,4 @@
-// Each test invents hundreds of traces and tries to break the sentence in its name.
+// Shared cost checks use invented Claude and Codex traces. Codex edge cases live in codex.test.mjs.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
@@ -6,9 +6,9 @@ import { build, price, PRICES } from '../costs.mjs'
 import { summary } from '../json.mjs'
 import { conversations, MODELS, read, readAll, textOf, write } from './invent.mjs'
 
-const RUNS = { numRuns: 500 }
+const RUNS = { numRuns: 500, seed: 20261230 }
 const add = (list, f = x => x) => list.reduce((t, x) => t + (f(x) ?? 0), 0)
-const same = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-6, `${what}: ${a} is not ${b}`)
+const same = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-10, `${what}: ${a} is not ${b}`)
 const sides = x => [x.claude, x.codex]
 const everyCall = s => [...s.calls, ...s.incomplete.noPrompt, ...s.incomplete.noPrice]
 
@@ -65,7 +65,8 @@ function byHand(tool, e) {
   return v + e.searches * .01
 }
 test('A call costs its tokens times the list price.', async () => {
-  assert.equal(Object.keys(LIST).length, MODELS.claude.length + MODELS.codex.length - 2)
+  const priced = [...MODELS.claude, ...MODELS.codex].filter(m => !['an-unknown-model', 'codex-unknown'].includes(m))
+  assert.deepEqual(Object.keys(LIST).sort(), priced.sort())
   await fc.assert(fc.property(conversations, list => {
     const x = build(readAll(list))
     for (const c of list) {
@@ -74,14 +75,15 @@ test('A call costs its tokens times the list price.', async () => {
       for (const e of c.events) {
         if (e.kind === 'prompt') prompt = c.sub && e.hidden ? null : e.text
         if (e.kind !== 'call') continue
-        const expected = byHand(c.tool, e), call = found.get(e.id), got = call.cost
+        const expected = byHand(c.tool, e), call = found.get(e.id)
+        assert.ok(call, `Missing call ${e.id} in ${c.file}`)
         if (c.tool === 'codex') {
           assert.equal(call.prompt?.text ?? null, prompt)
           const bucket = expected == null ? x.codex.incomplete.noPrice : prompt ? x.codex.calls : x.codex.incomplete.noPrompt
           assert.ok(bucket.includes(call), 'Codex call counted in the wrong total')
         }
-        if (expected == null) assert.equal(got, null, e.model + ' has no public price for this call')
-        else same(got, expected, e.model)
+        if (expected == null) assert.equal(call.cost, null, e.model + ' has no public price for this call')
+        else same(call.cost, expected, e.model)
       }
     }
   }), RUNS)
@@ -130,7 +132,7 @@ test('The same call in two files is counted once.', async () => {
   }), RUNS)
 })
 
-// Breaks one line: cut off in the middle, replaced by rubbish, or with counts that are no numbers. Or a whole trace from an unknown Codex version.
+// Breaks one line: cut off in the middle, replaced by rubbish, or with counts that are no numbers.
 // The broken line must be listed with a reason, and every call on the other lines must cost what it cost before.
 test('A damaged trace never disappears silently and never changes another trace\'s cost.', async () => {
   const rubbish = fc.constantFrom('null', '[]', '7', '"text"', '{', '\u0000\u0001', '{"type":"assistant","message":{"id":"a","model":"claude-opus-5-6","usage":{"input_tokens":"many","output_tokens":1}}}')
@@ -147,26 +149,5 @@ test('A damaged trace never disappears silently and never changes another trace\
     for (const y of everyCall(before)) if (y.file !== c.file || lines[y.line - 1].id !== id || id == null) assert.equal(costs.get(y.file + y.line), y.cost)
     const others = s => add(s.conversations.filter(y => y.file !== c.file), y => y.total)
     same(others(after), others(before), 'the other traces')
-    // A Codex version that writes its counts in another form
-    const old = read('codex', '{"type":"session_meta","payload":{"cli_version":"0.1"}}\n{"type":"event_msg","payload":{"type":"token_count","info":{"total":5}}}\n', '/traces/codex/old.jsonl')
-    const withOld = build([...records, old]).codex, plain = build(records).codex
-    assert.match(withOld.incomplete.damaged.find(d => d.file === old.file).reason, /0\.1/)
-    same(withOld.found, plain.found, 'an unknown Codex version')
   }), RUNS)
-})
-
-test('Codex counts cached input toward 272,000 tokens and charges long rates only above it.', () => {
-  const call = (input_tokens, model = 'gpt-6.3-astra') => ({
-    type: 'token_usage_record', payload: { model, response_id: model + input_tokens,
-      usage: { input_tokens, cached_input_tokens: 260000, cache_write_input_tokens: 10000, output_tokens: 1000, reasoning_output_tokens: 500 } }
-  })
-  const trace = [
-    { type: 'event_msg', payload: { type: 'item_completed', item: { type: 'UserMessage', content: 'Compare' } } },
-    call(272000), call(272001), call(272001, 'gpt-5.6-cyber')
-  ].map(row => JSON.stringify(row)).join('\n')
-  const { calls, incomplete } = build([read('codex', trace, 'boundary.jsonl')]).codex
-  // Dollars per million for cache read, write, fresh input and output: 0.4/10/8/40, then 0.8/20/16/60.
-  same(calls[0].cost, 0.26, 'at the threshold')
-  same(calls[1].cost, 0.500016, 'one more input token')
-  assert.deepEqual(incomplete.noPrice.map(c => c.model), ['gpt-5.6-cyber'])
 })

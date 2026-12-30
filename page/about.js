@@ -9,8 +9,9 @@ addEventListener('DOMContentLoaded', () => {
     const [how] = document.querySelectorAll('#menu a'), costs = document.createElement('a')
     costs.textContent = 'Costs'
     how.before(costs)
-    how.href = '/#/how'
-    costs.href = document.getElementById('home').href = '/costs'
+    // The tool chosen on the page before stays chosen. Without one, the Costs page takes the newest.
+    how.href = 'how.html' + location.hash
+    costs.href = document.getElementById('home').href = '/costs' + location.hash
   }
   drawing.then(t => document.getElementById('drawing').append(new DOMParser().parseFromString(t, 'image/svg+xml').documentElement))
 })

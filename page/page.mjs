@@ -186,50 +186,8 @@ function incomplete(tool) {
       'There: a line in the trace. Missing: its content in a form that can be read, so an amount in it, if any, is unknown. The other lines of the same trace are counted.')]
 }
 
-const bullets = (...items) => el('ul', '', ...items.map(i => el('li', '', i)))
-
-// One of the user's own calls, from its line in the trace to the total.
-function example() {
-  const tool = sides && [newest, 'claude', 'codex'].find(t => sides[t].calls.length)
-  if (!tool) return [el('p', 'sub', folders ? 'There is no call to show here: the traces hold none that opens to a prompt.' : 'Still reading your traces. One of your own calls shows here in a moment.')]
-  const s = sides[tool], c = s.jumps[0] ?? s.calls[0], talk = byUrl.get(c.talk), p = byUrl.get(talk.project), used = KINDS.map((k, i) => i).filter(i => c.tokens[KINDS[i]])
-  const box = (name, ...lines) => el('div', '', el('b', '', name), ...lines.map(l => el('span', '', l)))
-  return [el('p', '', 'Here is one of your own calls, from the file to the total.'),
-    el('section', 'flow',
-      box('1. A line in your trace', c.file.split(/[\\/]/).pop(), 'line ' + n(c.line)),
-      box('2. Its token counts', ...used.map(i => n(c.tokens[KINDS[i]]) + ' ' + FIELD[tool][i].replaceAll('_', ' '))),
-      box('3. × list price', ...used.map(i => rate(c.rates[i]) + ' per million'), c.searches > 0 && '+ web search fees'),
-      box('4. = this call', link(c.url, usd(c.cost))),
-      box('5. Added up', link(talk.url, 'Conversation ' + usd(talk.total)), link(p.url, 'Project ' + usd(p.total)), link('#/' + tool, 'All of ' + NAME[tool] + ' ' + usd(s.total)))),
-    el('h2', '', 'Check it yourself'), ...check(tool, c)]
-}
-
-function how() {
-  return [title('Every amount comes from files already on your computer'), ...example(),
-    el('h2', '', 'What the colors mean'), key(sides ? [...sides.claude.calls, ...sides.codex.calls] : []),
-    el('p', '', 'Cache is conversation text the provider keeps for a while, so that the next call can read it at a lower price. Output is what the model wrote, its thinking included.'),
-    el('h2', '', 'Limits'), el('p', '', 'What the traces don’t hold, for both tools:'),
-    bullets('How many tokens one file or one tool result used. The length of a tool result in characters is shown instead.',
-      'What was paid for a call. The amounts are list prices, also for calls covered by a subscription.',
-      'The price on the day of the call. Every call uses the list price read on ' + PRICE_READ + '.',
-      'Why a call cost what it did. What was recorded before the call is shown in order, without naming a cause.'),
-    el('h2', '', 'Limits: Claude Code'),
-    bullets('Its own cost total for a conversation can hold costs that have no call in the trace. They are under Incomplete traces.',
-      'A conversation that continues an earlier one may include the earlier cost in that total, so the total isn’t used there.',
-      'Calls copied into a second trace are counted once, in the earliest conversation.',
-      'Some calls carry a short code for why the cache was missed. It isn’t shown as a cause here. The raw line holds it.'),
-    el('h2', '', 'Limits: Codex'),
-    bullets('It writes no cost total of its own, so there is nothing to compare the sum with.',
-      'The model codex-auto-review has no public price. Its calls are under Incomplete traces, in tokens.',
-      'Prompts to its subagents are encrypted. Calls with no other prompt before them are under Incomplete traces.',
-      'In the traces seen so far, cache writes are always recorded as 0. That is an observation, not a rule.')]
-}
-
-const PAGES = { how }
-
 function screen() {
   const [, tool, kind] = location.hash.split('/')
-  if (PAGES[tool]) return [el('div', 'text', ...PAGES[tool]())]
   if (!sides) return [title('Reading your traces'), el('div', 'sub', 'Claude Code and Codex CLI keep them on this computer. The costs show here in a moment.')]
   if (kind === 'incomplete') return incomplete(tool)
   if (!kind) return home(tool)
@@ -239,12 +197,9 @@ function screen() {
 }
 
 function draw() {
-  const at = () => location.hash.split('/')[1] ?? '', page = PAGES[at()] ? at() : ''
-  if (sides && !page && !NAME[at()]) history.replaceState(null, '', '#/' + newest)
-  const mark = (links, here) => document.querySelectorAll(links).forEach(a => a.hash.slice(2) === here ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
-  mark('#tabs a', at())
-  mark('#menu a', page)
-  document.getElementById('tabs').hidden = !!page
+  const at = () => location.hash.split('/')[1] ?? ''
+  if (sides && !NAME[at()]) history.replaceState(null, '', '#/' + newest)
+  document.querySelectorAll('#tabs a').forEach(a => a.hash.slice(2) === at() ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
   app.replaceChildren(...screen().filter(Boolean))
 }
 

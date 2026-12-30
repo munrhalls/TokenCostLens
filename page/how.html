@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-tool="claude">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>How it works · TokenCostLens</title>
+<meta name="description" content="Where the dollar amounts in TokenCostLens come from: the token counts in your Claude Code and Codex logs, times the published list price.">
+<link rel="canonical" href="https://tokencostlens.com/how">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="how.css">
+<script src="how.js"></script>
+</head>
+<body>
+<!-- One page for both places: the app serves it from page/, and the website copies it next to its first page. The example is checked against costs.mjs in tests/browser.test.mjs. -->
+<header class="appbar"><div class="col">
+<a id="home" href="./"><img src="logo.svg" alt="" width="66" height="66"><span class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></span></a>
+<nav class="switch" aria-label="Tool"><a data-tool="claude" href="#claude">Claude Code</a><a data-tool="codex" href="#codex">Codex</a></nav>
+<nav id="menu" aria-label="Pages"><a aria-current="page">How it works</a><a href="about">About</a></nav>
+</div></header>
+<main class="col">
+<div class="side" data-for="claude">
+<h1>Where the dollar amounts come from</h1>
+<p class="lead">Claude Code keeps a log on your computer, with the number of tokens in each call to the AI model. TokenCostLens multiplies them by Anthropic’s list price.</p>
+<table>
+<caption>One call to Claude Opus 5.6, with example data</caption>
+<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the log</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cache read<small>Earlier conversation, read again at a low price</small></th><td>150,000<small><code>cache_read_input_tokens</code></small></td><td><i>×</i>$0.20</td><td><i>=</i>$0.03</td></tr>
+<tr><th scope="row">Cache write<small>Stored for the next calls, here for 5 minutes</small></th><td>10,000<small><code>ephemeral_5m_input_tokens</code></small></td><td><i>×</i>$5.00</td><td><i>=</i>$0.05</td></tr>
+<tr><th scope="row">Input<small>Text sent without the cache</small></th><td>5,000<small><code>input_tokens</code></small></td><td><i>×</i>$4.00</td><td><i>=</i>$0.02</td></tr>
+<tr><th scope="row">Output<small>What the model wrote, its thinking included</small></th><td>2,000<small><code>output_tokens</code></small></td><td><i>×</i>$20.00</td><td><i>=</i>$0.04</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" colspan="2">This call</th><td colspan="2">$0.14</td></tr></tfoot>
+</table>
+<section>
+<h2>Calls add up to your total</h2>
+<ol class="up"><li><span>This call</span><b>$0.14</b></li><li><span>Its prompt</span><b>$1.06</b></li><li><span>Its conversation</span><b>$9.80</b></li><li><span>Its project</span><b>$41.50</b></li><li><span>Your total</span><b>$163.20</b></li></ol>
+</section>
+<section>
+<h2>Is this what I paid?</h2>
+<p><b>On a subscription, no.</b> You pay a fixed price. The dollars are what the same tokens cost through Anthropic’s API, so they show which project, conversation or prompt used the most. They are not a percentage of your limit.</p>
+<p><b>With an API key, your bill can differ.</b> Every call here uses the list price I read on <span class="read">27 December 2026</span>, not the price on the day of the call.</p>
+</section>
+<section>
+<h2>Is anything missing or counted twice?</h2>
+<div class="two">
+<div><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second log</li><li>Subagents, with the prompt that started them</li><li>Web searches, $0.01 each</li></ul></div>
+<div><h3>Not in your total</h3><ul><li>Calls to a model without a public price</li><li>Costs in Claude Code’s own total that have no call in the log</li><li>Lines of a log that are damaged</li></ul></div>
+</div>
+<p>They are listed under Incomplete traces on the Costs page, each with its reason. One exception: when a conversation continues an earlier one, Claude Code’s own total may include the earlier cost, so it is not compared.</p>
+</section>
+<section>
+<h2>Check one of your own</h2>
+<p>On the Costs page, click a conversation or a prompt, then <b>Check this number</b>. You see this same table for your call, and its line in your log.</p>
+<p>The prices are on <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener noreferrer">Anthropic’s price list</a>. The logs are in <code>~/.claude/projects</code>.</p>
+<p><a class="go" href="./#run">See your biggest costs</a></p>
+</section>
+</div>
+<div class="side" data-for="codex">
+<h1>Where the dollar amounts come from</h1>
+<p class="lead">Codex keeps a log on your computer, with the number of tokens in each call to the AI model. TokenCostLens multiplies them by OpenAI’s list price.</p>
+<table>
+<caption>One call to GPT-6.3 Astra, with example data</caption>
+<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the log</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cache read<small>Earlier conversation, read again at a low price</small></th><td>150,000<small><code>cached_input_tokens</code></small></td><td><i>×</i>$0.40</td><td><i>=</i>$0.06</td></tr>
+<tr><th scope="row">Cache write<small>For the next calls. 0 in every log I read</small></th><td>0<small><code>cache_write_input_tokens</code></small></td><td><i>×</i>$10.00</td><td><i>=</i>$0.00</td></tr>
+<tr><th scope="row">Input<small>Text sent without the cache</small></th><td>10,000<small><code>input_tokens: 160,000 − 150,000 cached</code></small></td><td><i>×</i>$8.00</td><td><i>=</i>$0.08</td></tr>
+<tr><th scope="row">Output<small>What the model wrote, its thinking included</small></th><td>2,000<small><code>output_tokens</code></small></td><td><i>×</i>$40.00</td><td><i>=</i>$0.08</td></tr>
+</tbody>
+<tfoot><tr><th scope="row" colspan="2">This call</th><td colspan="2">$0.22</td></tr></tfoot>
+</table>
+<section>
+<h2>Calls add up to your total</h2>
+<ol class="up"><li><span>This call</span><b>$0.22</b></li><li><span>Its prompt</span><b>$1.54</b></li><li><span>Its conversation</span><b>$12.30</b></li><li><span>Its project</span><b>$52.80</b></li><li><span>Your total</span><b>$187.40</b></li></ol>
+</section>
+<section>
+<h2>Is this what I paid?</h2>
+<p><b>On a subscription, no.</b> You pay a fixed price. The dollars are what the same tokens cost through OpenAI’s API, so they show which project, conversation or prompt used the most. They are not a percentage of your limit.</p>
+<p><b>With an API key, your bill can differ.</b> Every call here uses the list price I read on <span class="read">27 December 2026</span>, not the price on the day of the call.</p>
+</section>
+<section>
+<h2>Is anything missing or counted twice?</h2>
+<div class="two">
+<div><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second log</li><li>Subagents, with the conversation that started them</li><li>Calls whose prompt Codex encrypted</li></ul></div>
+<div><h3>Not in your total</h3><ul><li>Calls to a model without a public price, such as Codex’s own reviewer</li><li>Web searches: OpenAI’s list price is $0.01 each</li><li>Lines of a log that are damaged</li></ul></div>
+</div>
+<p>All but the web searches are listed under Incomplete traces on the Costs page, each with its reason.</p>
+</section>
+<section>
+<h2>Check one of your own</h2>
+<p>On the Costs page, click a conversation or a prompt, then <b>Check this number</b>. You see this same table for your call, and its line in your log.</p>
+<p>The prices are on <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">OpenAI’s price list</a>. The logs are in <code>~/.codex/sessions</code>.</p>
+<p><a class="go" href="./#run">See your biggest costs</a></p>
+</section>
+</div>
+</main>
+</body>
+</html>

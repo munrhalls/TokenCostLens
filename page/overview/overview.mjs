@@ -216,6 +216,7 @@ const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
 function show() {
   const id = chosen(), d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
+  for (const page of ['how', 'about']) document.getElementById(page).href = `/page/${page}.html#${id}`
   document.title = tool.title + ' · TokenCostLens'
   const some = d?.total > 0, [, level, number] = parts(), inside = ['projects', 'conversations', 'prompts', 'calls'].includes(level)
   for (const a of document.querySelectorAll('.switch a')) {

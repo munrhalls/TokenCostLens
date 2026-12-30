@@ -72,8 +72,6 @@ tr:last-child td { font-weight: 500; border: 0; }
 .flow span { display: block; }
 .text li { margin: 4px 0; }
 .text p, .text ul { max-width: 700px; }
-.drawing { aspect-ratio: 1000 / 600; margin: 16px 0; }
-.drawing svg { display: block; width: 100%; }
 
 /* Below 960 px one page stands in for the app. Only CSS switches, so a wider window brings the app back at once. */
 #small { display: none; }

@@ -30,6 +30,8 @@ const PAGE = {
   '/page/overview/spikes.mjs': ['page/overview/spikes.mjs', 'text/javascript'], '/page/overview/spikes-data.mjs': ['page/overview/spikes-data.mjs', 'text/javascript'],
   '/page/overview/spikes.css': ['page/overview/spikes.css', 'text/css'],
   '/page/jost-bold.woff2': ['page/jost-bold.woff2', 'font/woff2'],
+  // About, also on the website.
+  '/page/about.html': ['page/about.html', 'text/html'], '/page/about.css': ['page/about.css', 'text/css'], '/page/about.js': ['page/about.js', 'text/javascript'],
 }
 
 function folders() {

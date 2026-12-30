@@ -225,21 +225,7 @@ function how() {
       'In the traces seen so far, cache writes are always recorded as 0. That is an observation, not a rule.')]
 }
 
-function about() {
-  const drawing = el('div', 'drawing')
-  // Placed in the page, not shown as an image, so that it uses the page's font.
-  fetch('page/local.svg').then(r => r.text()).then(t => drawing.append(new DOMParser().parseFromString(t, 'image/svg+xml').documentElement)).catch(() => {})
-  return [title('Everything stays on this computer'), drawing,
-    el('h2', '', 'Who made it'), el('p', '', 'I did, as its one author. It is free and open source, under the MIT license. It is not made or endorsed by Anthropic or OpenAI.'),
-    el('h2', '', 'What it reads'), el('p', '', 'The traces Claude Code and Codex CLI already keep, your prompts included, and the file with Codex’s conversation names' + (folders ? '. On this computer they are looked for in ' + [...folders.claude, ...folders.codex].join(', ') : '') + '.'),
-    el('h2', '', 'What it never does'),
-    bullets('It never sends your traces anywhere. The code makes no request to the internet, and the browser is told to let this page load from and connect to this app only.',
-      'It never changes a trace and writes no files.',
-      'It has no account and no telemetry.'),
-    el('p', '', 'The page is served at an address only this computer can reach, and requests from other websites are refused. Other programs on this computer can open that address while the app runs. Links to the price pages and to GitHub go online when you click them.'),
-    el('h2', '', 'The code'), bullets(link('https://github.com/munrhalls/TokenCostLens', 'TokenCostLens on GitHub'), link('https://github.com/munrhalls/TokenCostLens-Archived', 'The first version, archived'))]
-}
-const PAGES = { how, about }
+const PAGES = { how }
 
 function screen() {
   const [, tool, kind] = location.hash.split('/')

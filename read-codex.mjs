@@ -2,7 +2,7 @@
 import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './read-claude.mjs'
 
 export function readCodex(text, file) {
-  const calls = new Map(), prompts = [], damaged = [], tools = new Map()
+  const calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()
   let before = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0, session = ''
 
   eachLine(text, damaged, (d, line) => {
@@ -16,6 +16,8 @@ export function readCodex(text, file) {
       subagent = p.thread_source === 'subagent' || !!p.source?.subagent
       from = p.thread_source === 'guardian_review' ? 'tool' : subagent || p.originator === 'codex_exec' || (p.thread_source ?? 'user') !== 'user' ? 'agent' : 'you'
     }
+    // The settings of a turn. A subagent has turns of its own, so its effort is not that of the turn that started it.
+    if (d.type === 'turn_context' && typeof p.effort === 'string') efforts.set(p.turn_id, p.effort)
     if (d.type === 'compacted') before.push({ line, text: 'The conversation was compacted' })
     if (p.type === 'function_call' || p.type === 'custom_tool_call') {
       const input = p.arguments ?? p.input ?? ''
@@ -39,7 +41,7 @@ export function readCodex(text, file) {
       session ||= String(p.session_id ?? '')
       const u = p.usage, cacheRead = count(u.cached_input_tokens ?? 0), cacheWrite5m = count(u.cache_write_input_tokens ?? 0)
       const tokens = { cacheRead, cacheWrite5m, cacheWrite1h: 0, input: count(count(u.input_tokens) - cacheRead - cacheWrite5m), output: count(u.output_tokens) }
-      const key = p.response_id ?? null, now = { key, line, model: typeof p.model === 'string' ? p.model : '', tokens, turn: p.root_turn_id ?? p.turn_id }, old = calls.get(key)
+      const key = p.response_id ?? null, now = { key, line, model: typeof p.model === 'string' ? p.model : '', tokens, settings: p.turn_id, turn: p.root_turn_id ?? p.turn_id }, old = calls.get(key)
       if (old) Object.assign(old, now)
       else {
         calls.set(key ?? line, { ...now, time, prompt: prompts.length - 1, ...between(before) })
@@ -47,6 +49,8 @@ export function readCodex(text, file) {
       }
     }
   })
+  // After the last line, because Codex can write a turn's settings after its first call.
+  for (const c of calls.values()) c.effort = efforts.get(c.settings) ?? ''
   if (unread) damaged.push({ line: unread, reason: `Codex ${version || 'of an unknown version'} wrote token counts here in a form this app can’t read` })
   return { tool: 'codex', file, session, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
 }

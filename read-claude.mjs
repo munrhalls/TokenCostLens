@@ -76,7 +76,7 @@ export function readClaude(text, file) {
         cacheWrite1h: count(c?.ephemeral_1h_input_tokens ?? 0),
         input: count(u.input_tokens), output: count(u.output_tokens),
       }
-      const now = { key, line, model: typeof m.model === 'string' ? m.model : '', tokens, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
+      const now = { key, line, model: typeof m.model === 'string' ? m.model : '', effort: typeof d.effort === 'string' ? d.effort : '', tokens, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
       for (const b of blocks(m.content)) if (b.type === 'tool_use') {
         tools.set(b.id, toolLabel(b.name, b.input))
         asked.set(b.id, key ?? line)

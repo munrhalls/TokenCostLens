@@ -14,6 +14,7 @@ test('Every level adds up to the total, and exactly the items at 5x the average 
       if (!side.total) continue
       const { total, levels } = side.spikes
       near(total, side.total, 'total')
+      near(sum(Object.values(side.effort).flatMap(Object.values).flatMap(Object.values), v => v), side.total, 'effort')
       for (const l of levels) {
         near(l.line, 5 * total / l.all, l.level + ' line')
         near(l.cost, sum(l.spikes, x => x.cost), l.level + ' spikes')

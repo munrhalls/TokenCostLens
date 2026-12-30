@@ -20,10 +20,11 @@ main { max-width: 1120px; padding: 0 24px 60px; box-sizing: border-box; }
 
 h2, h3 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
 .pies { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-.pies h3 { text-align: center; margin-bottom: 22px; }
+.pies h3, .effort h3 { text-align: center; margin-bottom: 22px; }
 .model h3 { width: 334px; }
-.pies svg { display: block; margin: 0 auto; overflow: visible; fill: var(--ink); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pies svg, .effort svg { display: block; margin: 0 auto; overflow: visible; fill: var(--ink); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .model svg { margin: 0; }
+.effort { margin-top: 44px; }
 .top { padding-bottom: 26px; }
 .top .pies { align-items: center; }
 
@@ -42,7 +43,8 @@ h2, h3 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
 
 /* Codex has the wider vertical steps: 24 title to chart, 32 heading to list, 48 into a block, 64 between blocks, 96 between sections. */
 [data-tool=codex] .intro { margin: 48px 0 64px; }
-[data-tool=codex] .pies h3 { margin-bottom: 24px; }
+[data-tool=codex] .pies h3, [data-tool=codex] .effort h3 { margin-bottom: 24px; }
+[data-tool=codex] .effort { margin-top: 64px; }
 [data-tool=codex] .top { padding-bottom: 96px; }
 [data-tool=codex] .top .pies { align-items: start; }
 [data-tool=codex] .list { padding: 48px 0 96px; }

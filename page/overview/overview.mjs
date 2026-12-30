@@ -1,5 +1,5 @@
 import { overview } from '/page/overview/data.mjs'
-import { details, detailsUrl, el, pct, section, usd } from '/page/overview/spikes.mjs'
+import { details, detailsUrl, el, pct, projectView, section, talkView, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
 // Data: { total, start, end, unpriced?, split, effort, projects, conversations, prompts }. A split is dollars by model, then by kind of cost; effort is a split per level.
@@ -151,14 +151,32 @@ const together = splits => {
   return all
 }
 
-function list(tool, title, items) {
+function list(tool, title, items, spikes, id) {
   const max = Math.max(...items.map(x => x.cost)), section = el('section', 'list', el('h2', '', title))
+  // A row opens under itself, one at a time in each list.
+  let view = null, opened = null
+  const close = () => { view?.drop?.(); view?.remove(); opened?.setAttribute('aria-expanded', 'false'); view = opened = null }
+  const open = (row, { call, project }) => {
+    const again = opened === row
+    close()
+    if (again) return
+    view = project ? projectView(spikes, id, project, close) : talkView(spikes, id, call, close)
+    opened = row
+    row.after(view)
+    row.setAttribute('aria-expanded', 'true')
+    row.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }
   const rows = items.map((x, n) => {
     const name = el('div', 'name', x.name), bar = el('i')
     name.title = x.name
     bar.style.width = 520 * x.cost / max + 'px'
     const row = el('div', 'item', el('div', 'who', name, el('small', '', x.small)), el('div', 'track', bar, el('b', '', usd(x.cost))))
     row.hidden = n >= SHOWN
+    row.tabIndex = 0
+    row.setAttribute('role', 'button')
+    row.setAttribute('aria-expanded', 'false')
+    row.onclick = () => open(row, x.open)
+    row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(row, x.open) } }
     return row
   })
   section.append(...rows)
@@ -168,6 +186,7 @@ function list(tool, title, items) {
     more.ariaExpanded = 'false'
     more.onclick = () => {
       const open = more.ariaExpanded === 'false'
+      close()
       rows.forEach((r, n) => { r.hidden = !open && n >= SHOWN })
       more.ariaExpanded = String(open)
       more.textContent = open ? 'Show less' : 'Show more'
@@ -178,9 +197,11 @@ function list(tool, title, items) {
   return section
 }
 
-const incomplete = groups => el('section', 'list', el('h2', '', 'Incomplete traces'), ...groups.map(([name, count, amount, counted, why]) =>
+// Each call and line behind these has its own screen.
+const behind = id => { const a = el('a', 'pill', 'See each one'); a.href = `/#/${id}/incomplete`; return a }
+const incomplete = (groups, id) => el('section', 'list', el('h2', '', 'Incomplete traces'), ...groups.map(([name, count, amount, counted, why]) =>
   el('div', 'item', el('div', 'who', el('div', 'name', name), el('small', '', count)),
-    el('div', 'part', el('b', '', typeof amount === 'number' ? usd(amount) : amount), counted ? ' in the total above' : ' not in the total above', el('small', '', why)))))
+    el('div', 'part', el('b', '', typeof amount === 'number' ? usd(amount) : amount), counted ? ' in the total above' : ' not in the total above', el('small', '', why)))), behind(id))
 
 const app = document.querySelector('#app'), folders = {}
 let sides = null, progress = '', newest = 'claude'
@@ -211,8 +232,8 @@ function show() {
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
   app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split) : null, some ? effortBars(tool, d.effort) : null),
     ...(some ? [section(d.spikes, id)] : []),
-    ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l)) : []),
-    ...(d?.incomplete.length ? [incomplete(d.incomplete)] : []))
+    ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
+    ...(d?.incomplete.length ? [incomplete(d.incomplete, id)] : []))
 }
 
 // The app sends one line of JSON per trace, newest first. After 3 seconds the page shows what has been read so far.

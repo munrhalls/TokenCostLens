@@ -28,7 +28,7 @@ export function overview(records) {
       for (const c of calls) { const m = all[c.model] ??= Object.fromEntries(KINDS.map(k => [k, 0])), d = kinds(c, tool); for (const k of KINDS) m[k] += d[k] }
       return all
     }
-    const item = (name, small, calls) => ({ name, small, cost: sum(calls, c => c.cost), split: split(calls) })
+    const item = (name, small, calls, open) => ({ name, small, cost: sum(calls, c => c.cost), split: split(calls), open })
     const top = (items, n) => items.sort((a, b) => b.cost - a.cost).slice(0, n)
 
     // A subagent has a file of its own, but the session of the conversation that started it.
@@ -37,10 +37,13 @@ export function overview(records) {
       const turns = [...group(calls, c => c.turn || c.prompt || 'none')].filter(([k]) => k !== 'none').map(([, l]) => l)
       return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: main.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'No folder in the trace', calls, turns }
     })
+    // What a row of a list opens: its project, or its conversation at the most expensive call.
+    const spikes = spikesOf(talks, c => kinds(c, tool)), built = new Map(spikes.talks.flatMap(t => t.calls.map(c => [c.raw, c])))
+    const at = l => ({ call: built.get(l.reduce((a, b) => b.cost > a.cost ? b : a)) })
     const calls = talks.flatMap(t => t.calls), times = calls.map(c => c.time).filter(Boolean)
     const prompts = talks.flatMap(t => t.turns.map((l, i) => {
       const prompt = l.find(c => c.prompt?.from === 'you')?.prompt
-      return prompt && item(oneLine(prompt.text) || prompt.text, `${t.name} · turn ${i + 1} of ${t.turns.length} · ${many(l.length, 'call')}`, l)
+      return prompt && item(oneLine(prompt.text) || prompt.text, `${t.name} · turn ${i + 1} of ${t.turns.length} · ${many(l.length, 'call')}`, l, at(l))
     })).filter(Boolean)
     const { noCall, noPrompt, noPrice: unpriced, damaged } = s.incomplete
     return [tool, {
@@ -49,10 +52,10 @@ export function overview(records) {
       effort: Object.fromEntries([...group(calls, c => c.effort)].map(([level, l]) => [level, split(l)])),
       start: times.reduce((a, b) => Math.min(a, b), Infinity), end: times.reduce((a, b) => Math.max(a, b), 0),
       unpriced: unpriced.length && many(unpriced.length, unpriced.every(c => c.model === 'codex-auto-review') ? 'reviewer call' : 'call') + ' not priced',
-      projects: top([...group(talks, t => t.cwd).values()].map(l => item(l[0].project, many(l.length, 'conversation'), l.flatMap(t => t.calls))), 25),
-      conversations: top(talks.map(t => item(t.name, `${t.project} · ${many(t.turns.length, 'turn')} · ${many(t.calls.length, 'call')}`, t.calls)), 25),
+      projects: top([...group(talks, t => t.cwd).values()].map(l => item(l[0].project, many(l.length, 'conversation'), l.flatMap(t => t.calls), { project: spikes.projects.find(p => p.cwd === l[0].cwd) })), 25),
+      conversations: top(talks.map(t => item(t.name, `${t.project} · ${many(t.turns.length, 'turn')} · ${many(t.calls.length, 'call')}`, t.calls, at(t.calls))), 25),
       prompts: top(prompts, 25),
-      spikes: spikesOf(talks, c => kinds(c, tool)),
+      spikes,
       // What the traces hold only in part: name, count, amount, whether the total has it, and what is missing.
       incomplete: [
         noPrompt.length && ['No readable prompt', many(noPrompt.length, 'call'), sum(noPrompt, c => c.cost), true, 'The call and its tokens are there, the prompt before it can’t be read.' + (tool === 'codex' ? ' Codex stores prompts to its subagents encrypted.' : '')],

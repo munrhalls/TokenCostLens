@@ -4,7 +4,7 @@
 
 It shows Claude Code cost, Codex CLI cost and token usage, read from the traces on your computer.
 
-![The Costs screen for Claude Code: the total at API list price, then the top projects, conversations and jumps in cost, each with a bar in greys for the kinds of tokens](docs/screenshot.png)
+![The Costs page for Claude Code: the total at API list price, the split between models, and what went to cache re-writes, output, cache reads and cache writes](docs/screenshot.png)
 
 The screenshot is made from invented traces.
 
@@ -22,19 +22,23 @@ Options: `--no-open` doesn't open the browser, `--port <number>` sets the port, 
 
 ### What did one Claude Code conversation cost?
 
-Open the Claude Code tab, then a project, then the conversation: it shows its total at API list price and every call in order. Costs that don't open to a prompt are left out of that total and listed under Incomplete traces.
+Click it under Top 25 conversations, or click its project and then its column: it shows the total at API list price, its subagents included, and every call in order with the prompt behind it. **Check this number** on a call shows each token count, its price and the line in the trace.
 
 ### What did Codex CLI cost?
 
-The Codex tab shows the total at API list price for the Codex traces on your computer, and opens it by project, conversation and call.
+The Codex switch shows the total at API list price for the Codex traces on your computer, with the same lists.
 
 ### Which prompt cost the most?
 
-Costs are counted per call. In a conversation the calls are listed most expensive first, each by the prompt before them.
+The Costs page lists the top 25 prompts, each with all the calls it took. Click one to see those calls.
 
 ### Where do my costs spike?
 
 The Costs page has a Cost spikes section: the projects, conversations, prompts and calls that cost at least 5x the average of their level. Each spike opens in its conversation, with the prompt before it, the pause before it and what its cost is made of.
+
+### What does thinking effort cost?
+
+The Costs page splits the total by the thinking effort recorded for each call, and by model within each level.
 
 ### Is it my bill?
 
@@ -68,9 +72,10 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 
 ## What it shows
 
-- **Claude Code and Codex, each on its own tab:** total, project, conversation, call, prompt. Every amount opens the next level.
-- **The biggest first:** the top projects, conversations and jumps in cost from one call to the next.
-- **Check this number,** on every call: each token count, its list price, the sum, and the raw line in the trace.
+- **Claude Code and Codex, each on its own side:** the total, split by model, by cache and output, and by thinking effort.
+- **Cost spikes:** what costs at least 5x the average, on four levels: projects, conversations, prompts and calls.
+- **The top 25 projects, conversations and prompts.** Each opens down to its calls.
+- **Check this number,** on a call: each token count, its list price, the sum, and the raw line in the trace.
 - **Incomplete traces:** costs without a call, calls without a readable prompt or a public price, and damaged lines, with their amounts where there are any.
 
 ## Limits

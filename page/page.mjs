@@ -77,7 +77,7 @@ const oneLine = s => s.replace(/\s+/g, ' ').slice(0, 140)
 const projectItem = p => ({ url: p.url, name: p.name, small: (p.cwd ? p.cwd + ' · ' : '') + many(p.conversations.length, 'conversation'), cost: p.total, parts: partsOf(p.conversations.flatMap(c => c.calls)) })
 const talkItem = c => ({ url: c.url, name: c.title, small: (c.cwd ? c.cwd + ' · ' : '') + many(c.calls.length, 'call'), cost: c.total, parts: partsOf(c.calls) })
 const callItem = (c, name) => ({ url: c.url, name: name ?? oneLine(c.prompt.text), small: 'Call ' + c.number + (facts(c) ? ' · ' + facts(c) : ''), cost: c.cost, parts: partsOf([c]) })
-const crumbs = (tool, ...rest) => { const d = el('div', 'crumbs', link('#/' + tool, 'All costs')); rest.forEach(x => d.append(' › ', x)); return d }
+const crumbs = (tool, ...rest) => { const all = el('a', '', 'All costs'); all.href = '/costs#' + tool; const d = el('div', 'crumbs', all); rest.forEach(x => d.append(' › ', x)); return d }
 const title = text => { const h = el('h1', '', text); h.tabIndex = -1; return h }
 
 // Screens

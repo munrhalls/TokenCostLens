@@ -48,15 +48,15 @@ export function gaps({ groups, timeless }, total, data, tool) {
   const out = groups.filter(g => !g.counted), max = Math.max(...groups.map(g => g.cost ?? 0)), all = []
   const left = out.map(g => g.kind === 'noCall' ? usd(g.cost) : g.kind === 'noPrice' ? many(g.number, 'call') + ' without a price' : 'any cost in ' + many(g.number, 'damaged line'))
   let opened = null
-  const shut = () => { opened?.slot.remove(); opened?.row.setAttribute('aria-expanded', 'false'); opened?.row.removeAttribute('aria-current'); opened = null }
+  const shut = () => { opened?.names.append(...opened.tail.children); opened?.tail.remove(); opened?.slot.remove(); opened?.row.setAttribute('aria-expanded', 'false'); opened?.row.removeAttribute('aria-current'); opened = null }
   const kind = g => {
     const [name, what] = WHAT[g.kind](g, tool), bar = el('i'), inside = el('div', 'inside'), names = el('ul', 'names')
     const b = el('button', 'sort', el('span', 'what', el('b', '', name), el('small', '', what)),
       el('span', 'track', g.cost ? bar : null, el('b', '', g.cost != null ? usd(g.cost) : g.kind === 'noPrice' ? many(g.count, 'token') : 'Unknown cost'), el('span', '', `${g.counted ? 'in the total' : 'not in the total'} · ${many(g.number, g.one)}`)))
     b.type = 'button'
     b.ariaExpanded = 'false'
-    bar.style.width = Math.max(1, 180 * g.cost / max) + 'px'
-    const box = el('div', 'kind', b, inside), rows = g.items.slice(0, MOST).map((x, i) => {
+    if (g.cost) bar.style.width = `max(1px, var(--bar) * ${g.cost / max})`
+    const rows = g.items.slice(0, MOST).map((x, i) => {
       const row = el('a', '', el('span', '', el('b', '', x.name)), el('b', '', amount(g, x)), el('small', '', x.small))
       row.tabIndex = 0
       row.title = x.name
@@ -67,10 +67,12 @@ export function gaps({ groups, timeless }, total, data, tool) {
         shut()
         if (again) return
         const slot = el('div', 'slot', view(g, x, data, tool, () => { shut(); row.focus({ preventScroll: true }); row.scrollIntoView({ block: 'center', behavior: 'smooth' }) }))
-        opened = { row, slot }
+        // Right under the clicked row: the rows after it wait below, in a list of their own.
+        const tail = el('ul', 'names', ...rows.slice(i + 1))
+        opened = { row, slot, names, tail }
         row.setAttribute('aria-expanded', 'true')
         row.setAttribute('aria-current', 'true')
-        box.append(slot)
+        names.after(slot, tail)
         // What closed above may have moved the row: first back to where it was, then up to the header.
         scrollBy({ top: row.getBoundingClientRect().top - y, behavior: 'instant' })
         row.scrollIntoView({ block: 'start', behavior: 'smooth' })
@@ -110,7 +112,7 @@ export function gaps({ groups, timeless }, total, data, tool) {
       for (const k of all) { k.inside.hidden = !(show && k.b === b); k.b.ariaExpanded = String(!k.inside.hidden) }
       scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' })
     }
-    return box
+    return el('div', 'kind', b, inside)
   }
   const words = [['Trace', `The file ${APP[tool]} writes on this computer while it works. Every cost on this page is read from these files.`], ...groups.map(g => [WHAT[g.kind](g, tool)[0], meaning(g, tool)])]
   return el('section', 'list gaps', ...titled('Incomplete traces', words),

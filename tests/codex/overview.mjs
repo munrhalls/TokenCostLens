@@ -46,14 +46,15 @@ test('The overview includes priced calls without prompts and lists reviewer call
   const side = overview(records).codex
   assert.equal(side.total, 0.12)
   assert.equal(side.unpriced, '1 reviewer call not priced')
-  assert.deepEqual(side.incomplete.map(row => row.slice(0, 4)), [
-    ['No readable prompt', '1 call', 0.04, true],
-    ['No public price', '1 call', '1,000 tokens', false]
+  const listed = side => side.incomplete.map(g => [g.kind, g.number, g.cost ?? g.count, g.counted, g.items.map(x => x.name)])
+  assert.deepEqual(listed(side), [
+    ['noPrice', 1, 1000, false, ['Conversation without a title']],
+    ['noPrompt', 1, 0.04, true, ['Compare']]
   ])
 
   const firstHour = overview(records, { from: Date.parse(first), to: Date.parse(later) }).codex
   const nextHour = overview(records, { from: Date.parse(later), to: Date.parse('2026-12-01T12:00:00Z') }).codex
-  assert.deepEqual(firstHour.incomplete, side.incomplete)
+  assert.deepEqual(listed(firstHour), listed(side))
   assert.equal(nextHour.total, 0.08)
   assert.deepEqual(nextHour.incomplete, [])
 })
@@ -90,4 +91,13 @@ test('Two sessions in one project stay separate when a helper runs in the first.
   assert.deepEqual(side.conversations.map(c => [c.name, c.cost]), expected)
   assert.deepEqual(side.prompts.map(p => [p.name, p.cost]), expected)
   assert.equal(side.effort.low['gpt-6.3-astra'].output, 0.12)
+})
+
+test('Reviews without a price are listed under the conversation they reviewed, the most tokens first.', () => {
+  const inSession = (row, session_id) => ({ ...row, payload: { ...row.payload, session_id } }), usage = output_tokens => ({ input_tokens: 0, output_tokens })
+  const main = trace([prompt('a', 'Plant'), inSession(call('a', 'one', usage(1000)), 's1')], 'plant.jsonl')
+  const reviews = [['r1', 's1', 300], ['r2', 's1', 400], ['r3', 's2', 500]].map(([id, session, tokens]) => trace([inSession(call(id, id, usage(tokens), 'codex-auto-review'), session)], id + '.jsonl'))
+  const [gap] = overview([main, ...reviews]).codex.incomplete
+  assert.equal(gap.reviews, true)
+  assert.deepEqual(gap.items.map(x => [x.name, x.calls, x.count, x.file]), [['Plant', 2, 700, 'r2.jsonl'], ['Conversation without a title', 1, 500, 'r3.jsonl']])
 })

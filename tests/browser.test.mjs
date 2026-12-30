@@ -58,8 +58,15 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
   const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
   t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
   const url = await new Promise((resolve, reject) => {
-    app.stdout.on('data', d => { const m = String(d).match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)costs$/m); if (m) resolve(m[1]) })
-    app.on('exit', () => reject(Error('the app stopped')))
+    let output = ''
+    const timer = setTimeout(() => reject(Error('No app URL in 60 seconds: ' + output)), 60000)
+    app.once('error', e => { clearTimeout(timer); reject(e) })
+    app.stdout.on('data', d => {
+      output += d
+      const m = output.match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)costs$/m)
+      if (m) { clearTimeout(timer); resolve(m[1]) }
+    })
+    app.once('exit', () => { clearTimeout(timer); reject(Error('the app stopped')) })
   })
   let ran = 0
   for (const [browserName, engine, options] of BROWSERS) {
@@ -79,13 +86,20 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     await page.goto(url)
     await page.waitForSelector('html[data-ready="yes"]')
 
-    const place = () => page.evaluate(() => location.hash), go = hash => page.evaluate(h => new Promise(done => { if (location.hash === h) return done(); addEventListener('hashchange', () => done(), { once: true }); location.hash = h }), hash)
-    // A click changes the address first and draws the new screen a moment later: wait for both.
-    const click = async target => {
-      await page.evaluate(() => { window.drawn = new Promise(done => addEventListener('hashchange', () => done(), { once: true })) })
-      await target.click()
-      await page.evaluate(() => window.drawn)
+    const place = () => page.evaluate(() => location.hash)
+    // Wait for the app's hashchange handler to finish, with Playwright's timeout.
+    const navigate = async action => {
+      await page.evaluate(() => {
+        window.drawn = false
+        addEventListener('hashchange', () => { window.drawn = true }, { once: true })
+      })
+      await action()
+      await page.waitForFunction(() => window.drawn)
     }
+    const go = async hash => {
+      if (await place() !== hash) await navigate(() => page.evaluate(h => { location.hash = h }, hash))
+    }
+    const click = target => navigate(() => target.click())
     const openRows = async tool => {
       const more = page.getByRole('button', { name: /^Everything else/ })
       while (await more.count()) { await more.first().focus(); await page.keyboard.press('Enter') }
@@ -127,7 +141,14 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
         if (tool === 'codex') assert.equal(costs.get(await place()).toFixed(2), level === '/x/' ? '0.21' : '0.89')
       }
       await page.getByRole('button', { name: 'Show the raw line' }).last().click()
-      await page.locator('.raw', { hasText: 'output_tokens' }).waitFor()
+      const raw = page.locator('.raw', { hasText: 'output_tokens' })
+      await raw.waitFor()
+      if (tool === 'codex') {
+        // The largest call is the seventh basket in the archived grapes conversation.
+        const { response_id, usage } = JSON.parse(await raw.textContent()).payload
+        assert.equal(response_id, 'resp-codex-6-6')
+        assert.equal(usage.output_tokens, 4900)
+      }
       const at = await place(), shown = await page.locator('h1').innerText()
       await page.goBack()
       assert.ok((await place()).includes('/c/'))

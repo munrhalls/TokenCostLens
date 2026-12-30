@@ -86,16 +86,17 @@ export function strip(tools, slice, pick, follow) {
   }
   const month = (d, add) => new Date(d.getFullYear(), d.getMonth() + add, 1).getTime()
   const quick = (name, s) => { const e = el('button', 'pill', name); e.type = 'button'; e.onclick = () => pick(s); e.setAttribute('aria-pressed', String(s?.from === slice?.from && s?.to === slice?.to)); return e }
-  const title = (name, how, ...more) => el('div', 'how', el('b', '', name), how, ...more)
-  const out = el('div', 'strip', el('div', 'said', what, amounts, el('div', 'quick', quick('Today', { from: today, to: end }), quick('Last 7 days', { from: Math.max(first, dayOf(now, -6)), to: end }), quick('All time', null))))
+  const title = (name, how, ...more) => el('div', 'how', el('b', '', name), how, ...more.filter(Boolean))
+  const out = el('div', 'strip', el('div', 'said', what, amounts))
+  const quicks = el('div', 'quick', quick('Today', { from: today, to: end }), quick('Last 7 days', { from: Math.max(first, dayOf(now, -6)), to: end }), quick('All time', null)), many = days.length - 1 > FIT
 
   // More days than fit side by side: months first, and under them the days around the chosen time, or the last ones.
   let shown = days
-  if (days.length - 1 > FIT) {
+  if (many) {
     const months = [first]
     while (months.at(-1) < end) months.push(Math.min(end, month(new Date(months.at(-1)), 1)))
     const every = Math.ceil((months.length - 1) / 30), of = whole && { from: Math.max(first, month(new Date(whole.from), 0)), to: Math.min(end, month(new Date(whole.to - 1), 1)) }
-    out.append(title('Cost per month', 'Click a month, or drag across several.'), above(months, d => d.getFullYear(), t => text(t, { year: 'numeric' }), (d, add) => new Date(d.getFullYear() + add, 0, 1).getTime()),
+    out.append(title('Cost per month', 'Click a month, or drag across several.', quicks), above(months, d => d.getFullYear(), t => text(t, { year: 'numeric' }), (d, add) => new Date(d.getFullYear() + add, 0, 1).getTime()),
       row('Months', months, of, (t, i) => i % every ? '' : text(t, { month: 'short' }), pick))
     const inView = view && view.from >= first && (!whole || (whole.from >= view.from && whole.to <= view.to))
     if (whole && days.filter(d => d >= whole.from && d < whole.to).length > FIT) shown = null
@@ -109,7 +110,7 @@ export function strip(tools, slice, pick, follow) {
       shown = days.filter(d => d >= view.from && d <= view.to)
     }
   }
-  if (shown) out.append(title('Cost per day', 'Click a day, or drag across several.'), above(shown, d => d.getMonth(), (t, n) => text(t, { month: n > 4 ? 'long' : 'short' }), month), row('Days', shown, whole, t => String(new Date(t).getDate()), pick))
+  if (shown) out.append(title('Cost per day', 'Click a day, or drag across several.', many ? null : quicks), above(shown, d => d.getMonth(), (t, n) => text(t, { month: n > 4 ? 'long' : 'short' }), month), row('Days', shown, whole, t => String(new Date(t).getDate()), pick))
   if (whole && Math.round((whole.to - whole.from) / 864e5) <= 2) {
     const hours = []
     for (let t = whole.from; t <= whole.to; t += 36e5) hours.push(t)

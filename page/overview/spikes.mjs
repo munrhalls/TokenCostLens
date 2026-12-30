@@ -158,7 +158,7 @@ const spikeLine = (l, x, tool) => {
 const lead = data => { const l = data.levels[1]; return l.spikes.length ? el('p', 'lead', `${n(l.spikes.length)} of your ${many(l.all, l.one)} cost ${Math.round(100 * l.cost / data.total)}% of the total.`) : null }
 // What the words of a section mean, behind one button beside its title. It opens in place, so it never covers anything.
 const APP = { claude: 'Claude Code', codex: 'Codex' }
-const LEVEL = {
+export const LEVEL = {
   projects: tool => ['Project', `A folder you worked in with ${APP[tool]}. Its cost is all the conversations started there.`],
   conversations: tool => ['Conversation', `One session with ${APP[tool]}, from its first prompt to its last.`],
   prompts: () => ['Prompt', 'One message that starts work: yours, another agent’s or an automatic one.'],
@@ -170,11 +170,11 @@ const GROWS = {
   exp1h: 'The longer the conversation, the more it costs.', exp5m: 'The longer the conversation, the more it costs.',
   input: 'Big when much of the conversation is not in the cache.', output: 'Big when it writes or thinks a lot.',
 }
-const terms = tool => (tool === 'codex' ? ['read', 'write', 'input', 'output'] : ['write', 'read', 'exp1h', 'exp5m', 'input', 'output'])
+export const terms = tool => (tool === 'codex' ? ['read', 'write', 'input', 'output'] : ['write', 'read', 'exp1h', 'exp5m', 'input', 'output'])
   .map(k => [k === 'input' && tool === 'claude' ? 'Input, search' : SORT[k][0], `${SORT[k][1]}${k === 'input' && tool === 'claude' ? ', and web searches' : ''}. ${GROWS[k]}`])
 // Counted, not guessed: which part was the biggest in each call spike.
 const causes = calls => 'The biggest part of its cost anatomy.' + (calls.spikes.length ? ` In your ${many(calls.spikes.length, 'call spike')}: ` + [...calls.sorts].sort((a, b) => b[1] - a[1]).map(([k, count]) => `${SORT[k][0].toLowerCase()} in ${n(count)}`).join(', ') + '.' : '')
-function titled(title, rows, tag = 'h2') {
+export function titled(title, rows, tag = 'h2') {
   const b = el('button', 'explain', 'Explanation'), list = el('dl', 'meaning', ...rows.map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v))))
   b.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M10 9v5.5"/><path d="M10 5.7v.1"/></svg>')
   b.type = 'button'

@@ -1,5 +1,5 @@
 import { overview } from '/page/overview/data.mjs'
-import { details, detailsUrl, el, pct, projectView, section, talkView, usd } from '/page/overview/spikes.mjs'
+import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
 // Data: { total, start, end, unpriced?, split, effort, projects, conversations, prompts }. A split is dollars by model, then by kind of cost; effort is a split per level.
@@ -19,7 +19,7 @@ const TOOLS = {
       if (used.length < 4) return used
       return [...used.slice(0, 2), { name: 'Other', color: '#dd8058', label: '#b4532c', has: m => !used[0].has(m) && !used[1].has(m) }]
     },
-    rows: [['Cache write', 'write'], ['Output', 'output'], ['Cache read', 'read'], ['1h re-write', 'exp1h'], ['Input, search', 'input', 'search'], ['5min re-write', 'exp5m']],
+    rows: [['Cache write', 'write'], ['Output', 'output'], ['Cache read', 'read'], ['1h cache re-write', 'exp1h'], ['Input, search', 'input', 'search'], ['5min cache re-write', 'exp5m']],
   },
   codex: {
     title: 'Your Codex costs', step: 96,
@@ -110,19 +110,23 @@ function modelPie(tool, split) {
   return el('div', 'model', el('h3', '', 'Model'), svg(`${-R - 2} ${-R - 16} 536 ${h}`, 536, h, models.map(m => `${m.name} ${usd(m.v)}`).join(', '), pie + over + labels))
 }
 
-function costBars(tool, split) {
+function costBars(tool, split, words) {
   const rows = tool.rows.map(([name, ...kinds]) => [name, sum(Object.values(split).flatMap(m => kinds.map(k => m[k] ?? 0)))]).sort((a, b) => b[1] - a[1])
-  const t = sum(rows.map(r => r[1])), max = rows[0][1] || 1, LEFT = 162, W = 520, H = (rows.length - 1) * tool.step + 60
+  const t = sum(rows.map(r => r[1])), max = rows[0][1] || 1, LEFT = 240, W = 536, H = (rows.length - 1) * tool.step + 60
   const body = rows.map(([name, v], i) => {
-    const y = i * tool.step, w = 240 * v / max, p = pct(v, t), on = w >= 120
+    const y = i * tool.step, w = 170 * v / max, p = pct(v, t), on = w >= 85
     return text(0, y + 36, name, i ? '' : 'font-weight="700"') + `<rect x="${LEFT}" y="${y + 10}" width="${w}" height="38" fill="#4a4a4a"/>`
       + (on ? text(LEFT + w / 2, y + 37, p, 'text-anchor="middle" fill="#fff"') : '')
       + text(LEFT + w + 10, y + 36, on ? usd(v) : `${usd(v)}<tspan dx="8" fill="#777">/</tspan><tspan dx="8">${p}</tspan>`)
   }).join('') + `<path d="M${LEFT - .5} 0 V${H}" stroke="${INK}"/>`
-  return el('div', 'cache', el('h3', '', 'Cache and output'), svg(`0 0 ${W} ${H}`, W, H, rows.map(([name, v]) => `${name} ${usd(v)}`).join(', '), body))
+  return el('div', 'cache', ...(words ? titled('Cache and output', words, 'h3') : [el('h3', '', 'Cache and output')]), svg(`0 0 ${W} ${H}`, W, H, rows.map(([name, v]) => `${name} ${usd(v)}`).join(', '), body))
 }
 // The levels of both tools, highest first. A level that isn't here yet is shown under its own name, after these.
 const LEVELS = { persistent: 'Persistent', ultra: 'Ultra', max: 'Max', xhigh: 'Extra high', high: 'High', medium: 'Medium', low: 'Low', minimal: 'Minimal', none: 'None' }
+const EFFORT = [
+  ['Thinking effort', 'How much the model is asked to think before it answers. Each call is counted at the level written in its trace.'],
+  ['Amount', 'The whole cost of the calls at that level, not only their thinking.'],
+]
 function effortBars(tool, effort) {
   const known = Object.keys(LEVELS), others = Object.keys(effort).filter(k => k && !known.includes(k))
   const rows = [...known, ...others, ''].filter(k => effort[k]).map(k => {
@@ -141,9 +145,9 @@ function effortBars(tool, effort) {
     }
     return text(0, y + 36, r.name, r.v === max ? 'font-weight="700"' : '') + bar + text(x + 10, y + 36, `${usd(r.v)}<tspan dx="8" fill="#777">/</tspan><tspan dx="8">${pct(r.v, t)}</tspan>`)
   }).join('') + `<path d="M${LEFT - .5} 0 V${H}" stroke="${INK}"/>`
-  return el('div', 'effort', el('h3', '', 'Thinking effort'), svg(`0 0 ${W} ${H}`, W, H, rows.map(r => `${r.name} ${usd(r.v)}`).join(', '), body))
+  return el('div', 'effort', ...titled('Thinking effort', effort[''] ? [...EFFORT, ['Not recorded', 'Calls whose trace names no level.']] : EFFORT, 'h3'), svg(`0 0 ${W} ${H}`, W, H, rows.map(r => `${r.name} ${usd(r.v)}`).join(', '), body))
 }
-const charts = (tool, split) => el('div', 'pies', modelPie(tool, split), costBars(tool, split))
+const charts = (tool, split, words) => el('div', 'pies', modelPie(tool, split), costBars(tool, split, words))
 
 const together = splits => {
   const all = {}
@@ -152,7 +156,7 @@ const together = splits => {
 }
 
 function list(tool, title, items, spikes, id) {
-  const max = Math.max(...items.map(x => x.cost)), section = el('section', 'list', el('h2', '', title))
+  const max = Math.max(...items.map(x => x.cost)), word = title.split(' ').at(-1), section = el('section', 'list', ...titled(title, [LEVEL[word](id), ['Model, Cache and output', items.length > 1 ? `The two charts under the list add up only these ${items.length} ${word}.` : 'The two charts under the list show only this one.']]))
   // A row opens under itself, one at a time in each list.
   let view = null, opened = null
   const close = () => { view?.drop?.(); view?.remove(); opened?.setAttribute('aria-expanded', 'false'); view = opened = null }
@@ -230,7 +234,7 @@ function show() {
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
-  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split) : null, some ? effortBars(tool, d.effort) : null),
+  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null),
     ...(some ? [section(d.spikes, id)] : []),
     ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
     ...(d?.incomplete.length ? [incomplete(d.incomplete, id)] : []))

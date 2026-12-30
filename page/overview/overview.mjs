@@ -291,7 +291,9 @@ function show() {
     return
   }
   const range = progress || (ever.length ? when('band', slice ? period() : `All time, ${date(Math.min(...ever.map(t => t.start)))} – ${date(Date.now())}`) : some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
-  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, !progress && (some || slice) && d?.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null, progress ? null : reset()), some || slice ? el('div', 'range price', 'Total cost, at API list price') : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
+  const quota = el('a', '', 'Why no quota?')
+  quota.href = `/page/how.html#${id}-quota`
+  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, !progress && (some || slice) && d?.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null, progress ? null : reset()), some || slice ? el('div', 'range price', 'API list price · ', quota) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')

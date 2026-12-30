@@ -79,7 +79,7 @@ export function readOpenai(page) {
 
 // Adds a row for each new model and each changed price, dated now. Returns what changed. A model that left the page keeps its rows.
 export function update(list, pages, now) {
-  const changes = []
+  const changes = [], before = structuredClone(list.models)
   for (const [tool, found] of Object.entries(pages)) {
     const known = Object.keys(list.models).filter(n => n.startsWith('claude') === (tool === 'claude'))
     if (known.filter(n => found.has(n)).length < known.length / 2) throw Error('Most models are missing from the page: ' + PAGES[tool])
@@ -95,6 +95,8 @@ export function update(list, pages, now) {
     }
   }
   list.checked = now
+  // The one thing that must never happen: a price that earlier calls were given is gone or different.
+  for (const [name, rows] of Object.entries(before)) if (!same(list.models[name]?.slice(0, rows.length), rows)) throw Error('An earlier price changed: ' + name)
   if (!valid(list)) throw Error('The new list is not valid')
   return changes
 }

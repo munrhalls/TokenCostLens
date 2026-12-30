@@ -46,7 +46,7 @@ No. It is API list price × the recorded tokens, also for calls covered by a sub
 
 ### Does anything leave the computer?
 
-The app sends nothing out. Each time you open it, it downloads the newest price list from GitHub: nothing about you or your traces is in that request. Without internet it uses the prices it has. A coding agent that runs `--json` sends what it reads to its provider.
+No. The app sends nothing out. All it downloads is the public price list, and it also works without internet. A coding agent that runs `--json` sends what it reads to its provider.
 
 ## For coding agents
 
@@ -66,7 +66,7 @@ So this version shows only what the traces hold, and keeps the incomplete parts 
 
 ## It stays on your computer
 
-![npx tokencostlens downloads the code from npm, and the newest price list each time you open it. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/local.svg)
+![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/local.svg)
 
 It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/sessions` and `~/.codex/archived_sessions`, and Codex's conversation names in `~/.codex/session_index.jsonl`, or the folders under `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. It writes no files and has no account and no telemetry. Links to the price pages and to GitHub go online when you click them.
 
@@ -81,7 +81,7 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 ## Limits
 
 - The dollars are API list price × recorded tokens. They are not your bill.
-- Each call uses the list price of the time it was made. The official pages are read every 3 hours, and a new price counts from the first time it was read, so it can start a few hours late. Calls before 27 December 2026 use the prices of that day, and the earlier calls of a new model use its first price.
+- Each call keeps the list price of its own time. Prices are checked daily, and a new price only counts for calls after it. Calls before 27 December 2026 use the prices of that day.
 - The traces don't record the tokens of one file or tool result, or why a call cost what it did.
 - Codex’s web searches are not in its total.
 - Codex writes no cost total to compare with, and its prompts to subagents are encrypted.

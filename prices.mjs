@@ -3,7 +3,7 @@
 // Rows are only ever added, so a new price never changes the cost of an earlier call.
 import fs from 'node:fs'
 
-// .github/workflows/prices.yml reads both official pages every 3 hours and keeps the newest list here.
+// .github/workflows/prices.yml reads both official pages once a day and keeps the newest list here.
 const NEWEST = process.env.TOKENCOSTLENS_PRICES ?? 'https://raw.githubusercontent.com/munrhalls/TokenCostLens/prices/prices.json'
 
 // The list that came with the app, until refresh() gets a newer one. `fresh`: the last refresh worked.

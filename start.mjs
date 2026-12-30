@@ -26,7 +26,7 @@ Usage: tokencostlens [options]
 It reads the traces in ~/.claude/projects, ~/.codex/sessions and
 ~/.codex/archived_sessions, and the conversation names in
 ~/.codex/session_index.jsonl, or under CLAUDE_CONFIG_DIR and CODEX_HOME.
-It downloads the newest price list from GitHub and sends nothing.
+It sends nothing. All it downloads is the public price list.
 --json has project names, no prompts, titles or full paths; an agent that
 runs it sends what it reads to its provider.`
 

@@ -77,7 +77,7 @@ const head = (what, name, sub, close) => el('div', 'head', el('h2', '', el('span
 const chartTitle = (title, note) => el('div', 'chart-title', el('h3', '', title), el('p', '', note))
 
 // One conversation as columns, one per call. The open call's surroundings are told below, in the order they happened.
-function talkView(data, tool, start, close) {
+export function talkView(data, tool, start, close) {
   const { talk } = start, { calls } = talk, line = data.line.Calls, hue = HUE[tool], spikes = calls.filter(c => c.cost >= line)
   let at = start
   const chart = columns(calls.map(c => [c.cost, c.index]), line, {
@@ -107,6 +107,11 @@ function talkView(data, tool, start, close) {
     if (previous?.prompt !== prompt) { before(); asked() } else { asked(); before() }
     const list = facts(rows), tokens = at.tokens[[0, 1, 1, 1, 2, 3][most]]
     list.append(el('dt', 'now', `Call ${n(index + 1)}`), el('dd', 'now', `${usd(at.cost)}, with ${many(tokens, 'token')} ${PART[most]}`, at.did ? el('span', '', at.did) : null), el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))
+    // The call's own screen: every token count, its list price and the line in the trace.
+    const check = el('a', 'pill', 'Check this number')
+    check.href = '/' + at.url
+    check.target = '_blank'
+    list.append(el('dt', '', ''), el('dd', '', check))
     told.replaceChildren(list)
   }
   go(start)
@@ -117,7 +122,7 @@ function talkView(data, tool, start, close) {
 }
 
 // One project as columns, one per conversation. A conversation spike opens as above.
-function projectView(data, tool, project, close) {
+export function projectView(data, tool, project, close) {
   const box = el('div', 'talk'), line = data.line.Conversations, { talks } = project, dark = talks.filter(t => t.cost >= line).length
   let open = null
   const shut = () => { open?.remove(); open = null }

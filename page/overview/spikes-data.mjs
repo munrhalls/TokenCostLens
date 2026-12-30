@@ -30,7 +30,7 @@ function talkOf({ name, project, cwd, calls }, split) {
     const prompt = prompts.get(key), gap = c.time && before?.time ? (c.time - before.time) / 1000 : 0
     if (typeof key !== 'object' && c.prompt && (!prompt.asked || (prompt.asked.from !== 'you' && c.prompt.from === 'you'))) prompt.asked = c.prompt
     const call = {
-      talk, prompt, index: i, cost: c.cost, time: c.time, gap, did: c.did ?? '',
+      talk, prompt, index: i, raw: c, url: c.url, cost: c.cost, time: c.time, gap, did: c.did ?? '',
       kinds: [d.read, d.write, d.exp1h, d.exp5m, d.input + d.search, d.output],
       tokens: [c.tokens.cacheRead, c.tokens.cacheWrite5m + c.tokens.cacheWrite1h, c.tokens.input, c.tokens.output],
       before: [...(gap >= 300 ? [pause(gap) + ' without a call'] : []), ...(c.events ?? []).map(e => e.text)].join(' · '),
@@ -95,7 +95,7 @@ export function spikesOf(talks, split) {
   const items = {
     Projects: [...folders.values()].map(list => {
       const byTime = list.sort((a, b) => (a.calls[0].time ?? 0) - (b.calls[0].time ?? 0)), calls = byTime.flatMap(t => t.calls)
-      return { name: list[0].where, where: many(list.length, 'conversation'), talks: byTime, calls, cost: cost(calls), time: byTime[0].calls[0].time }
+      return { name: list[0].where, cwd: list[0].cwd, where: many(list.length, 'conversation'), talks: byTime, calls, cost: cost(calls), time: byTime[0].calls[0].time }
     }),
     Conversations: all.map(t => item(t, t.title, t.where, t.calls)),
     Prompts: all.flatMap(t => t.prompts.map(p => ({ ...item(t, p.name, p.name.slice(0, 40) === t.title.slice(0, 40) ? t.where : t.title, p.calls), prompt: p }))),
@@ -116,5 +116,6 @@ export function spikesOf(talks, split) {
       kinds: x => kindsOf(x ? x.calls : spikes.flatMap(s => s.calls)), facts: x => facts(level, x, line),
     }
   })
-  return { total, line, levels }
+  // Every project and conversation, for the lists that open one.
+  return { total, line, levels, talks: all, projects: items.Projects }
 }

@@ -167,7 +167,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     await page.locator('.switch a', { hasText: 'Claude Code' }).click()
     for (const level of ['projects', 'conversations', 'prompts', 'calls']) {
       await page.getByRole('link', { name: 'View details: ' + level }).click()
-      await page.getByRole('heading', { name: `All ${level}, oldest first` }).waitFor()
+      await page.getByRole('heading', { name: `All ${level}`, exact: true }).waitFor()
       await page.locator('.biggest button').first().click()
       if (level === 'projects') {
         const chart = page.locator('.talk svg'), { width, height } = await chart.boundingBox()
@@ -179,6 +179,23 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       assert.doesNotMatch(await page.locator('main').innerText(), /undefined|NaN|\[object/)
       await page.getByRole('link', { name: 'All costs' }).click()
       await page.getByRole('heading', { name: 'Cost spikes' }).waitFor()
+    }
+    // Every list on the Costs page: a row opens with the same amount, down to a prompt and its "Check this number".
+    for (const list of ['projects', 'conversations', 'prompts']) {
+      const row = page.locator('section.list', { has: page.getByRole('heading', { name: 'Top 25 ' + list }) }).locator('.item').first()
+      const amount = await row.locator('.track b').innerText()
+      await row.click()
+      const view = page.locator('.list .talk').first()
+      if (list === 'projects') {
+        const chart = view.locator('svg'), { width, height } = await chart.boundingBox()
+        assert.ok((await view.innerText()).includes(amount), list)
+        await chart.click({ position: { x: width / 2, y: height / 2 } })
+      } else if (list === 'conversations') assert.ok((await view.innerText()).includes(amount), list)
+      const talk = page.locator('.list .talk').last()
+      assert.match(await talk.innerText(), /Count the grapes in basket \d for claude/, list)
+      assert.match(await talk.getByRole('link', { name: 'Check this number' }).getAttribute('href'), /^\/#\/claude\/x\/grapes\/\d$/, list)
+      await row.click()
+      assert.equal(await page.locator('.list .talk').count(), 0, list)
     }
     await page.locator('.switch a', { hasText: 'Codex' }).click()
     await page.getByText('None of the 7 projects costs 5x the average').waitFor()

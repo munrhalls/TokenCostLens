@@ -40,6 +40,11 @@ main { --free: min(100vh - 661px, (956px + var(--effort, 300px) - 100vh) * 999);
 .list .pies { margin-top: 64px; }
 .item { display: grid; grid-template-columns: 390px 1fr; align-items: center; padding: 12px 0; }
 .item[hidden] { display: none; }
+.item[role=button] { cursor: pointer; margin: 0 -12px; padding-inline: 12px; }
+.item[role=button]:hover, .item[aria-expanded=true] { background: var(--soft); }
+.list .talk { margin: 8px 0 24px; font-size: 18px; line-height: 1.3; scroll-margin-top: 92px; }
+.list .talk h2 { margin: 0; }
+.list .talk svg { display: block; width: 100%; overflow: visible; }
 .who { min-width: 0; padding-right: 16px; font-size: 24px; line-height: 1.25; }
 .who .name { font-weight: 500; }
 .who small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 18px; color: #555; }

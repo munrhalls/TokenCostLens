@@ -1,32 +1,29 @@
 // Opens the Costs page on invented Claude Code traces and compares every amount on it with one worked out here,
 // from the tokens and the prices typed in below. Nothing in this file uses the app's own sums.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { openChrome, startApp } from './app.mjs'
 
-const REPO = fileURLToPath(new URL('..', import.meta.url))
 // Dollars per million: input, written for 5 minutes, written for 1 hour, read from cache, output.
 const PRICE = { 'claude-opus-5-6': [4, 5, 8, .2, 20], 'claude-sonnet-5-6': [2, 2.5, 4, .1, 10], 'claude-haiku-4-5': [1, 1.25, 2, .1, 5], 'claude-fable-5-1': [10, 12.5, 20, .25, 50] }
 const FAMILY = { 'claude-opus-5-6': 'Opus', 'claude-sonnet-5-6': 'Sonnet', 'claude-haiku-4-5': 'Haiku', 'claude-fable-5-1': 'Fable' }
 const [OPUS, SONNET, HAIKU, FABLE] = Object.keys(PRICE)
 
 // One call: minute, model, then tokens in the order of the prices, and what of its write is a re-write of an expired cache.
-// `old`: written as older versions do, without how long the cache lives. `apart`: its web searches are recorded only in the tool result.
+// `effort`: the thinking effort named in the trace. `old`: written as older versions do, without how long the cache lives. `apart`: its web searches are recorded only in the tool result.
 const call = (minute, model, input, w5, w1, read, output, more = {}) => ({ minute, model, input, w5, w1, read, output, ...more })
 const TALKS = [
-  // Its own cost total is exactly its calls and those of its subagent, so nothing is without a call.
+  // Its own cost total is exactly its calls and those of its subagents, so nothing is without a call.
   { file: 'shop/a', folder: '/work/garden', above: 0, turns: [
     [null, [call(0, OPUS, 100000, 0, 0, 0, 10000)]], // before any prompt: in the total, not in the prompts
-    ['Plant the apples', [call(1, OPUS, 5000, 0, 400000, 0, 60000), call(2, OPUS, 1000, 0, 50000, 400000, 90000)]],
-    // 70 minutes later the 1-hour cache is gone: 450,000 of these 500,000 tokens were in it before.
-    ['Water the beans', [call(72, OPUS, 1000, 0, 500000, 0, 20000, { again1h: 450000 })]],
+    ['Plant the apples', [call(1, OPUS, 5000, 0, 400000, 0, 60000), call(2, OPUS, 1000, 0, 50000, 400000, 90000, { effort: 'high' }), call(3, OPUS, 0, 0, 0, 450000, 1000)]],
+    // 69 minutes later the 1-hour cache is gone: 450,000 of these 500,000 tokens were in it before.
+    ['Water the beans', [call(72, OPUS, 1000, 0, 500000, 0, 20000, { again1h: 450000, effort: 'max' })]],
   ] },
-  { file: 'shop/a/subagents/agent-1', folder: '/work/garden', parent: 'a', turns: [['Look up apple trees', [call(1, HAIKU, 300000, 0, 0, 0, 50000)]]] },
+  { file: 'shop/a/subagents/agent-1', folder: '/work/garden', parent: 'a', by: 'Plant the apples', turns: [['Look up apple trees', [call(1, HAIKU, 300000, 0, 0, 0, 50000, { effort: 'high' })]]] },
+  { file: 'shop/a/subagents/agent-2', folder: '/work/garden', parent: 'a', by: 'Water the beans', turns: [['Look up beans', [call(73, HAIKU, 200000, 0, 0, 0, 70000)]]] },
   // As older versions wrote it: the subagent's lines stand in the file of the conversation.
   { file: 'shop/b', folder: '/work/garden', turns: [
     ['Count the carrots', [call(0, SONNET, 3000, 300000, 0, 0, 40300, { old: true }), call(1, HAIKU, 700000, 0, 0, 0, 30000)]],
@@ -36,8 +33,8 @@ const TALKS = [
   ...['bakery', 'candles', 'daisies', 'eggs'].map((word, i) => ({ file: 'shop/' + word, folder: '/work/' + word, turns: [
     ['Open the ' + word, [call(0, [SONNET, HAIKU][i % 2], 201000 * (i + 1), 0, 0, 0, 30000 * (i + 1), [{ searches: 30 }, {}, { searches: 20, apart: true }, {}][i])]],
   ] })),
-  // Its own cost total is $7.25 above its call; one more call has a model without a price; its last line is cut off.
-  { file: 'shop/session/subagents/late', folder: '/work/eggs', above: 7.25, unpriced: 12345, cutOff: true, turns: [['Close the shop', [call(0, OPUS, 0, 0, 0, 0, 200000)]]] },
+  // Its own cost total is $0.75 above its call; one more call has a model without a price; its last line is cut off.
+  { file: 'shop/session/subagents/late', folder: '/work/eggs', above: .75, unpriced: 12345, cutOff: true, turns: [['Close the shop', [call(0, OPUS, 0, 0, 0, 0, 200000)]]] },
 ]
 
 const dollars = c => {
@@ -63,8 +60,8 @@ function trace(talk, id) {
       own.push(c)
       if (c.inside) add(c.minute, { type: 'user', isSidechain: true, message: { role: 'user', content: c.inside } })
       answer(c.minute, c.model, { input_tokens: c.input, output_tokens: c.output, cache_read_input_tokens: c.read, cache_creation_input_tokens: c.w5 + c.w1,
-        ...c.old ? {} : { cache_creation: { ephemeral_5m_input_tokens: c.w5, ephemeral_1h_input_tokens: c.w1 } }, server_tool_use: { web_search_requests: c.apart ? 0 : c.searches ?? 0 } },
-      c.apart ? { type: 'tool_use', id: 'search-' + id, name: 'WebSearch', input: { query: 'flowers' } } : undefined, c.inside ? { isSidechain: true } : {})
+        speed: c.fast ? 'fast' : 'standard', inference_geo: c.us ? 'us' : 'global', ...c.old ? {} : { cache_creation: { ephemeral_5m_input_tokens: c.w5, ephemeral_1h_input_tokens: c.w1 } }, server_tool_use: { web_search_requests: c.apart ? 0 : c.searches ?? 0 } },
+      c.apart ? { type: 'tool_use', id: 'search-' + id, name: 'WebSearch', input: { query: 'flowers' } } : undefined, { effort: c.effort, ...c.inside ? { isSidechain: true } : {} })
       if (c.apart) add(c.minute, { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'search-' + id, content: 'Found' }] }, toolUseResult: { searchCount: c.searches } })
     }
   }
@@ -73,28 +70,18 @@ function trace(talk, id) {
   return lines.join('\n') + '\n' + (talk.cutOff ? '{"type":"assis' : '')
 }
 
-// Starts the app on these traces and opens the Costs page. Without Chrome the test is left out, except on GitHub's machines (CI).
+// Opens the Costs page on these traces.
 async function open(t, talks) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-'))
-  talks.forEach((talk, i) => {
-    const file = path.join(home, 'claude/projects', talk.file + '.jsonl')
-    fs.mkdirSync(path.dirname(file), { recursive: true })
-    fs.writeFileSync(file, trace(talk, path.basename(talk.file)))
+  const url = await startApp(t, home => {
+    for (const talk of talks) {
+      const file = path.join(home, 'claude/projects', talk.file + '.jsonl')
+      fs.mkdirSync(path.dirname(file), { recursive: true })
+      fs.writeFileSync(file, trace(talk, path.basename(talk.file)))
+    }
   })
-  const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
-  t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
-  const url = await new Promise((resolve, reject) => {
-    app.stdout.on('data', d => { const m = String(d).match(/http:\/\/127\.0\.0\.1:\d+\/costs/); if (m) resolve(m[0]) })
-    app.on('exit', () => reject(Error('the app stopped')))
-  })
-  let browser
-  try { browser = await chromium.launch({ channel: 'chrome' }) } catch (e) {
-    if (process.env.CI) throw e
-    return t.skip('Chrome does not start on this computer.')
-  }
-  t.after(() => browser.close())
-  const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } })
-  await page.goto(url + '#claude')
+  const page = await openChrome(t, { viewport: { width: 1400, height: 1000 } })
+  if (!page) return
+  await page.goto(url + 'costs#claude')
   await page.locator('section.list').first().waitFor({ timeout: 30000 })
   return page
 }
@@ -123,12 +110,21 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
   assert.equal(await page.locator('.total').innerText(), usd(cost(all)))
   await charts(page.locator('section.top'), all, 'top')
 
+  const effort = page.locator('.effort svg[role=img]'), levels = [['Max', 'max'], ['High', 'high'], ['Not recorded']].map(([name, level]) => [name, cost(all.filter(c => c.effort === level))])
+  assert.equal(await effort.getAttribute('aria-label'), levels.map(([name, v]) => name + ' ' + usd(v)).join(', '))
+  const drawn = (await effort.locator('text').allTextContents()).join(' '), bars = await effort.locator('rect').evaluateAll(l => l.map(r => [r.textContent.match(/, (.+):/)[1], Number(r.getAttribute('width'))]))
+  const length = name => bars.filter(b => b[0] === name).reduce((t, b) => t + b[1], 0)
+  for (const [name, v] of levels) {
+    assert.ok(drawn.includes(usd(v)), `effort ${name}: ${usd(v)} is not drawn`)
+    assert.ok(Math.abs(length(name) / length('Not recorded') - v / levels[2][1]) < .001, `the bar of effort ${name} has the wrong length`)
+  }
+
   const byFolder = Object.groupBy(TALKS, talk => talk.folder.split('/').pop())
   const lists = {
     projects: Object.entries(byFolder).map(([name, talks]) => [name, talks.flatMap(callsOf)]),
     conversations: TALKS.filter(talk => !talk.parent).map(talk => [talk.turns.find(([p]) => p)[0], [...callsOf(talk), ...within(talk)]]),
     // A subagent's cost belongs to the prompt that started it, not to a prompt of its own.
-    prompts: TALKS.filter(talk => !talk.parent).flatMap(talk => talk.turns.filter(([p]) => p).map(([p, calls]) => [p, p === 'Plant the apples' ? [...calls, ...within(talk)] : calls])),
+    prompts: TALKS.filter(talk => !talk.parent).flatMap(talk => talk.turns.filter(([p]) => p).map(([p, calls]) => [p, [...calls, ...TALKS.filter(s => s.parent && s.by === p).flatMap(callsOf)]])),
   }
   for (const [what, items] of Object.entries(lists)) {
     const section = page.locator('section.list', { has: page.getByRole('heading', { name: new RegExp(`^Top \\d+ ${what}$`) }) })
@@ -145,7 +141,7 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
   const rows = await missing.evaluateAll(l => l.map(r => [r.querySelector('.name').textContent, r.querySelector('.who small').textContent, r.querySelector('.part b').textContent, !r.querySelector('.part').textContent.includes('not in the total')]))
   assert.deepEqual(rows, [
     ['No readable prompt', '1 call', usd(cost(TALKS[0].turns[0][1])), true],
-    ['No call', '1 conversation', '$7.25', false],
+    ['No call', '1 conversation', '$0.75', false],
     ['No public price', '1 call', '12,345 tokens', false],
     ['Damaged lines', '1 line', 'Unknown amount', false],
   ])
@@ -176,14 +172,17 @@ test('"Check this number" shows every kind of tokens x its list price, under the
     talk('roses', call(0, OPUS, 5000, 20000, 300000, 400000, 60000, { searches: 30 })),
     // As older versions wrote it, and web searches that stand only in the tool result.
     talk('tulips', call(0, SONNET, 3000, 300000, 0, 0, 40000, { old: true, searches: 20, apart: true })),
+    talk('lilies', call(0, OPUS, 100000, 0, 0, 0, 0, { fast: true, us: true })),
   ])
   if (!page) return
+  let note
   const table = async name => {
     const row = page.locator('section.list', { has: page.getByRole('heading', { name: 'Top 25 prompts' }) }).locator('.item', { hasText: 'Ask about ' + name })
     await row.click()
     const talk = page.locator('.list .talk').last()
     await talk.getByRole('button', { name: 'Check this number' }).click()
     const rows = await talk.locator('.check tr').evaluateAll(l => l.slice(1).map(r => [r.querySelector('small')?.textContent ?? '', ...[...r.cells].slice(1).map(c => c.textContent)]))
+    note = await talk.locator('.check').innerText()
     await row.click()
     return rows
   }
@@ -203,4 +202,7 @@ test('"Check this number" shows every kind of tokens x its list price, under the
     ['searchCount, in the search result', '20', '$10 per 1,000', '$0.200000'],
     ['', '', '', '$1.356000'],
   ])
+  // Fast mode doubles the price and US-only inference adds a tenth; the reason stands beside it.
+  assert.deepEqual(await table('lilies'), [['input_tokens', '100,000', '$8.80', '$0.880000'], ['', '', '', '$0.880000']])
+  assert.match(note, /fast mode price; US-only inference/)
 })

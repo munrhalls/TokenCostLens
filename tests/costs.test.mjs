@@ -25,6 +25,7 @@ test('Every total equals the sum of its parts.', async () => {
       same(s.total, add(s.calls, c => c.cost), 'calls')
       same(s.incomplete.total, add(s.incomplete.noCall, c => c.cost) + add(s.incomplete.noPrompt, c => c.cost), 'incomplete')
       same(s.found, s.total + s.incomplete.total, 'found')
+      assert.ok(s.jumps.every(c => c.cost > c.before.cost), 'a jump that costs less than the call before')
       assert.ok(s.calls.every(c => c.prompt.text.trim() && c.cost != null), 'a call in Costs has no prompt or no price')
     }
     // What --json prints has the same totals.
@@ -34,6 +35,7 @@ test('Every total equals the sum of its parts.', async () => {
       assert.equal(printed[k].incomplete.total, x[k].incomplete.total)
       for (const f of ['projects', 'conversations']) assert.deepEqual(printed[k][f].map(y => y.total), x[k][f].slice(0, 5).map(y => y.total))
     }
+    for (const k of ['claude', 'codex']) printed[k].conversations.forEach((y, i) => assert.equal(y.mostExpensiveCall.cost, Math.max(...x[k].conversations[i].calls.map(c => c.cost))))
     // No invented call is lost, and the order in which files arrive changes nothing.
     assert.equal(add(sides(x), s => everyCall(s).length), add(list, c => c.events.filter(e => e.kind === 'call').length))
     const turned = build([...records].reverse())
@@ -41,31 +43,46 @@ test('Every total equals the sum of its parts.', async () => {
   }), RUNS)
 })
 
+// Every Claude model, typed in from Anthropic's price page on 29 December 2026: input, written for 5 minutes, written for 1 hour, read from cache, output.
+// Then its fast mode input price, if it has one, and whether US-only inference costs 1.1 times as much. A model added to the app without a line here fails.
+const CLAUDE = {
+  'claude-fable-5-2': [8, 10, 16, .2, 40, 16, true], 'claude-mythos-5-2': [8, 10, 16, .2, 40, 16, true],
+  'claude-fable-5-1': [10, 12.5, 20, .25, 50, null, true], 'claude-mythos-5-1': [10, 12.5, 20, .25, 50, null, true],
+  'claude-fable-5': [10, 12.5, 20, 1, 50, null, true], 'claude-mythos-5': [10, 12.5, 20, 1, 50, null, true],
+  'claude-opus-5-6': [4, 5, 8, .2, 20, 8, true], 'claude-opus-5-5': [4, 5, 8, .2, 20, 8, true], 'claude-opus-5': [5, 6.25, 10, .5, 25, 10, true],
+  'claude-opus-4-8': [5, 6.25, 10, .5, 25, null, true], 'claude-opus-4-7': [5, 6.25, 10, .5, 25, null, true], 'claude-opus-4-6': [5, 6.25, 10, .5, 25, null, true],
+  'claude-opus-4-5': [5, 6.25, 10, .5, 25, null, false], 'claude-opus-4-1': [15, 18.75, 30, 1.5, 75, null, false], 'claude-opus-4': [15, 18.75, 30, 1.5, 75, null, false],
+  'claude-sonnet-5-6': [2, 2.5, 4, .1, 10, null, true], 'claude-sonnet-5-5': [2, 2.5, 4, .1, 10, null, true], 'claude-sonnet-5': [2, 2.5, 4, .2, 10, null, true],
+  'claude-sonnet-4-6': [3, 3.75, 6, .3, 15, null, true], 'claude-sonnet-4-5': [3, 3.75, 6, .3, 15, null, false], 'claude-sonnet-4': [3, 3.75, 6, .3, 15, null, false],
+  'claude-haiku-5-5': [.1, .125, .2, .01, .5, null, true], 'claude-haiku-4-5': [1, 1.25, 2, .1, 5, null, false],
+}
+
 // The prices here were typed in a second time from the two official pages, not taken from the app.
 // Each invented call is multiplied by hand and compared with what the app says.
-const LIST = { // input, output, read from cache; dollars per million
+const CODEX = { // input, output, read from cache; dollars per million
   // OpenAI Standard rates, 29 Dec 2026. https://developers.openai.com/api/docs/pricing
   'gpt-6.2-sol': [2, 10, .1], 'gpt-6.1-terra': [1, 5, .05],
-  'claude-opus-5-6': [4, 20, .2], 'claude-sonnet-5-5': [2, 10, .1], 'claude-haiku-5-5': [.1, .5, .01], 'claude-opus-4-5-20251101': [5, 25, .5],
-  'claude-sonnet-4-6': [3, 15, .3], 'claude-fable-5-1': [10, 50, .25], 'gpt-6.3-astra': [8, 40, .4], 'gpt-6-luna': [.1, .5, .01], 'gpt-5.5': [5, 30, .5], 'gpt-5.4-mini': [.75, 4.5, .075],
+  'gpt-6.3-astra': [8, 40, .4], 'gpt-6-luna': [.1, .5, .01], 'gpt-5.5': [5, 30, .5], 'gpt-5.4-mini': [.75, 4.5, .075],
 }
 function byHand(tool, e) {
-  if (!LIST[e.model]) return null
-  const [input, output, cached] = LIST[e.model], prompt = e.read + e.write5m + e.input + (tool === 'claude' ? e.write1h : 0)
+  const line = tool === 'codex' ? CODEX[e.model] : CLAUDE[e.model.replace('-20251101', '')]
+  if (!line) return null
   if (tool === 'codex') {
+    const [input, output, cached] = line, prompt = e.read + e.write5m + e.input
     if (e.write5m && ['gpt-5.5', 'gpt-5.4-mini'].includes(e.model)) return null // no price published for writing to cache
     const long = prompt > 272000 && e.model !== 'gpt-5.4-mini'
     return ((e.input * input + e.write5m * input * 1.25 + e.read * cached) * (long ? 2 : 1) + e.output * output * (long ? 1.5 : 1)) / 1e6
   }
-  if (e.fast && e.model !== 'claude-opus-5-6') return null // no fast mode price published
-  let v = (e.input * input + e.write5m * input * 1.25 + e.write1h * input * 2 + e.read * cached + e.output * output) / 1e6
+  const [input, write5m, write1h, read, output, fast, us] = line, prompt = e.read + e.write5m + e.write1h + e.input
+  if (e.fast && !fast) return null // no fast mode price published
+  let v = (e.input * input + e.write5m * write5m + e.write1h * write1h + e.read * read + e.output * output) / 1e6
   if (e.model === 'claude-haiku-5-5' && prompt > 100000) v *= 5
   if (e.fast) v *= 2
-  if (e.us && e.model !== 'claude-opus-4-5-20251101') v *= 1.1
+  if (e.us && us) v *= 1.1
   return v + e.searches * .01
 }
 test('A call costs its tokens times the list price.', async () => {
-  assert.equal(Object.keys(LIST).length, MODELS.claude.length + MODELS.codex.length - 2)
+  assert.equal(Object.keys(CODEX).length, MODELS.codex.length - 1)
   await fc.assert(fc.property(conversations, list => {
     const x = build(readAll(list))
     for (const c of list) {
@@ -87,19 +104,6 @@ test('A call costs its tokens times the list price.', async () => {
   }), RUNS)
 })
 
-// Every Claude model, typed in from Anthropic's price page on 29 December 2026: input, written for 5 minutes, written for 1 hour, read from cache, output.
-// Then its fast mode input price, if it has one, and whether US-only inference costs 1.1 times as much. A model added to the app without a line here fails.
-const CLAUDE = {
-  'claude-fable-5-2': [8, 10, 16, .2, 40, 16, true], 'claude-mythos-5-2': [8, 10, 16, .2, 40, 16, true],
-  'claude-fable-5-1': [10, 12.5, 20, .25, 50, null, true], 'claude-mythos-5-1': [10, 12.5, 20, .25, 50, null, true],
-  'claude-fable-5': [10, 12.5, 20, 1, 50, null, true], 'claude-mythos-5': [10, 12.5, 20, 1, 50, null, true],
-  'claude-opus-5-6': [4, 5, 8, .2, 20, 8, true], 'claude-opus-5-5': [4, 5, 8, .2, 20, 8, true], 'claude-opus-5': [5, 6.25, 10, .5, 25, 10, true],
-  'claude-opus-4-8': [5, 6.25, 10, .5, 25, null, true], 'claude-opus-4-7': [5, 6.25, 10, .5, 25, null, true], 'claude-opus-4-6': [5, 6.25, 10, .5, 25, null, true],
-  'claude-opus-4-5': [5, 6.25, 10, .5, 25, null, false], 'claude-opus-4-1': [15, 18.75, 30, 1.5, 75, null, false], 'claude-opus-4': [15, 18.75, 30, 1.5, 75, null, false],
-  'claude-sonnet-5-6': [2, 2.5, 4, .1, 10, null, true], 'claude-sonnet-5-5': [2, 2.5, 4, .1, 10, null, true], 'claude-sonnet-5': [2, 2.5, 4, .2, 10, null, true],
-  'claude-sonnet-4-6': [3, 3.75, 6, .3, 15, null, true], 'claude-sonnet-4-5': [3, 3.75, 6, .3, 15, null, false], 'claude-sonnet-4': [3, 3.75, 6, .3, 15, null, false],
-  'claude-haiku-5-5': [.1, .125, .2, .01, .5, null, true], 'claude-haiku-4-5': [1, 1.25, 2, .1, 5, null, false],
-}
 test('Every Claude model has the price on Anthropic\'s page.', () => {
   assert.deepEqual([...PRICES.keys()].filter(n => n.startsWith('claude')).sort(), Object.keys(CLAUDE).sort())
   const KIND = ['input', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead', 'output'], none = Object.fromEntries(KIND.map(k => [k, 0]))
@@ -133,7 +137,8 @@ test('The same call in two files is counted once.', async () => {
 // Breaks one line: cut off in the middle, replaced by rubbish, or with counts that are no numbers. Or a whole trace from an unknown Codex version.
 // The broken line must be listed with a reason, and every call on the other lines must cost what it cost before.
 test('A damaged trace never disappears silently and never changes another trace\'s cost.', async () => {
-  const rubbish = fc.constantFrom('null', '[]', '7', '"text"', '{', '\u0000\u0001', '{"type":"assistant","message":{"id":"a","model":"claude-opus-5-6","usage":{"input_tokens":"many","output_tokens":1}}}')
+  const rubbish = fc.constantFrom('null', '[]', '7', '"text"', '{', '\u0000\u0001', '{"type":"assistant","message":{"id":"a","model":"claude-opus-5-6","usage":{"input_tokens":"many","output_tokens":1}}}',
+    '{"type":"assistant","message":{"id":"a","model":"claude-opus-5-6","usage":{"input_tokens":-1,"output_tokens":1}}}')
   await fc.assert(fc.property(conversations, fc.nat(), fc.nat(), fc.nat(), fc.option(rubbish), (list, which, where, cut, junk) => {
     const c = list[which % list.length], lines = write(c)
     if (!lines.length) return

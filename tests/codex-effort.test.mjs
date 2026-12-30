@@ -1,23 +1,12 @@
-// Checks the thinking effort chart's amounts: each call counts once, at the level its own trace names.
+// Checks the amounts per thinking effort for Codex, whose traces name it once per turn. Claude Code's are checked in claude-page.test.mjs.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { overview } from '../page/overview/data.mjs'
-import { readClaude } from '../read-claude.mjs'
 import { readCodex } from '../read-codex.mjs'
 
 const text = lines => lines.map(l => JSON.stringify({ timestamp: '2026-12-01T09:00:00.000Z', ...l })).join('\n')
 const amounts = side => Object.fromEntries(Object.entries(side.effort).map(([level, models]) => [level,
   Object.fromEntries(Object.entries(models).map(([m, kinds]) => [m, +Object.values(kinds).reduce((a, b) => a + b, 0).toFixed(6)]))]))
-
-test('Claude Code: every call is at its own effort, a call on two lines counts once, and a call without a level is kept apart.', () => {
-  const answer = (id, model, effort, output) => ({ type: 'assistant', effort, requestId: 'r' + id, message: { id, model, content: [], usage: { input_tokens: 0, output_tokens: output } } })
-  const lines = [{ type: 'user', message: { content: 'Plant the apples' } },
-    answer('a', 'claude-opus-5-6', 'max', 1), answer('a', 'claude-opus-5-6', 'max', 100000),
-    answer('b', 'claude-opus-5-6', 'low', 50000), answer('c', 'claude-sonnet-5-6', 'max', 100000), answer('d', 'claude-sonnet-5-6', undefined, 30000)]
-  const side = overview([readClaude(text(lines), '/a/one.jsonl')]).claude
-  assert.deepEqual(amounts(side), { max: { 'claude-opus-5-6': 2, 'claude-sonnet-5-6': 1 }, low: { 'claude-opus-5-6': 1 }, '': { 'claude-sonnet-5-6': .3 } })
-  assert.equal(+side.total.toFixed(6), 4.3)
-})
 
 test('Codex: a call is at the effort of its own turn, and a subagent never takes the effort of the turn that started it.', () => {
   const meta = source => ({ type: 'session_meta', payload: { cwd: '/work/garden', thread_source: source } })

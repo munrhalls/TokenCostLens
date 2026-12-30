@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
+import { startApp } from './app.mjs'
 import { textOf, write } from './invent.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
@@ -54,13 +53,8 @@ const BROWSERS = [['Chrome', chromium, { channel: 'chrome' }], ['Firefox', firef
 // Every request the browser makes is written down; none may leave this computer.
 // A browser that can't start is left out with a note; on GitHub's machines (CI) that fails the test.
 test('Any amount I click leads to a prompt, and the app contacts nothing outside this computer.', async t => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-')), { prompts, costs } = invent(home)
-  const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: REPO, env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex') } })
-  t.after(() => { app.kill(); fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
-  const url = await new Promise((resolve, reject) => {
-    app.stdout.on('data', d => { const m = String(d).match(/^TokenCostLens: (http:\/\/127\.0\.0\.1:\d+\/)costs$/m); if (m) resolve(m[1]) })
-    app.on('exit', () => reject(Error('the app stopped')))
-  })
+  let prompts, costs
+  const url = await startApp(t, home => { ({ prompts, costs } = invent(home)) })
   let ran = 0
   for (const [browserName, engine, options] of BROWSERS) {
     let browser

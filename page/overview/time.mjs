@@ -6,7 +6,12 @@ const dayOf = (t, add = 0) => { const d = new Date(t); return new Date(d.getFull
 const text = (t, o) => new Date(t).toLocaleString('en-US', o)
 const year = t => new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' } // named only when it isn't this one
 export const date = t => text(t, { month: 'short', day: 'numeric', ...year(t) })
-const hour = t => text(t, { hour: 'numeric' }), long = t => text(t, { weekday: 'short', month: 'short', day: 'numeric', ...year(t) })
+function hour(t, zone = false) {
+  const d = new Date(t)
+  return text(t, { hour: 'numeric', ...(d.getMinutes() || d.getSeconds() || d.getMilliseconds() ? { minute: '2-digit' } : {}),
+    ...(d.getSeconds() || d.getMilliseconds() ? { second: '2-digit' } : {}), ...(zone ? { timeZoneName: 'shortOffset' } : {}) })
+}
+const long = t => text(t, { weekday: 'short', month: 'short', day: 'numeric', ...year(t) })
 const FIT = 45 // days side by side with room for their numbers
 let view = null // the days shown when there are more
 
@@ -15,14 +20,15 @@ export const within = (slice, t) => !slice || (t >= slice.from && t < slice.to)
 export function named({ from, to }) {
   const last = dayOf(to - 1), whole = dayOf(from) === from && dayOf(to) === to
   if (whole) return dayOf(from) === last ? long(from) : `${date(from)} – ${date(last)}`
-  return dayOf(from) === last ? `${long(from)}, ${hour(from)} – ${hour(to)}` : `${date(from)}, ${hour(from)} – ${date(to)}, ${hour(to)}`
+  const zone = new Date(from).getTimezoneOffset() !== new Date(to).getTimezoneOffset()
+  return dayOf(from) === dayOf(to) ? `${long(from)}, ${hour(from, zone)} – ${hour(to, zone)}` : `${date(from)}, ${hour(from, zone)} – ${date(to)}, ${hour(to, zone)}`
 }
 
 // tools: [{ name, color, calls: [{ time, cost }] }]. `follow` gets the slice while it is being dragged, `pick` the one chosen.
 export const costIn = (tool, slice) => tool.calls.reduce((a, c) => within(slice, c.time) ? a + c.cost : a, 0)
-export function strip(tools, slice, pick, follow) {
-  const all = tools.flatMap(t => t.calls.filter(c => c.time)), now = Date.now()
-  const first = dayOf(all.reduce((a, c) => Math.min(a, c.time), now)), days = [first]
+export function strip(tools, slice, pick, follow, history = tools) {
+  const now = Date.now()
+  const first = dayOf(history.reduce((a, t) => Math.min(a, t.start), now)), days = [first]
   while (days.at(-1) <= now) days.push(dayOf(days.at(-1), 1))
   const what = el('b'), amounts = el('span', 'amounts')
   // The time the amounts belong to: what the pointer is on, or else what is chosen.
@@ -45,11 +51,17 @@ export function strip(tools, slice, pick, follow) {
     box.setAttribute('role', 'group')
     box.setAttribute('aria-label', name)
     let anchor = null, a = -1, b = -1
-    if (chosen) { a = edges.findIndex(e => e >= chosen.from); b = edges.findIndex(e => e >= chosen.to) - 1 }
-    const paint = () => {
+    if (chosen) {
+      a = edges.findIndex(e => e > chosen.from) - 1
+      b = edges.findIndex(e => e >= chosen.to) - 1
+    }
+    const paint = (initial = false) => {
       box.classList.toggle('some', a >= 0)
       cols.forEach((c, i) => c.classList.toggle('on', i >= a && i <= b && a >= 0))
-      ends.forEach((e, i) => { e.hidden = a < 0; e.style.left = `${100 * (i ? b + 1 : a) / count}%` })
+      const positions = initial && chosen && name === 'Hours'
+        ? [chosen.from, chosen.to].map(t => (t - edges[0]) / 36e5)
+        : [a, b + 1]
+      ends.forEach((e, i) => { e.hidden = a < 0; e.style.left = `${100 * positions[i] / count}%` })
     }
     const at = e => { const r = box.getBoundingClientRect(); return Math.max(0, Math.min(count - 1, Math.floor((e.clientX - r.left) / r.width * count))) }
     const to = i => { a = Math.min(anchor, i); b = Math.max(anchor, i); paint(); const s = { from: edges[a], to: edges[b + 1] }; say(s); follow(s) }
@@ -64,9 +76,10 @@ export function strip(tools, slice, pick, follow) {
       const n = Math.max(0, Math.min(count - 1, (b < 0 ? count : b) + step))
       if (e.shiftKey && a >= 0) b = Math.max(a, n); else a = b = n
       change({ from: edges[a], to: edges[b + 1] })
+      document.querySelector(`.strip .cols[aria-label="${name}"]`)?.focus({ preventScroll: true })
     }
     box.append(...ends)
-    paint()
+    paint(true)
     return box
   }
 
@@ -98,13 +111,15 @@ export function strip(tools, slice, pick, follow) {
     const every = Math.ceil((months.length - 1) / 30), of = whole && { from: Math.max(first, month(new Date(whole.from), 0)), to: Math.min(end, month(new Date(whole.to - 1), 1)) }
     out.append(title('Cost per month', 'Click a month, or drag across several.', quicks), above(months, d => d.getFullYear(), t => text(t, { year: 'numeric' }), (d, add) => new Date(d.getFullYear() + add, 0, 1).getTime()),
       row('Months', months, of, (t, i) => i % every ? '' : text(t, { month: 'short' }), pick))
-    const inView = view && view.from >= first && (!whole || (whole.from >= view.from && whole.to <= view.to))
+    const inView = whole && view && view.from >= first && whole.from >= view.from && whole.to <= view.to
     if (whole && days.filter(d => d >= whole.from && d < whole.to).length > FIT) shown = null
     else {
       // The days stay where they are while the chosen time is among them, so a clicked day does not move.
       if (!inView) {
         const one = whole && month(new Date(whole.from), 0) === month(new Date(whole.to - 1), 0) && whole.to < dayOf(now, -33)
-        const to = one ? month(new Date(whole.from), 1) : whole ? Math.min(end, Math.max(whole.to, dayOf(whole.from, 35))) : end
+        const latest = Math.max(...tools.map(t => t.end))
+        const recent = latest < dayOf(end, -35) ? dayOf(latest, 1) : end
+        const to = one ? month(new Date(whole.from), 1) : whole ? Math.min(end, Math.max(whole.to, dayOf(whole.from, 35))) : recent
         view = { from: Math.max(first, one ? month(new Date(whole.from), 0) : Math.min(whole?.from ?? end, dayOf(to, -35))), to }
       }
       shown = days.filter(d => d >= view.from && d <= view.to)

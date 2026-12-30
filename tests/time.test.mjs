@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import * as fc from 'fast-check'
-import { overview } from '../page/overview/data.mjs'
+import { overview, peakDay, peakHour } from '../page/overview/data.mjs'
 import { openChrome, startApp } from './app.mjs'
 import { conversations, readAll } from './invent.mjs'
 
@@ -71,4 +71,96 @@ test('A day, hours in it and all time are picked on the strip, and the page foll
   await page.getByText('No Claude Code calls in this time.').waitFor()
   await page.getByRole('button', { name: 'Back to all time' }).first().click()
   assert.equal(await total(), '$7.00')
+})
+
+test('Peak day and continuous hour open the exact calls on either tool', async t => {
+  const { write, textOf } = await import('./invent.mjs')
+  const url = await startApp(t, home => {
+    for (const tool of ['claude', 'codex']) {
+      const folder = path.join(home, tool, tool === 'claude' ? 'projects/garden' : 'sessions')
+      fs.mkdirSync(folder, { recursive: true })
+      for (const [i, minute] of [1428, 1459, 1488, 3000].entries()) {
+        const events = [{ kind: 'prompt', text: 'Plant apples' }, { kind: 'call', id: i + 1, model: tool === 'claude' ? 'claude-opus-5-6' : 'gpt-6.3-astra',
+          input: [100000, 90000, 10000, 160000][i], read: 0, write5m: 0, write1h: 0, output: 0, searches: 0 }]
+        fs.writeFileSync(path.join(folder, i + '.jsonl'), textOf(write({ tool, events, minute, folder: '/work/garden' })))
+      }
+    }
+  })
+  const page = await openChrome(t, { timezoneId: 'UTC' })
+  if (!page) return
+  await page.clock.setFixedTime(new Date('2026-01-05T12:00Z'))
+  for (const tool of ['claude', 'codex']) {
+    await page.goto(url + 'costs#' + tool)
+    for (const [i, cost] of (tool === 'claude' ? ['$0.64', '$0.76'] : ['$1.28', '$1.52']).entries()) {
+      const peak = page.locator('.peak').nth(i)
+      assert.equal(await peak.locator('b').last().innerText(), cost)
+      await peak.click()
+      assert.equal(await page.locator('.intro .total').innerText(), cost)
+      if (i) {
+        const hours = page.getByRole('group', { name: 'Hours' })
+        assert.equal(await hours.locator('.on').count(), 2)
+        const edges = await hours.locator('u').evaluateAll(nodes => nodes.map(n => parseFloat(n.style.left)))
+        assert.ok(Math.abs(edges[0] * .48 - 23.8) < .001)
+        assert.ok(Math.abs((edges[1] - edges[0]) * .48 - 1) < .001)
+      }
+      if (i) assert.match(await page.locator('.intro .when').innerText(), /Jan 1, 11:48:02 PM – Jan 2, 12:48:02 AM/)
+      await page.locator('.intro .reset').click()
+    }
+    await page.locator('.intro .when').click()
+    assert.equal(await page.locator('.strip').count(), 1)
+    await page.getByRole('button', { name: 'Last 7 days' }).click()
+    const before = await page.locator('.intro .when').innerText()
+    await page.locator('.peak').last().click()
+    const windowName = await page.locator('.intro .when').innerText()
+    const other = tool === 'claude' ? 'codex' : 'claude'
+    await page.locator('.switch [data-tool=' + other + ']').click()
+    await page.locator('html[data-tool=' + other + ']').waitFor()
+    assert.equal(await page.locator('.intro .when').innerText(), windowName)
+    assert.equal(await page.locator('.intro .total').innerText(), other === 'claude' ? '$0.76' : '$1.52')
+    await page.locator('.previous').click()
+    assert.equal(await page.locator('.intro .when').innerText(), before)
+    await page.locator('.intro .reset').click()
+  }
+  await page.setViewportSize({ width: 960, height: 800 })
+  await page.clock.setFixedTime(new Date('2026-04-12T12:00Z'))
+  await page.reload()
+  const months = page.getByRole('group', { name: 'Months' })
+  await months.waitFor()
+  assert.equal(await page.getByRole('group', { name: 'Days' }).locator('.col').count(), 3)
+  await page.locator('.peak').last().click()
+  assert.equal(await page.getByRole('group', { name: 'Hours' }).locator('.on').count(), 2)
+  assert.ok(await page.locator('.timeline').evaluate(e => e.scrollWidth <= e.clientWidth))
+  assert.equal(await page.locator('.said:focus').count(), 1)
+  await page.getByRole('group', { name: 'Days' }).focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.locator('.cols:focus').getAttribute('aria-label'), 'Days')
+  assert.equal(await page.getByRole('group', { name: 'Days' }).locator('.on small').innerText(), '2')
+
+})
+
+test('No peaks from missing prices, missing times or a single burst', () => {
+  const time = +new Date(2026, 2, 1, 23, 55)
+  const calls = [{ cost: 50 }, { time: time - 86400000, cost: null }, { time, cost: 2 }]
+  assert.equal(peakDay(calls), null)
+  assert.equal(peakHour(calls), null)
+  calls.push({ time: time + 600000, cost: 1 })
+  assert.equal(peakHour(calls), null)
+  assert.equal(peakDay(calls).cost, 2)
+  assert.equal(peakDay(calls, { from: time, to: time + 3600000 }), null)
+})
+
+test('Rolling hour agrees with exhaustive search and opens the same total inside the range', () => {
+  const hour = 3600000, from = 100000000, to = from + 4 * hour
+  fc.assert(fc.property(fc.array(fc.record({ time: fc.integer({ min: from - hour, max: to + hour }), cost: fc.integer({ min: 1, max: 100 }) })), calls => {
+    const active = calls.filter(c => c.time >= from && c.time < to)
+    const best = peakHour(calls, { from, to }, to)
+    const times = active.map(c => c.time)
+    if (Math.max(...times) - Math.min(...times) < hour) return assert.equal(best, null)
+    const total = start => active.reduce((s, c) => s + (c.time >= start && c.time < start + hour ? c.cost : 0), 0)
+    assert.ok(best.from >= from && best.to <= to)
+    assert.equal(best.to - best.from, hour)
+    assert.equal(best.cost, Math.max(...times.map(total)))
+    assert.equal(best.cost, total(best.from))
+  }), { numRuns: 500 })
 })

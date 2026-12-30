@@ -1,7 +1,8 @@
 // Reads the text of one Codex CLI trace into the same simple record as read-claude.mjs. No file access here.
-import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './read-claude.mjs'
+import { addReset, between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './read-claude.mjs'
 
 export function readCodex(text, file) {
+  const resets = new Map()
   const calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()
   let before = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0, session = ''
 
@@ -35,6 +36,12 @@ export function readCodex(text, file) {
       prompts.push({ line, text: hidden ? null : cut(textOf(p.content).trim()) || null, from: 'agent' })
     }
     // Every version writes a running count. A count with no usage line before it comes from a version this reader doesn't know.
+    const limits = p.rate_limits
+    if (d.type === 'event_msg' && p.type === 'token_count' && limits && (limits.limit_id ?? 'codex') === 'codex') {
+      for (const w of [limits.primary, limits.secondary]) {
+        if (Number.isSafeInteger(w?.resets_at)) addReset(resets, time, w.window_minutes, w.resets_at * 1000)
+      }
+    }
     if (p.type === 'token_count' && p.info && !known) unread ||= line
     if (d.type === 'token_usage_record') {
       known = true
@@ -52,5 +59,5 @@ export function readCodex(text, file) {
   // After the last line, because Codex can write a turn's settings after its first call.
   for (const c of calls.values()) c.effort = efforts.get(c.settings) ?? ''
   if (unread) damaged.push({ line: unread, reason: `Codex ${version || 'of an unknown version'} wrote token counts here in a form this app can’t read` })
-  return { tool: 'codex', file, session, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
+  return { tool: 'codex', resets: [...resets.values()], file, session, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
 }

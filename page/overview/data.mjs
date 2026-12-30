@@ -131,3 +131,29 @@ export function peakDay(calls, slice) {
   }
   return best
 }
+
+// A reset is a forecast. If it moves before the old one arrives, use the newer
+// reading. Never extrapolate another period beyond a recorded reset.
+export function limitWindows(records, tool, now = Date.now()) {
+  const readings = records.filter(r => r.tool === tool).flatMap(r => r.resets ?? [])
+    .filter(r => r.time <= now).sort((a, b) => a.time - b.time || a.reset - b.reset)
+  const windows = []
+  for (const minutes of [300, 10080]) {
+    const periods = []
+    for (const r of readings) {
+      if (r.minutes !== minutes) continue
+      const from = r.reset - minutes * 60000
+      // Small fluctuations or a new estimate covering a previous reading
+      // revise that same period. An early restart after it preserves history.
+      while (periods.length && (periods.at(-1).time >= from || Math.abs(periods.at(-1).reset - r.reset) <= 60000)) periods.pop()
+      periods.push({ ...r, from, tool })
+    }
+    for (let i = 0; i < periods.length; i++) {
+      const w = periods[i], next = periods[i + 1]
+      w.to = Math.min(now, w.reset, next?.from ?? Infinity)
+      w.shortened = w.to < w.reset && w.to < now
+    }
+    windows.push(...periods.reverse().filter(w => w.from < w.to))
+  }
+  return windows
+}

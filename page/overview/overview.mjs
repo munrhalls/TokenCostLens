@@ -1,5 +1,6 @@
 import { priceNews } from '/costs.mjs'
 import { overview } from '/page/overview/data.mjs'
+import { gaps } from '/page/overview/gaps.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
@@ -210,12 +211,6 @@ function list(tool, title, items, spikes, id) {
   return section
 }
 
-// Each call and line behind these has its own screen.
-const behind = id => { const a = el('a', 'pill', 'See each one'); a.href = `/#/${id}/incomplete`; return a }
-const incomplete = (groups, id) => el('section', 'list', el('h2', '', 'Incomplete traces'), ...groups.map(([name, count, amount, counted, why]) =>
-  el('div', 'item', el('div', 'who', el('div', 'name', name), el('small', '', count)),
-    el('div', 'part', el('b', '', typeof amount === 'number' ? usd(amount) : amount), counted ? ' in the total above' : ' not in the total above', el('small', '', why)))), behind(id))
-
 const app = document.querySelector('#app'), folders = {}
 let sides = null, progress = '', newest = 'claude', records = [], ever = [], slice = null, opened = ''
 // The time slice, one for both tools. It opens under the line that was clicked: the band's or the bar's.
@@ -274,7 +269,7 @@ function show() {
   app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null, slice && !some && !d?.unpriced ? none(id) : null),
     ...(some ? [section(d.spikes, id)] : []),
     ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
-    ...(d?.incomplete.length ? [incomplete(d.incomplete, id)] : []))
+    ...(d?.incomplete.length || d?.timeless.length ? [gaps({ groups: d.incomplete, timeless: d.timeless }, d.total, d.spikes, id)] : []))
   placeTime(id, d?.total ?? 0)
 }
 

@@ -94,7 +94,7 @@ function side(records, tool) {
     r.calls.forEach((raw, i) => {
       const at = raw.main === undefined ? 0 : 1, before = last[at], p = price(raw), prompt = r.prompts[raw.prompt], number = i + 1
       const call = {
-        id: id + '/' + number, conversation: id, number, file, line: raw.line, model: raw.model, effort: raw.effort ?? '', tokens: raw.tokens, fields: raw.fields ?? {}, cost: p.cost,
+        id: id + '/' + number, conversation: id, session: r.session || id, number, file, line: raw.line, model: raw.model, effort: raw.effort ?? '', tokens: raw.tokens, fields: raw.fields ?? {}, cost: p.cost,
         prompt: prompt?.text ? prompt : null, url: `#/${tool}/x/${encodeURIComponent(id)}/${number}`,
         time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, priceRead: p.read, events: raw.events, results: raw.results, did: raw.did, before, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
       }
@@ -114,7 +114,7 @@ function side(records, tool) {
     // With copied calls that total may include the earlier conversation too, so it isn't used.
     if (r.own && !conversation.copies && r.own.cost - all > 1e-6) {
       conversation.noCall = r.own.cost - all
-      incomplete.noCall.push({ file, line: r.own.line, cost: conversation.noCall, title: conversation.title })
+      incomplete.noCall.push({ file, line: r.own.line, cost: conversation.noCall, own: r.own.cost, title: conversation.title, cwd: r.cwd })
     }
     incomplete.noPrompt.push(...conversation.noPrompt)
     incomplete.noPrice.push(...conversation.noPrice)

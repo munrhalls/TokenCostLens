@@ -147,14 +147,34 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
     await charts(section, items.flatMap(([, calls]) => calls), what)
   }
 
-  const missing = page.locator('section.list', { has: page.getByRole('heading', { name: 'Incomplete traces' }) }).locator('.item')
-  const rows = await missing.evaluateAll(l => l.map(r => [r.querySelector('.name').textContent, r.querySelector('.who small').textContent, r.querySelector('.part b').textContent, !r.querySelector('.part').textContent.includes('not in the total')]))
+  // What the total leaves out comes first. Each kind opens in place, and each item in it down to its line in the trace.
+  const gaps = page.locator('.gaps'), kind = name => gaps.locator('.kind', { hasText: name }), known = usd(cost(TALKS[0].turns[0][1])), late = cost(callsOf(TALKS.at(-1)))
+  const rows = await gaps.locator('.sort').evaluateAll(l => l.map(r => [r.querySelector('.what b').textContent, r.querySelector('.track b').textContent, r.querySelector('.track span').textContent]))
   assert.deepEqual(rows, [
-    ['No readable prompt', '1 call', usd(cost(TALKS[0].turns[0][1])), true],
-    ['No call', '1 conversation', '$0.75', false],
-    ['No public price', '1 call', '12,345 tokens', false],
-    ['Damaged lines', '1 line', 'Unknown amount', false],
+    ['Calls missing from the trace', '$0.75', 'not in the total · 1 conversation'],
+    ['No public price', '12,345 tokens', 'not in the total · 1 call'],
+    ['No readable prompt', known, 'in the total · 1 call'],
+    ['Damaged lines', 'Unknown cost', 'not in the total · 1 line'],
   ])
+  assert.equal(await gaps.locator('.lead').innerText(), `Not in the total of ${await page.locator('.intro .total').innerText()}: $0.75, 1 call without a price and any cost in 1 damaged line.`)
+  const openItem = async name => { await kind(name).locator('.sort').click(); await kind(name).locator('.names a').click(); return kind(name).locator('.names + .slot') }
+  const missing = await openItem('Calls missing from the trace')
+  assert.deepEqual(await missing.locator('td').allInnerTexts(), ['Its own total for the conversation', usd(late + .75), 'The calls in the trace', usd(late), 'Missing from the trace', '$0.75'])
+  await missing.getByRole('button', { name: 'Show the line' }).click()
+  assert.match(await missing.locator('pre b').innerText(), /^"totalCostUSD":\d+\.?\d*$/)
+  const unpriced = await openItem('No public price')
+  assert.deepEqual(await unpriced.locator('td').allInnerTexts(), ['Input', '12,345', 'All, without a price', '12,345'])
+  assert.equal(await gaps.locator('.slot').count(), 1, 'opening one item closes the other')
+  const prompt = await openItem('No readable prompt')
+  assert.match(await prompt.locator('.one h3').innerText(), new RegExp('^Call \\d+, \\' + known + '$'))
+  await (await openItem('Damaged lines')).locator('pre', { hasText: '{"type":"assis' }).waitFor()
+  await gaps.getByRole('button', { name: 'Close' }).click()
+  assert.equal(await gaps.locator('.slot').count(), 0)
+
+  // In a chosen time the page says which kinds it can't show.
+  await page.locator('.intro .when').click()
+  await page.getByRole('button', { name: 'Today' }).click()
+  assert.equal(await gaps.innerText().then(s => s.split('\n').at(-1)), 'Only under All time, because the trace gives them no time: calls missing from the trace and damaged lines.')
 })
 
 test('Calls without a price are never reported as no traces.', async t => {
@@ -162,7 +182,7 @@ test('Calls without a price are never reported as no traces.', async t => {
   if (!page) return
   const text = await page.locator('main').innerText()
   assert.doesNotMatch(text, /No traces found/)
-  assert.match(text, /1 call\s+5,000 tokens not in the total above/)
+  assert.match(text, /5,000 tokens\s*not in the total · 1 call/)
 })
 
 test('With four model families the smaller ones are added up as Other, and a tiny cost is never shown as nothing.', async t => {
@@ -215,4 +235,25 @@ test('"Check this number" shows every kind of tokens x its list price, under the
   // Fast mode doubles the price and US-only inference adds a tenth; the reason stands beside it.
   assert.deepEqual(await table('lilies'), [['input_tokens', '100,000', '$8.80', '$0.880000'], ['', '', '', '$0.880000']])
   assert.match(note, /fast mode price; US-only inference/)
+})
+
+test('With many incomplete conversations the opened one stands under its row, and the list stays whole.', async t => {
+  // 30 conversations, each with Claude Code's own total $1 to $30 above its calls.
+  const page = await open(t, Array.from({ length: 30 }, (_, i) => ({ file: 'shop/t' + i, folder: '/work/garden', above: i + 1, turns: [['Ask ' + (i + 1), [call(0, OPUS, 0, 0, 0, 0, 1000)]]] })))
+  if (!page) return
+  const gaps = page.locator('.gaps'), names = () => gaps.locator('.names a > span:visible').allInnerTexts(), biggest = n => Array.from({ length: n }, (_, i) => 'Ask ' + (30 - i))
+  await gaps.locator('.sort').click()
+  assert.deepEqual(await names(), biggest(5))
+  await gaps.getByRole('button', { name: 'Show more' }).click()
+  assert.equal(await gaps.locator('.others').innerText(), 'The other 5 together: $15.00')
+  for (const at of [2, 7, 3]) {
+    const row = gaps.locator('.names a', { hasText: 'Ask ' + (30 - at) })
+    await row.click()
+    assert.deepEqual(await names(), biggest(25))
+    const a = await row.boundingBox(), b = await gaps.locator('.slot').boundingBox()
+    assert.ok(b.y - a.y - a.height < 20 && b.y > a.y, 'the opened conversation is not under its row')
+  }
+  await gaps.getByRole('button', { name: 'Show less' }).click()
+  assert.deepEqual(await names(), biggest(5))
+  assert.equal(await gaps.locator('.slot').count(), 0)
 })

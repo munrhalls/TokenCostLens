@@ -30,6 +30,7 @@ const PAGE = {
   '/page/overview/overview.mjs': ['page/overview/overview.mjs', 'text/javascript'], '/page/overview/data.mjs': ['page/overview/data.mjs', 'text/javascript'],
   '/page/overview/spikes.mjs': ['page/overview/spikes.mjs', 'text/javascript'], '/page/overview/spikes-data.mjs': ['page/overview/spikes-data.mjs', 'text/javascript'],
   '/page/overview/time.mjs': ['page/overview/time.mjs', 'text/javascript'], '/page/overview/time.css': ['page/overview/time.css', 'text/css'],
+  '/page/overview/gaps.mjs': ['page/overview/gaps.mjs', 'text/javascript'],
   '/page/overview/spikes.css': ['page/overview/spikes.css', 'text/css'],
   '/page/jost-bold.woff2': ['page/jost-bold.woff2', 'font/woff2'],
   // How it works, also on the website.

@@ -32,6 +32,7 @@ h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
 p { max-width: 44em; margin: 16px 0 0; }
 h2 + p { margin: 0; }
 code { font: .85em ui-monospace, monospace; }
+.app section:target { scroll-margin-top: 76px; }
 section { margin-top: 48px; padding-top: 48px; border-top: 1px solid var(--line); }
 
 /* One call, from its token counts to its dollars. */
@@ -75,6 +76,7 @@ details ul { margin-top: 16px; }
 
 /* The website on a phone. */
 @media (max-width: 959.98px) {
+  .app section:target { scroll-margin-top: 200px; }
   .appbar .col { height: auto; flex-wrap: wrap; gap: 12px; padding-block: 12px; }
   .switch, #menu { margin-left: 0; }
 }

@@ -1,7 +1,7 @@
 // Runs before the page is drawn, so nothing changes under the reader's eyes.
 // In the app the page takes the look and the menu of the Costs page. On the website it needs no script except for the switch.
 const inApp = location.pathname.startsWith('/page/'), root = document.documentElement
-const tool = () => location.hash === '#codex' ? 'codex' : 'claude'
+const tool = () => ['#codex', '#codex-quota'].includes(location.hash) ? 'codex' : 'claude'
 if (inApp) root.classList.add('app')
 root.dataset.tool = tool()
 

@@ -200,6 +200,18 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     await menu.getByRole('link', { name: 'Costs' }).click()
     await page.getByRole('heading', { name: 'Top 25 projects' }).waitFor()
 
+    // From each dollar total, the quota answer and the way back belong to the same tool.
+    for (const [tool, command] of [['claude', '/usage'], ['codex', '/status']]) {
+      await page.locator(`.switch a[href="#${tool}"]`).click()
+      await page.getByRole('link', { name: 'Why no quota?' }).click()
+      const answer = page.locator(`#${tool}-quota`)
+      await answer.getByText(command, { exact: true }).waitFor()
+      assert.equal(await place(), '#' + tool + '-quota')
+      assert.equal(await page.locator('#costs').getAttribute('href'), '/costs#' + tool)
+      await menu.getByRole('link', { name: 'Costs' }).click()
+      await page.locator('.intro .total').waitFor()
+    }
+
     // Cost spikes: from the section to the spike at every level, down to its prompt, and back.
     await page.locator('.switch a', { hasText: 'Claude Code' }).click()
     for (const level of ['projects', 'conversations', 'prompts', 'calls']) {

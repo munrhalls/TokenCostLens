@@ -1,7 +1,7 @@
 // Finds the cost spikes at four levels. A spike costs at least 5x the average of its level.
 // Every level holds the same calls, so every level adds up to the same total. No page access here.
 export const TIMES = 5
-const COLUMNS = 536 // about how many columns the chart has room for
+const COLUMNS = 160 // few enough for columns that are easy to see and click
 const LEVELS = ['Projects', 'Conversations', 'Prompts', 'Calls']
 
 const n = v => v.toLocaleString('en-US')
@@ -59,10 +59,11 @@ function facts(level, x, line) {
     ['Just before', before || (index ? `Call ${n(index)}, ${usd(talk.calls[index - 1].cost)}` : 'Nothing, this is the first call')]]
 }
 
-function typical(level, spikes, items) {
-  const rows = [['Middle spike', usd(middle(spikes.map(x => x.cost)))], [`Middle ${level.slice(0, -1).toLowerCase()}, spikes and others`, usd(middle(items.map(x => x.cost)))]]
-  if (level === 'Projects') rows.push(['Conversations in the middle spike', n(Math.round(middle(spikes.map(x => x.talks.length))))])
-  else if (level !== 'Calls') rows.push(['Calls in the middle spike', n(Math.round(middle(spikes.map(x => x.calls.length))))])
+function typical(level, spikes) {
+  const one = level.slice(0, -1).toLowerCase(), rows = []
+  if (spikes.length > 1) rows.push([`Typical ${one} spike`, usd(middle(spikes.map(x => x.cost))) + ', half cost more and half less'])
+  if (level === 'Projects') rows.push(['Conversations in it', n(Math.round(middle(spikes.map(x => x.talks.length))))])
+  else if (level !== 'Calls') rows.push(['Calls in it', n(Math.round(middle(spikes.map(x => x.calls.length))))])
   else {
     const late = spikes.filter(x => x.open.gap >= 3600)
     rows.push(['After an hour or more without a call', `${n(late.length)} of ${many(spikes.length, 'spike')}, ${usd(cost(late))}`])
@@ -73,8 +74,8 @@ function typical(level, spikes, items) {
 // Every spike has a column of its own. The others share the rest, in order, each column as tall as its most expensive.
 function columns(items, spikes) {
   const rank = new Map(spikes.map((x, i) => [x, i])), others = items.length - spikes.length
-  const size = Math.max(1, Math.ceil(others / Math.max(60, COLUMNS - spikes.length))), cols = [], days = []
-  const apart = Math.max(1, Math.floor(Math.min(COLUMNS, items.length) / 7))
+  const room = Math.max(60, COLUMNS - spikes.length), size = Math.max(1, Math.ceil(others / room)), cols = [], days = []
+  const apart = Math.max(1, Math.floor((spikes.length + Math.ceil(others / size)) / 7))
   let group = []
   const flush = () => { if (group.length) cols.push([biggest(group).cost, null]); group = [] }
   for (const x of items) {
@@ -111,7 +112,7 @@ export function spikesOf(talks, split) {
     for (const x of spikes) { x.kind = KIND[level](x); const s = sorts.get(x.kind) ?? [x.kind, 0, 0]; s[1]++; s[2] += x.cost; sorts.set(x.kind, s) }
     return {
       level, one: level.slice(0, -1).toLowerCase(), word: level.toLowerCase(), all: list.length, line: line[level], spikes, cost: cost(spikes), ...columns(list, spikes),
-      sorts: [...sorts.values()].sort((a, b) => b[2] - a[2]), typical: spikes.length ? typical(level, spikes, list) : [],
+      sorts: [...sorts.values()].sort((a, b) => b[2] - a[2]), typical: spikes.length ? typical(level, spikes) : [],
       kinds: x => kindsOf(x ? x.calls : spikes.flatMap(s => s.calls)), facts: x => facts(level, x, line),
     }
   })

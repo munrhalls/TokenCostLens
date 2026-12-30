@@ -83,9 +83,10 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 - The dollars are API list price × recorded tokens. They are not your bill.
 - Every call uses the list price read on 27 December 2026, not the price on the day of the call.
 - The traces don't record the tokens of one file or tool result, or why a call cost what it did.
+- Codex’s web searches are not in its total.
 - Codex writes no cost total to compare with, and its prompts to subagents are encrypted.
 
-The page **How it works** has the full list.
+The page **How it works** shows one call worked through, and what is and isn’t in the total.
 
 The tests run on GitHub's Linux, Windows and macOS machines, on Node 22 and the newest LTS. The browser test runs in Chrome, Firefox and WebKit (Safari's engine), and on Windows also in Edge.
 

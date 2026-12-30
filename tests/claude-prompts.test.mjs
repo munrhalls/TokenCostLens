@@ -42,3 +42,9 @@ test('A conversation has the name the user gave it, or else the one Claude Code 
   // Without either, the page uses the first prompt, so a /clear before it must be gone.
   assert.equal(trace(command('/clear'), user('<local-command-stdout>Cleared</local-command-stdout>'), typed('Plant the apples')).prompts[0].text, 'Plant the apples')
 })
+
+test('A call says what it did: the files it wrote, or else the tools it ran.', () => {
+  const did = (...uses) => trace(typed('Plant the apples'), { ...call(), message: { ...call().message, content: uses.map(([name, input], i) => ({ type: 'tool_use', id: 't' + i, name, input })) } }).calls[0].did
+  assert.equal(did(['Write', { file_path: '/work/garden/apples.md' }], ['Bash', { command: 'ls' }]), 'Wrote apples.md')
+  assert.equal(did(['Bash', { command: 'ls', description: 'List the files' }]), 'Ran: List the files')
+})

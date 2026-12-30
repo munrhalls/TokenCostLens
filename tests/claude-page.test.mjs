@@ -43,7 +43,7 @@ const TALKS = [
 const dollars = c => {
   const [input, w5, w1, read, output] = PRICE[c.model].map((p, i) => p * [c.input, c.w5, c.w1, c.read, c.output][i] / 1e6)
   const five = (c.again5m ?? 0) * PRICE[c.model][1] / 1e6, hour = (c.again1h ?? 0) * PRICE[c.model][2] / 1e6
-  return { 'Cache write': w5 + w1 - five - hour, Output: output, 'Cache read': read, '1h re-write': hour, 'Input, search': input + (c.searches ?? 0) * .01, '5min re-write': five }
+  return { 'Cache write': w5 + w1 - five - hour, Output: output, 'Cache read': read, '1h cache re-write': hour, 'Input, search': input + (c.searches ?? 0) * .01, '5min cache re-write': five }
 }
 const cost = calls => calls.reduce((t, c) => Object.values(dollars(c)).reduce((a, b) => a + b, t), 0)
 const usd = v => '$' + v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
@@ -110,7 +110,7 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
     for (const c of calls) for (const [k, v] of Object.entries(dollars(c))) kinds[k] = (kinds[k] ?? 0) + v
     for (const k in kinds) kinds[k] = usd(kinds[k])
     for (const [chart, expected] of [['.model', models], ['.cache', kinds]]) {
-      const svg = section.locator(chart + ' svg'), label = await svg.getAttribute('aria-label')
+      const svg = section.locator(chart + ' svg[role=img]'), label = await svg.getAttribute('aria-label')
       const shown = Object.fromEntries([...label.matchAll(/(.+?) (\$[\d,.]+\d)(?:, |$)/g)].map(m => [m[1], m[2]]))
       for (const k in expected) if (expected[k] === '$0.00' && !(k in shown)) delete expected[k]
       assert.deepEqual(shown, expected, what + ' ' + chart)
@@ -164,8 +164,8 @@ test('With four model families the smaller ones are added up as Other, and a tin
   const page = await open(t, [talk('roses', FABLE, 900000), talk('tulips', OPUS, 1000000), talk('lilies', SONNET, 600000), talk('moss', HAIKU, 300000), talk('seeds', HAIKU, 400)])
   if (!page) return
   assert.equal(await page.locator('.total').innerText(), '$14.50')
-  assert.equal(await page.locator('.top .model svg').getAttribute('aria-label'), 'Fable $9.00, Opus $4.00, Other $1.50')
-  assert.match(await page.locator('.top .model svg').textContent(), /^Other\$1\.5010\.3%Opus\$4\.0027\.6%Fable\$9\.0062\.1%$/)
+  assert.equal(await page.locator('.top .model svg[role=img]').getAttribute('aria-label'), 'Fable $9.00, Opus $4.00, Other $1.50')
+  assert.match(await page.locator('.top .model svg[role=img]').textContent(), /^Other\$1\.5010\.3%Opus\$4\.0027\.6%Fable\$9\.0062\.1%$/)
   const row = page.locator('.item', { has: page.getByText('Ask about seeds', { exact: true }) })
   assert.deepEqual(await row.locator('.track b').allTextContents(), ['<$0.01', '<$0.01'])
 })

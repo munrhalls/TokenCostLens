@@ -8,6 +8,7 @@
 | `prices.json`, `prices.mjs`, `.github/read-prices.mjs` | `prices`, `costs` | a new price never changes an earlier call; an odd price page changes nothing |
 | `read-claude.mjs` | `claude-prompts`, `claude-page` | which lines are prompts; every Claude Code amount on the page |
 | `read-codex.mjs` | `codex`, `effort`, `costs`, `browser` | Codex's own forms; effort per turn; every Codex amount down to its call |
+| `server.mjs`, `start.mjs`, `json.mjs`, `prices.mjs` | `claude-app` | only this computer can open the app; `--json` and its privacy; an unreadable or half-read log, or old prices, never look fine |
 | `page/overview/spikes-data.mjs` | `spikes` | which items are spikes, what stands beside them |
 | `page/`, `server.mjs` | `claude-page`, `spikes-page`, `browser` | amounts as shown, clicks, nothing sent out |
 

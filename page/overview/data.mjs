@@ -45,6 +45,8 @@ export function overview(records) {
     const { noCall, noPrompt, noPrice: unpriced, damaged } = s.incomplete
     return [tool, {
       total: sum(calls, c => c.cost), split: split(calls),
+      // Dollars by thinking effort, then by model. '' holds the calls whose trace doesn't name one.
+      effort: Object.fromEntries([...group(calls, c => c.effort)].map(([level, l]) => [level, split(l)])),
       start: times.reduce((a, b) => Math.min(a, b), Infinity), end: times.reduce((a, b) => Math.max(a, b), 0),
       unpriced: unpriced.length && many(unpriced.length, unpriced.every(c => c.model === 'codex-auto-review') ? 'reviewer call' : 'call') + ' not priced',
       projects: top([...group(talks, t => t.cwd).values()].map(l => item(l[0].project, many(l.length, 'conversation'), l.flatMap(t => t.calls))), 25),

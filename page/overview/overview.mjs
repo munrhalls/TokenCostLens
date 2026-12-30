@@ -2,7 +2,7 @@ import { overview } from '/page/overview/data.mjs'
 import { details, detailsUrl, el, pct, section, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
-// Data: { total, start, end, unpriced?, split, projects, conversations, prompts }. A split is dollars by model, then by kind of cost.
+// Data: { total, start, end, unpriced?, split, effort, projects, conversations, prompts }. A split is dollars by model, then by kind of cost; effort is a split per level.
 const TOOLS = {
   claude: {
     title: 'Your Claude Code costs', step: 60,
@@ -121,6 +121,28 @@ function costBars(tool, split) {
   }).join('') + `<path d="M${LEFT - .5} 0 V${H}" stroke="${INK}"/>`
   return el('div', 'cache', el('h3', '', 'Cache and output'), svg(`0 0 ${W} ${H}`, W, H, rows.map(([name, v]) => `${name} ${usd(v)}`).join(', '), body))
 }
+// The levels of both tools, highest first. A level that isn't here yet is shown under its own name, after these.
+const LEVELS = { persistent: 'Persistent', ultra: 'Ultra', max: 'Max', xhigh: 'Extra high', high: 'High', medium: 'Medium', low: 'Low', minimal: 'Minimal', none: 'None' }
+function effortBars(tool, effort) {
+  const known = Object.keys(LEVELS), others = Object.keys(effort).filter(k => k && !known.includes(k))
+  const rows = [...known, ...others, ''].filter(k => effort[k]).map(k => {
+    const models = byModel(tool, effort[k])
+    return { name: LEVELS[k] ?? (k.replace(/[^\w.-]/g, '').slice(0, 11) || 'Not recorded'), models, v: sum(models.map(m => m.v)) }
+  }).filter(r => r.v)
+  const t = sum(rows.map(r => r.v)), max = Math.max(...rows.map(r => r.v)), LEFT = 162, W = 1072, H = rows.length * 60
+  const body = rows.map((r, i) => {
+    const y = i * 60
+    let x = LEFT, bar = ''
+    for (const m of r.models) {
+      const w = 660 * m.v / max
+      bar += `<rect x="${x}" y="${y + 10}" width="${w}" height="38" fill="${m.color}"><title>${m.name}, ${r.name}: ${usd(m.v)}</title></rect>`
+      if (w > 110) bar += text(x + w / 2, y + 37, m.name, 'text-anchor="middle" fill="#fff" pointer-events="none"')
+      x += w
+    }
+    return text(0, y + 36, r.name, r.v === max ? 'font-weight="700"' : '') + bar + text(x + 10, y + 36, `${usd(r.v)}<tspan dx="8" fill="#777">/</tspan><tspan dx="8">${pct(r.v, t)}</tspan>`)
+  }).join('') + `<path d="M${LEFT - .5} 0 V${H}" stroke="${INK}"/>`
+  return el('div', 'effort', el('h3', '', 'Thinking effort'), svg(`0 0 ${W} ${H}`, W, H, rows.map(r => `${r.name} ${usd(r.v)}`).join(', '), body))
+}
 const charts = (tool, split) => el('div', 'pies', modelPie(tool, split), costBars(tool, split))
 
 const together = splits => {
@@ -184,7 +206,7 @@ function show() {
   }
   const range = progress || (some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` + (d.unpriced ? ` · ${d.unpriced}` : '') : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
   const intro = el('div', 'intro', el('h1', '', tool.title), some ? el('div', 'total', usd(d.total)) : el('div'), el('div', 'range', range), some ? el('div', 'range price', 'Total cost, at API list price') : null)
-  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split) : null),
+  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split) : null, some ? effortBars(tool, d.effort) : null),
     ...(some ? [section(d.spikes, id)] : []),
     ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l)) : []),
     ...(d?.incomplete.length ? [incomplete(d.incomplete)] : []))

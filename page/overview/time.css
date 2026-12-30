@@ -1,0 +1,32 @@
+/* The time slice. Closed, it is the date line of the band. */
+.when { font: inherit; color: inherit; background: none; border: 1px solid currentColor; border-radius: 99px; padding: 2px 18px; margin: -4px 0 -4px -18px; cursor: pointer; }
+.when::after { content: ''; display: inline-block; width: 9px; height: 9px; margin: 0 2px 5px 12px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.when[aria-expanded=true]::after { transform: rotate(225deg); margin-bottom: 0; }
+.strip { font-size: 18px; line-height: 1.3; color: var(--ink); user-select: none; }
+.top > .strip, .details > .strip { margin: calc(56px - var(--below)) 0 var(--below); }
+.said { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.said b { font-weight: 500; }
+.said b.on { font-weight: 700; }
+.amounts { display: flex; gap: 18px; font-weight: 700; }
+.quick { margin-left: auto; display: flex; gap: 8px; }
+.quick .pill { margin: 0; font: inherit; cursor: pointer; }
+.months { display: grid; }
+.months button { font: inherit; font-weight: 700; text-align: left; padding: 2px 6px; border: 0; border-left: 1px solid #8c8c8c; background: none; color: inherit; cursor: pointer; overflow: hidden; }
+.months button:hover { background: var(--soft); }
+.cols { position: relative; display: grid; cursor: pointer; touch-action: none; }
+.cols + .cols { margin-top: 20px; }
+.col { text-align: center; }
+.col:hover, .col.on { background: #ececec; }
+.bars { height: 72px; display: flex; flex-direction: column-reverse; align-items: stretch; margin: 0 4px; border-bottom: 1px solid var(--ink); }
+.some .col:not(.on) .bars i { opacity: .3; }
+.col small { position: relative; z-index: 1; display: block; height: 24px; font-size: 18px; white-space: nowrap; }
+.col.on small { font-weight: 700; }
+.cols u { position: absolute; top: 0; height: 73px; width: 16px; margin-left: -8px; cursor: ew-resize; background: linear-gradient(var(--ink), var(--ink)) center / 4px 100% no-repeat; }
+.cols u[hidden] { display: none; }
+/* Once the band has scrolled away, the slice stays under the bar. */
+.timebar { position: fixed; inset: 76px 0 auto; z-index: 2; background: #fff; border-bottom: 1px solid #8c8c8c; padding: 8px max(24px, calc((100vw - 1120px) / 2 + 24px)); font-size: 18px; }
+.timebar[hidden] { display: none; }
+.timebar .line { display: flex; align-items: center; gap: 24px; font-weight: 500; }
+.timebar .when { margin: 0; }
+.timebar .strip { padding: 16px 0 8px; }
+.bar-top { top: 128px; }

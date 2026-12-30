@@ -1,5 +1,6 @@
 import { priceNews } from '/costs.mjs'
 import { overview } from '/page/overview/data.mjs'
+import { named, strip } from '/page/overview/time.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
@@ -216,7 +217,23 @@ const incomplete = (groups, id) => el('section', 'list', el('h2', '', 'Incomplet
     el('div', 'part', el('b', '', typeof amount === 'number' ? usd(amount) : amount), counted ? ' in the total above' : ' not in the total above', el('small', '', why)))), behind(id))
 
 const app = document.querySelector('#app'), folders = {}
-let sides = null, progress = '', newest = 'claude'
+let sides = null, progress = '', newest = 'claude', records = [], ever = [], slice = null, opened = ''
+// The time slice, one for both tools. It opens under the line that was clicked: the band's or the bar's.
+const timebar = el('div', 'timebar')
+timebar.hidden = true
+document.querySelector('.appbar').after(timebar)
+const pick = s => { slice = s; sides = overview(records, slice); show() }
+const when = (place, words) => { const b = el('button', 'when', words); b.type = 'button'; b.setAttribute('aria-expanded', String(opened === place)); b.onclick = () => { opened = opened === place ? '' : place; show() }; return b }
+const period = () => slice ? named(slice) : 'All time'
+const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > 76 }
+addEventListener('scroll', away, { passive: true })
+function placeTime(id, total) {
+  if (progress || !ever.length) return
+  const band = app.querySelector('.intro, .band')
+  if (opened === 'band') band.after(strip(ever, slice, pick))
+  timebar.replaceChildren(el('div', 'line', when('bar', period()), el('span', '', `${TOOLS[id].title}: ${usd(total)}`)), ...(opened === 'bar' ? [strip(ever, slice, pick)] : []))
+  away()
+}
 // The address: #tool, or #tool/level and #tool/level/number for the cost spikes behind it.
 const parts = () => location.hash.slice(1).split('/')
 const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
@@ -235,11 +252,12 @@ function show() {
   if (inside && some && !progress) {
     const { page, open } = details(d.spikes, id, level)
     app.replaceChildren(page)
+    placeTime(id, d.total)
     if (number) open(number - 1)
     return
   }
-  const range = progress || (some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
-  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some ? usd(d.total) : '\u00a0'), el('div', 'range', range, !progress && some && d.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null), some ? el('div', 'range price', 'Total cost, at API list price') : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
+  const range = progress || (ever.length ? when('band', slice ? period() : `All time, ${day(Math.min(...ever.map(t => t.start)))} – ${day(Date.now())}`) : some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
+  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, !progress && some && d.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null), some || slice ? el('div', 'range price', 'Total cost, at API list price') : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
@@ -247,16 +265,17 @@ function show() {
     ...(some ? [section(d.spikes, id)] : []),
     ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
     ...(d?.incomplete.length ? [incomplete(d.incomplete, id)] : []))
+  placeTime(id, d?.total ?? 0)
 }
 
 // The app sends one line of JSON per trace, newest first. After 3 seconds the page shows what has been read so far.
 async function load() {
-  const records = [], reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader(), begin = performance.now()
+  const reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader(), begin = performance.now()
   let files = 0, tail = '', complete = false
   const update = () => {
     const last = tool => records.reduce((t, r) => r.tool === tool && r.end > t ? r.end : t, 0)
     newest = last('codex') > last('claude') ? 'codex' : 'claude'
-    sides = overview(records)
+    sides = overview(records, slice)
     show()
   }
   for (;;) {
@@ -276,6 +295,8 @@ async function load() {
   }
   if (!complete) throw Error('stopped early')
   progress = ''
+  const all = overview(records)
+  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ name, color, calls: all[k].calls, start: all[k].start })).filter(t => t.calls.length)
   update()
 }
 // From the details of a spike back to the section they were opened from, any other way to the top.

@@ -29,11 +29,14 @@
 .none { align-self: center; margin: 0; color: #555; }
 /* Details page */
 .details { font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.bar-top { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; }
+/* Stays under the header: 8 above and below the levels, white to both edges of the window, a line once something is under it */
+.bar-top { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 76px; z-index: 1; margin-top: 24px; padding: 8px 0; background: #fff; box-shadow: 0 0 0 100vmax #fff; clip-path: inset(0 -100vmax); }
+.bar-top::after { content: ''; position: absolute; inset: auto -100vmax 0; height: 1px; }
+.bar-top.stuck::after { background: var(--edge); }
 .levels { display: flex; border: 1px solid var(--edge); border-radius: 99px; padding: 3px; }
 .levels a { text-decoration: none; font: inherit; border: 0; border-radius: 99px; padding: 6px 20px; background: none; color: var(--ink); cursor: pointer; }
 .levels a[aria-current] { background: #000; color: #fff; }
-.band { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 14px; background: var(--band); color: #fff; border-radius: 10px; padding: 24px 32px; margin: 48px 0 64px; }
+.band { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 14px; background: var(--band); color: #fff; border-radius: 10px; padding: 24px 32px; margin: 40px 0 64px; }
 .band h1 { font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: 0; margin: 0; }
 .band .total { font-size: 56px; margin: 0; text-align: right; }
 .band p { margin: 0; font-size: 24px; color: var(--band-mute); }
@@ -44,7 +47,7 @@
 .details svg { display: block; width: 100%; overflow: visible; }
 .click { cursor: pointer; }
 /* What came before one spike */
-.talk { margin-top: 44px; padding: 32px; background: var(--soft); border-radius: 10px; scroll-margin: 20px 0 24px; }
+.talk { margin-top: 44px; padding: 32px; background: var(--soft); border-radius: 10px; scroll-margin: 76px 0 24px; }
 .talk .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 32px; align-items: start; }
 .talk h3 { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .talk .head p { margin: 0; color: #555; }
@@ -78,15 +81,22 @@
 .dash { margin-left: auto; color: #555; }
 /* Kinds of spikes: the approved list, one bar per kind */
 .sorts { margin-top: 32px; }
-.sort { display: grid; grid-template-columns: 430px minmax(0, 1fr); align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 12px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 6px; cursor: pointer; }
-.sort:hover, .sort[aria-pressed=true] { background: var(--soft); }
+.sort { display: grid; grid-template-columns: 430px minmax(0, 1fr) 12px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 12px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.sort:hover, .kind:has(.inside:not([hidden])) { background: var(--soft); }
+.sort::after { content: '›'; font-size: 24px; color: #555; }
+.sort[aria-expanded=true]::after { transform: rotate(90deg); }
+.kind { margin: 0 -8px; padding: 0 8px; border-radius: 6px; }
+.inside { margin-left: 430px; padding: 8px 0 24px 24px; border-left: 1px solid var(--ink); }
+.inside p { margin: 0 0 8px; color: #555; }
+.inside .names a:hover { background: #fff; }
+.inside li:nth-child(n+4) a > b { color: var(--ink); }
 .sort .what { padding-right: 24px; }
 .sort .what b { display: block; font-size: 24px; font-weight: 500; line-height: 1.25; }
-.sort[aria-pressed=true] .what b { font-weight: 700; color: var(--band); }
+.sort[aria-expanded=true] .what b { font-weight: 700; color: var(--band); }
 .sort small { display: block; font-size: 18px; color: #555; }
 .sort .track { display: flex; align-items: center; gap: 12px; align-self: stretch; margin: -12px 0; border-left: 1px solid var(--ink); }
 .sort .track i { flex: none; height: 38px; background: #4a4a4a; }
-.sort[aria-pressed=true] .track i { background: var(--band); }
+.sort[aria-expanded=true] .track i { background: var(--band); }
 .sort .track b { font-size: 24px; font-weight: 700; }
 .sort .track span { color: #555; }
 .sorts + .typical { margin-top: 48px; }
@@ -114,7 +124,8 @@
 .slot .talk:first-child { margin-top: 0; }
 .biggest > li:nth-child(-n+3) .rank, .biggest > li:nth-child(-n+3) .cost { color: #9e1030; }
 .biggest .rank { color: var(--ink); }
-.details > section:has(+ .slot:not(:empty)) { padding-bottom: 48px; }
+.details > section:has(+ .slot:not(:empty)) { padding-bottom: 32px; }
+.details > .slot { padding-top: 32px; }
 /* An opened spike: its name is a section title, its chart has a title of its own */
 .talk h2 { font-size: 36px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .talk h2 span { font-weight: 400; color: #555; }

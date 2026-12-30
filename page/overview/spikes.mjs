@@ -38,19 +38,19 @@ export const columns = (cols, line, opt) => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute('viewBox', `0 -30 ${W} ${H + 74}`)
   svg.size = h => { H = h; svg.setAttribute('viewBox', `0 -30 ${W} ${H + 74}`) }
-  svg.setAttribute('role', 'img'); svg.style.scrollMarginTop = '8px'; svg.setAttribute('aria-label', opt.label)
+  svg.setAttribute('role', 'img'); svg.style.scrollMarginTop = '68px'; svg.setAttribute('aria-label', opt.label)
   if (live.length) svg.classList.add('click')
   const draw = () => {
     const at = cols.findIndex(c => c[1] != null && c[1] === opt.at)
-    const dim = c => c[1] != null && opt.only && !opt.only(c[1])
     const best = c => c[1] != null && opt.top?.(c[1]) <= 3 && opt.top(c[1]) != null, tone = c => best(c) ? RED : hue
-    const fill = (c, i) => i === over ? '#000' : best(c) ? RED : i === at ? hue : c[0] >= line && !dim(c) ? '#4a4a4a' : '#a3a3a3'
+    const fill = (c, i) => i === over ? '#000' : best(c) ? RED : i === at ? hue : c[0] >= line ? '#4a4a4a' : '#a3a3a3'
     let s = cols.map((c, i) => { const k = Math.max(1, H - y(c[0])); return `<rect x="${mid(i) - wide / 2}" y="${H - k}" width="${wide}" height="${k}" fill="${fill(c, i)}"/>` }).join('')
     s += `<path d="M0 ${y(line)} H${W}" stroke="#191919" stroke-dasharray="4 4"/><path d="M0 ${H + .5} H${W}" stroke="#191919"/>`
-    // Rank above each top column; two that stand close lean apart.
-    const marks = live.filter(i => at < 0 && opt.top?.(cols[i][1]) && i !== over && i !== at)
-    marks.forEach((i, m) => { const l = m && mid(i) - mid(marks[m - 1]) < 14, r = marks[m + 1] != null && mid(marks[m + 1]) - mid(i) < 14
-      s += txt(mid(i) + (l ? 1 : r ? -1 : 0), y(cols[i][0]) - 8, String(opt.top(cols[i][1])), l ? 'start' : r ? 'end' : 'middle', 700, best(cols[i]) ? RED : '#191919') })
+    // Rank above each top column. Ranks that would touch stand side by side, centred on their columns.
+    const marks = live.filter(i => at < 0 && opt.top?.(cols[i][1]) && i !== over && i !== at).map(i => ({ i, x: mid(i), y: y(cols[i][0]) - 8 })), groups = []
+    for (const m of marks) { const g = groups.at(-1); g && m.x - g.at(-1).x < 20 && Math.abs(m.y - g.at(-1).y) < 20 ? g.push(m) : groups.push([m]) }
+    for (const g of groups) { const centre = g.reduce((t, m) => t + m.x, 0) / g.length
+      g.forEach((m, j) => { s += halo(bg, txt(centre + (j - (g.length - 1) / 2) * 20, m.y, String(opt.top(cols[m.i][1])), 'middle', 700, best(cols[m.i]) ? RED : '#191919')) }) }
     for (const i of new Set([over ?? at, at])) if (i >= 0 && i != null && (i === over || over == null)) { const t = usd(cols[i][0]); s += halo(bg, txt(inside(mid(i), t, W), y(cols[i][0]) - 8, t, 'middle', 700, i === over ? '#191919' : tone(cols[i]))) }
     if (at >= 0 && opt.mark) s += `<path d="M${mid(at)} ${H + 5} l7 11 h-14 z" fill="${tone(cols[at])}"/>`
     svg.innerHTML = s + (opt.foot?.(step, H) ?? '')
@@ -63,12 +63,11 @@ export const columns = (cols, line, opt) => {
   svg.onpointerleave = () => { over = null; draw() }
   svg.onclick = e => { const i = near(e); if (i != null) { over = null; opt.pick(cols[i][1]) } }
   svg.redraw = at => { opt.at = at; draw() }
-  svg.filter = (only, top) => { opt.only = only; opt.top = top; draw() }
   draw(); return svg
 }
 
 const spectrum = (l, tool, pick) => columns(l.cols, l.line, {
-  W: 1072, H: 260, hue: HUE[tool], mark: true, top: r => r != null && r < 5 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
+  W: 1072, H: 260, hue: HUE[tool], mark: true, top: r => r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
   foot: (step, H) => l.days.filter(([b, t], i, a) => b * step < 1000 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
 })
 
@@ -145,6 +144,12 @@ const reason = (l, x) => {
   const wait = x.open.gap >= 300 && x.open.before.split(' · ')[0]
   return wait ? `After ${wait}` : `Mostly ${SORT[x.kind][0].toLowerCase()} · ${x.where}`
 }
+const spikeLine = (l, x, tool) => {
+  const a = el('a', '', el('span', '', el('b', '', x.name)), el('b', '', usd(x.cost)), el('small', '', reason(l, x)), el('small', 'times', `${n(Math.round(x.cost / l.line * 5))}x average`))
+  a.href = detailsUrl(tool, l.word, l.spikes.indexOf(x))
+  a.title = `${x.name} · ${x.where}`
+  return a
+}
 const lead = data => { const l = data.levels[1]; return l.spikes.length ? el('p', 'lead', `${n(l.spikes.length)} of your ${many(l.all, l.one)} cost ${Math.round(100 * l.cost / data.total)}% of the total.`) : null }
 // What the words of a section mean, behind one button beside its title. It opens in place, so it never covers anything.
 const APP = { claude: 'Claude Code', codex: 'Codex' }
@@ -186,12 +191,7 @@ export function section(data, tool) {
     const more = el('a', 'pill', 'View details')
     more.href = detailsUrl(tool, l.word)
     more.setAttribute('aria-label', 'View details: ' + l.word)
-    const names = l.spikes.length ? el('ul', 'names', ...l.spikes.slice(0, 3).map((x, i) => {
-      const a = el('a', '', el('span', '', el('b', '', x.name)), el('b', '', usd(x.cost)), el('small', '', reason(l, x)), el('small', 'times', `${n(Math.round(x.cost / l.line * 5))}x average`))
-      a.href = detailsUrl(tool, l.word, i)
-      a.title = `${x.name} · ${x.where}`
-      return el('li', '', a)
-    })) : el('p', 'none', l.all === 1 ? `There is only one ${l.one}` : `None of the ${n(l.all)} ${l.word} costs 5x the average`)
+    const names = l.spikes.length ? el('ul', 'names', ...l.spikes.slice(0, 3).map(x => el('li', '', spikeLine(l, x, tool)))) : el('p', 'none', l.all === 1 ? `There is only one ${l.one}` : `None of the ${n(l.all)} ${l.word} costs 5x the average`)
     s.append(el('div', 'level', el('div', '', el('div', 'title', el('h3', '', l.level), more), bar, el('div', 'sides',
       el('span', '', el('b', '', l.spikes.length ? many(l.spikes.length, 'spike') : 'No spikes'), ' · ' + usd(l.cost)),
       el('span', '', `${l.spikes.length ? many(others, 'other') : 'All ' + n(l.all)} · ${usd(Math.max(0, data.total - l.cost))}`))), names))
@@ -209,22 +209,19 @@ const SORT = {
   input: ['Input', 'Text sent without the cache, at the full input price'],
   you: ['Your prompts', 'Typed by you'], agent: ['Agents', 'Written by another agent or session'], tool: ['Automatic messages', 'For example a background command that finished'], none: ['No readable prompt', 'The trace doesn’t hold its text'],
 }
-// Kinds as bars. A click shows only that kind, a second click shows all.
-function sorts(l, pick) {
-  let now = null
-  const rows = l.sorts.map(([kind, count, cost]) => {
+// Kinds as bars. A click opens the biggest spikes of that kind right under it. Others stay open, so nothing moves above the click.
+function sorts(l, tool, open) {
+  return el('div', 'sorts', ...l.sorts.map(([kind, count, cost]) => {
     const [name, what] = SORT[kind], bar = el('i'), b = el('button', 'sort', el('span', 'what', el('b', '', name), el('small', '', what)), el('span', 'track', bar, el('b', '', usd(cost)), el('span', '', many(count, 'spike'))))
+    const top = l.spikes.filter(x => x.kind === kind).slice(0, 5), inside = el('div', 'inside', el('p', '', count > top.length ? `The ${top.length} biggest` : count > 1 ? `All ${count}, biggest first` : 'The only one'),
+      el('ul', 'names', ...top.map(x => { const a = spikeLine(l, x, tool); a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(l.spikes.indexOf(x), a) }; return el('li', '', a) })))
     b.type = 'button'
     bar.style.width = 300 * cost / l.sorts[0][2] + 'px'
-    b.ariaPressed = 'false'
-    b.onclick = () => {
-      now = now === kind ? null : kind
-      rows.forEach((r, i) => { r.ariaPressed = String(l.sorts[i][0] === now) })
-      pick(now, now && name)
-    }
-    return b
-  })
-  return el('div', 'sorts', ...rows)
+    b.ariaExpanded = 'false'
+    inside.hidden = true
+    b.onclick = () => { inside.hidden = !inside.hidden; b.ariaExpanded = String(!inside.hidden) }
+    return el('div', 'kind', b, inside)
+  }))
 }
 
 // The details page of one level: all its items with the spikes standing out, what the spikes were, and the five biggest.
@@ -235,33 +232,34 @@ export function details(data, tool, word) {
   levels.setAttribute('aria-label', 'Level')
   let view = null
   const close = () => { view?.drop?.(); view?.remove(); view = null; chart.size(260); chart.redraw(null) }
-  const open = i => {
+  const open = (i, from) => {
+    const done = () => { close(); from?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
     close()
     chart.size(90)
     chart.redraw(i)
     const x = l.spikes[i]
-    view = x.open ? talkView(data, tool, x.open, close) : projectView(data, tool, x, close)
+    view = x.open ? talkView(data, tool, x.open, done) : projectView(data, tool, x, done)
     slot.append(view)
     chart.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }
-  const chart = spectrum(l, tool, open)
-  // The five biggest of all spikes, or of the kind that was clicked.
-  const list = (kind, name) => {
-    const picked = l.spikes.map((_, i) => i).filter(i => !kind || l.spikes[i].kind === kind).slice(0, 5)
-    chart.filter(kind && (i => l.spikes[i].kind === kind), i => i != null && picked.includes(i) ? picked.indexOf(i) + 1 : null)
-    ranked.replaceChildren(el('h2', '', (picked.length === 1 ? `The biggest ${l.one} spike` : `The ${picked.length} biggest ${l.one} spikes`) + (kind ? ': ' + name : '')), el('ol', 'biggest', ...picked.map((i, r) => {
-      const x = l.spikes[i]
-      return el('li', '', el('div', 'rank', String(r + 1)), el('div', '', el('h3', '', x.name), el('p', '', x.where), facts(l.facts(x)), button(x.open ? 'See it in its conversation' : 'See its conversations', () => open(i))),
+  const chart = spectrum(l, tool, i => open(i))
+  const list = () => {
+    const top = l.spikes.slice(0, 5)
+    ranked.append(el('h2', '', top.length === 1 ? `The biggest ${l.one} spike` : `The ${top.length} biggest ${l.one} spikes`), el('ol', 'biggest', ...top.map((x, i) => {
+      const go = button(x.open ? 'See it in its conversation' : 'See its conversations', () => open(i, go))
+      return el('li', '', el('div', 'rank', String(i + 1)), el('div', '', el('h3', '', x.name), el('p', '', x.where), facts(l.facts(x)), go),
         el('div', '', el('div', 'cost', usd(x.cost)), anatomy(l.kinds(x), tool)))
     })))
   }
-  const page = el('div', 'details', el('div', 'bar-top', back, levels),
+  const bar = el('div', 'bar-top', back, levels)
+  new IntersectionObserver(([e]) => bar.classList.toggle('stuck', e.intersectionRatio < 1), { rootMargin: '-77px 0px 0px 0px', threshold: [1] }).observe(bar)
+  const page = el('div', 'details', bar,
     el('div', 'band', el('h1', '', l.level.slice(0, -1) + ' spikes'), el('div', 'total', usd(l.cost)), el('p', '', `${n(l.spikes.length)} of ${many(l.all, l.one)}`), el('p', '', `${pct(l.cost, data.total)} of ${usd(data.total)}`)),
     el('section', '', ...titled(`All ${l.word}`, [LEVEL[l.word](tool), ['Dark column', `One ${l.one} spike. Red: the three biggest.`],
         ['Light column', l.size > 1 ? `${n(l.size)} other ${l.word}, as tall as the most expensive of them.` : `One other ${l.one}.`], ['Dashed line', `5x the average ${l.one}. From here up it is a ${l.one} spike.`]]),
       el('p', 'rule', (l.spikes.length ? 'Click a dark or red column to open it. ' : '') + `Dashed line: 5x the average ${l.one}, ${usd(l.line)}.`), chart), slot)
   if (l.spikes.length) {
-    page.append(el('section', '', ...titled(l.spikes.length === 1 ? `The ${l.one} spike, summed up` : `All ${n(l.spikes.length)} ${l.one} spikes, summed up`, [[`${l.level.slice(0, -1)} spike`, `A ${l.one} that costs at least 5x the average ${l.one}.`], ...terms(tool)]), l.sorts.length > 1 ? sorts(l, list) : null,
+    page.append(el('section', '', ...titled(l.spikes.length === 1 ? `The ${l.one} spike, summed up` : `All ${n(l.spikes.length)} ${l.one} spikes, summed up`, [[`${l.level.slice(0, -1)} spike`, `A ${l.one} that costs at least 5x the average ${l.one}.`], ...terms(tool)]), l.sorts.length > 1 ? sorts(l, tool, open) : null,
       el('div', 'typical', facts(l.typical), l.word === 'calls' ? null : el('div', '', el('p', '', 'Cost anatomy'), anatomy(l.kinds(), tool)))), ranked)
     list()
   }

@@ -26,8 +26,11 @@ function kinds(c, tool) {
   return d
 }
 
-export function overview(records) {
-  const sides = build(records)
+// `slice` { from, to } keeps the calls made in that time. Sums and re-writes are worked out before, so a cut changes no call's cost.
+let known = null, sides = null
+export function overview(records, slice) {
+  const inside = c => !slice || (c.time >= slice.from && c.time < slice.to)
+  if (known?.records !== records || known.count !== records.length) { sides = build(records); known = { records, count: records.length } }
   return Object.fromEntries(Object.entries(sides).map(([tool, s]) => {
     const split = calls => {
       const all = {}
@@ -39,21 +42,23 @@ export function overview(records) {
 
     // A subagent has a file of its own, but the session of the conversation that started it.
     const talks = [...group(s.priced, c => c.session || c.id).values()].map(files => {
-      const main = files.find(f => f.calls.some(c => c.prompt?.from === 'you')) ?? files[0], calls = files.flatMap(f => [...f.calls, ...f.noPrompt])
-      const turns = [...group(calls, c => c.turn || c.prompt || 'none')].filter(([k]) => k !== 'none').map(([, l]) => l)
-      return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: main.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'No folder in the trace', calls, turns }
-    })
+      const main = files.find(f => f.calls.some(c => c.prompt?.from === 'you')) ?? files[0], every = files.flatMap(f => [...f.calls, ...f.noPrompt])
+      const numbered = [...group(every, c => c.turn || c.prompt || 'none')].filter(([k]) => k !== 'none').map(([, l], i) => ({ number: i + 1, calls: l.filter(inside) }))
+      const calls = every.filter(inside), turns = numbered.filter(t => t.calls.length)
+      return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: main.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'No folder in the trace', calls, turns, asked: numbered.length }
+    }).filter(t => t.calls.length)
     // What a row of a list opens: its project, or its conversation at the most expensive call.
     const spikes = spikesOf(talks, c => kinds(c, tool)), built = new Map(spikes.talks.flatMap(t => t.calls.map(c => [c.raw, c])))
     const at = l => ({ call: built.get(l.reduce((a, b) => b.cost > a.cost ? b : a)) })
     const calls = talks.flatMap(t => t.calls), times = calls.map(c => c.time).filter(Boolean)
-    const prompts = talks.flatMap(t => t.turns.map((l, i) => {
+    const prompts = talks.flatMap(t => t.turns.map(({ calls: l, number }) => {
       const prompt = l.find(c => c.prompt?.from === 'you')?.prompt
-      return prompt && item(oneLine(prompt.text) || prompt.text, `${t.name} · turn ${i + 1} of ${t.turns.length} · ${many(l.length, 'call')}`, l, at(l))
+      return prompt && item(oneLine(prompt.text) || prompt.text, `${t.name} · turn ${number} of ${t.asked} · ${many(l.length, 'call')}`, l, at(l))
     })).filter(Boolean)
-    const { noCall, noPrompt, noPrice: unpriced, damaged } = s.incomplete
+    // The first and last of these have no time, so only all time can show them.
+    const noCall = slice ? [] : s.incomplete.noCall, damaged = slice ? [] : s.incomplete.damaged, noPrompt = s.incomplete.noPrompt.filter(inside), unpriced = s.incomplete.noPrice.filter(inside)
     return [tool, {
-      total: sum(calls, c => c.cost), split: split(calls),
+      total: sum(calls, c => c.cost), split: split(calls), calls,
       // Dollars by thinking effort, then by model. '' holds the calls whose trace doesn't name one.
       effort: Object.fromEntries([...group(calls, c => c.effort)].map(([level, l]) => [level, split(l)])),
       start: times.reduce((a, b) => Math.min(a, b), Infinity), end: times.reduce((a, b) => Math.max(a, b), 0),

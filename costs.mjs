@@ -15,7 +15,9 @@ const rowOf = (name, time) => {
   const rows = Object.hasOwn(list.models, name) ? list.models[name] : null
   return rows && (rows.findLast(r => Date.parse(r.read) <= time) ?? rows[0])
 }
-const date = time => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+// Kept once made: every call asks for the date of its price, and making the text is slow.
+const dates = new Map()
+const date = time => dates.get(time) ?? dates.set(time, new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })).get(time)
 
 // What the app says about one tool's prices: when both pages were last checked, and the last time a known price changed.
 export function priceNews(tool) {

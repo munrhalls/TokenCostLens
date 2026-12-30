@@ -1,9 +1,11 @@
 // The price list and its history. A new price counts from the moment it was read, and never changes an earlier call.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import * as fc from 'fast-check'
 import { readClaude, readOpenai, update } from '../.github/read-prices.mjs'
-import { price, priceNews } from '../costs.mjs'
+import { build, price, priceNews } from '../costs.mjs'
 import { list, refresh, valid } from '../prices.mjs'
+import { conversations, MODELS, readAll } from './invent.mjs'
 
 const NOW = '2027-02-03T14:17:00.000Z', at = Date.parse(NOW), OPUS = 'claude-opus-5-6'
 const shipped = structuredClone(list), fresh = () => structuredClone(shipped)
@@ -34,6 +36,53 @@ test('Pages without a change add nothing but the time of the check.', () => {
   const l = fresh()
   assert.deepEqual(run(l, pages(shipped)), [])
   assert.deepEqual(l, { ...shipped, checked: NOW })
+})
+
+// Random logs, then up to 4 price changes in a row, at random moments and also exactly at a call. After each change every call before it
+// must cost the same to the last digit, and every call after it must cost what a list with only the new prices says.
+test('No price change, however many, ever changes the cost of an earlier call.', t => {
+  t.after(reset)
+  const YEAR = 365 * 86400000, names = Object.keys(shipped.models).filter(n => [...MODELS.claude, ...MODELS.codex].some(m => m.startsWith(n)))
+  const change = fc.record({ call: fc.nat(), late: fc.constantFrom(0, 1, 3600000), models: fc.subarray(names, { minLength: 1 }), by: fc.constantFrom(.5, .75, 1.25, 3), fast: fc.boolean() })
+  const costs = records => { const x = build(records); return new Map([x.claude, x.codex].flatMap(s => [...s.calls, ...s.incomplete.noPrompt, ...s.incomplete.noPrice]).map(c => [c.id, c])) }
+  let earlier = 0, later = 0
+  fc.assert(fc.property(conversations, fc.array(change, { minLength: 1, maxLength: 4 }), (talks, changes) => {
+    reset()
+    const records = readAll(talks)
+    for (const r of records) for (const c of r.calls) c.time += YEAR // the invented calls are from before the first list
+    const times = records.flatMap(r => r.calls.map(c => c.time))
+    if (!times.length) return
+    const moments = [...new Set(changes.map(c => times[c.call % times.length] + c.late))].sort((a, b) => a - b)
+    moments.forEach((moment, i) => {
+      const { models, by, fast } = changes[i], before = costs(records), pages = { claude: new Map(), codex: new Map() }
+      for (const [n, rows] of Object.entries(list.models)) {
+        const row = structuredClone(rows.at(-1))
+        delete row.read
+        if (models.includes(n)) row.rates = row.rates.map(r => r === null ? null : r * by)
+        if (models.includes(n) && n.startsWith('claude')) fast ? row.fast = true : delete row.fast
+        pages[n.startsWith('claude') ? 'claude' : 'codex'].set(n, row)
+      }
+      update(list, pages, new Date(moment).toISOString())
+      const after = costs(records), kept = list.models
+      list.models = Object.fromEntries(Object.entries(kept).map(([n, rows]) => [n, rows.slice(-1)]))
+      const only = costs(records)
+      list.models = kept
+      assert.equal(after.size, before.size)
+      for (const [id, c] of after) {
+        if (c.time < moment) { earlier++; assert.deepEqual([c.cost, c.rates, c.notes, c.priceRead], [before.get(id).cost, before.get(id).rates, before.get(id).notes, before.get(id).priceRead], 'an earlier call changed') }
+        else { later++; assert.equal(c.cost, only.get(id).cost, 'a later call has an old price') }
+      }
+    })
+  }), { numRuns: 500, seed: 20261230 })
+  assert.ok(earlier > 1000 && later > 1000, `too few calls compared: ${earlier} earlier, ${later} later`)
+})
+
+test('A list whose old prices were touched is never saved.', () => {
+  const l = fresh(), found = { claude: readClaude(pages(shipped).claude), codex: readOpenai(pages(shipped).codex) }, get = found.codex.get.bind(found.codex)
+  // Something edits an old row while the pages are compared.
+  found.codex.get = n => { l.models[OPUS][0].rates[4] = 21; return get(n) }
+  found.codex.has = n => { l.models[OPUS][0].rates[4] = 21; return Map.prototype.has.call(found.codex, n) }
+  assert.throws(() => update(l, found, NOW), /An earlier price changed: claude-opus-5-6/)
 })
 
 test('A new price counts from the moment it was read. No earlier call changes, and no other model.', async t => {

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 550" font-family="Jost, system-ui, sans-serif" role="img" aria-label="What npx tokencostlens does. 1: it downloads the TokenCostLens code from npm. Each time the page opens, the code also downloads the newest price list. 2: on your computer, the code reads your Claude Code and Codex logs. 3: it passes them to a page in your browser, at an address only this computer can reach. 4: the page adds up and shows your costs. The code writes no files, and nothing is sent out.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 550" font-family="Jost, system-ui, sans-serif" role="img" aria-label="What npx tokencostlens does. 1: it downloads the TokenCostLens code from npm. It also gets the public price list. 2: on your computer, the code reads your Claude Code and Codex logs. 3: it passes them to a page in your browser, at an address only this computer can reach. 4: the page adds up and shows your costs. The code writes no files, and nothing is sent out.">
  <defs><marker id="tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
  <rect width="1000" height="550" rx="12" fill="#000"/>
  <!-- the command -->
@@ -31,7 +31,7 @@
  <g fill="#fff"><circle cx="414" cy="80" r="12"/><circle cx="80" cy="174" r="12"/><circle cx="314" cy="382" r="12"/><circle cx="524" cy="174" r="12"/></g>
  <g font-size="14" font-weight="500" text-anchor="middle" fill="#000"><text x="414" y="85">1</text><text x="80" y="179">2</text><text x="314" y="387">3</text><text x="524" y="179">4</text></g>
  <g font-size="17" font-weight="500" fill="#fff"><text x="434" y="86">Downloads the code from npm</text><text x="100" y="180">Reads your logs</text><text x="334" y="388">Passes them to your browser</text><text x="544" y="180">Adds up your costs</text></g>
- <g font-size="15" fill="#d4d4d4"><text x="434" y="107">And the newest price list, each time you open it.</text><text x="100" y="201">Prompts included. Read only.</text><text x="334" y="408">At an address only this computer can reach.</text><text x="334" y="428">The code writes no files.</text><text x="544" y="201">On the page it opens.</text></g>
+ <g font-size="15" fill="#d4d4d4"><text x="434" y="107">And the public price list.</text><text x="100" y="201">Prompts included. Read only.</text><text x="334" y="408">At an address only this computer can reach.</text><text x="334" y="428">The code writes no files.</text><text x="544" y="201">On the page it opens.</text></g>
  <!-- nothing out -->
  <path d="M742 288H770" stroke="#8c8c8c" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 7"/>
  <path d="M780 276l24 24M804 276l-24 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/>

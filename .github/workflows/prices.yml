@@ -1,9 +1,9 @@
-# Reads both official price pages every 3 hours and keeps the list, with its history, on the branch `prices`. The app loads it from there.
+# Reads both official price pages once a day and keeps the list, with its history, on the branch `prices`. The app loads it from there.
 # A page that looks different stops the run, the list stays as it is, and GitHub mails the owner. To fix a price by hand, edit prices.json on that branch.
 name: prices
 on:
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:

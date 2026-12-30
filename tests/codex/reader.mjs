@@ -13,12 +13,20 @@ test('A resumed trace keeps the original project and user even if another sessio
   assert.equal(record.prompts[0].from, 'you')
 })
 
-test('Calls without response IDs stay separate, even with identical usage.', () => {
+test('Without response IDs, the file and line together identify a call.', () => {
   const usage = { input_tokens: 0, output_tokens: 1000 }
-  const record = trace([prompt('a', 'Compare'), call('a', undefined, usage), call('a', undefined, usage)])
-  const { calls, total } = build([record]).codex
-  assert.deepEqual(calls.map(c => c.line), [2, 3])
-  assert.equal(total, 0.08)
+  const record = (cwd, file) => trace([
+    { type: 'session_meta', payload: { cwd } }, prompt('a', 'Compare'),
+    call('a', undefined, usage), call('a', undefined, usage)
+  ], file)
+  const { calls, projects, total } = build([
+    record('/work/garden', 'sessions/same.jsonl'),
+    record('C:\\work\\garden', 'archived_sessions/same.jsonl')
+  ]).codex
+  assert.deepEqual(calls.map(c => c.line), [3, 4, 3, 4])
+  assert.equal(new Set(calls.map(c => c.url)).size, 4)
+  assert.deepEqual(projects.map(p => p.cwd).sort(), ['/work/garden', 'C:\\work\\garden'])
+  assert.equal(total, 0.16)
 })
 
 test('A later usage update corrects the cost without moving the call to the next prompt.', () => {
@@ -41,16 +49,18 @@ test('Codex reports an unsupported count format with its version and no invented
   assert.match(incomplete.damaged[0].reason, /0\.1/)
 })
 
-test('Codex rejects impossible token counts and keeps the next valid call.', () => {
+test('Invalid counts neither erase a previous charge nor hide the next call.', () => {
   const record = trace([
     prompt('a', 'Compare'),
+    call('a', 'first', { input_tokens: 0, output_tokens: 1000 }),
+    call('a', 'first', { input_tokens: 0, output_tokens: -1 }),
     call('a', 'bad', { input_tokens: 2, cached_input_tokens: 3, output_tokens: 1 }),
-    call('a', 'good', { input_tokens: 0, output_tokens: 1 })
+    call('a', 'last', { input_tokens: 0, output_tokens: 2000 })
   ])
   const { calls, incomplete, found } = build([record]).codex
-  assert.deepEqual(incomplete.damaged.map(d => d.line), [2])
-  assert.deepEqual(calls.map(c => c.line), [3])
-  assert.equal(found, 0.00004)
+  assert.deepEqual(incomplete.damaged.map(d => d.line), [3, 4])
+  assert.deepEqual(calls.map(c => [c.line, c.cost]), [[2, 0.04], [5, 0.08]])
+  assert.equal(found, 0.12)
 })
 
 test('Codex counts cached input toward 272,000 tokens and charges long rates only above it.', () => {
@@ -79,4 +89,17 @@ test('A subagent reply cannot replace an encrypted request or make its cost look
   const { total, incomplete } = build([record]).codex
   assert.equal(total, 0)
   assert.deepEqual(incomplete.noPrompt.map(c => c.cost), [0.04])
+})
+
+test('A dated GPT-5.5 call uses the base rates. A cache write without a rate stays unpriced.', () => {
+  const usage = { input_tokens: 3000, cached_input_tokens: 2000, output_tokens: 1000 }
+  const record = trace([
+    prompt('a', 'Compare'),
+    call('a', 'read', usage, 'gpt-5.5-2026-12-01'),
+    call('a', 'write', { ...usage, cache_write_input_tokens: 1 }, 'gpt-5.5')
+  ])
+  const { calls, incomplete } = build([record]).codex
+  // $0.001 cached + $0.005 fresh + $0.030 output.
+  assert.deepEqual(calls.map(c => c.cost), [0.036])
+  assert.deepEqual(incomplete.noPrice.map(c => c.line), [3])
 })

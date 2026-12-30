@@ -6,7 +6,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
-import { price, PRICE_READ } from '../costs.mjs'
+import { price } from '../costs.mjs'
 import { cut } from '../read-claude.mjs'
 import { textOf, write } from './invent.mjs'
 
@@ -190,7 +190,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       assert.deepEqual(cells.map(c => c[1]), kinds.map(i => real.rates[i]), tool)
       assert.deepEqual(cells.map(c => c[2].toFixed(2)), kinds.map(i => real.dollars[i].toFixed(2)), tool)
       assert.equal(await side.locator('tfoot td').innerText(), '$' + real.cost.toFixed(2), tool)
-      assert.equal(await side.locator('.read').innerText(), PRICE_READ)
+      assert.equal(await side.locator('.read').innerText(), real.read)
       await side.getByText('How the numbers are tested').click()
       await side.getByRole('link', { name: 'Read the tests' }).waitFor()
       assert.equal(await page.locator('.go:visible').getAttribute('href'), '/costs#' + tool)

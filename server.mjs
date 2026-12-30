@@ -4,6 +4,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
+import { list, refresh } from './prices.mjs'
 import { readClaude } from './read-claude.mjs'
 import { readCodex } from './read-codex.mjs'
 
@@ -32,6 +33,8 @@ const PAGE = {
   '/page/jost-bold.woff2': ['page/jost-bold.woff2', 'font/woff2'],
   // How it works, also on the website.
   '/page/how.html': ['page/how.html', 'text/html'], '/page/how.css': ['page/how.css', 'text/css'], '/page/how.js': ['page/how.js', 'text/javascript'],
+  // About, also on the website.
+  '/page/about.html': ['page/about.html', 'text/html'], '/page/about.css': ['page/about.css', 'text/css'], '/page/about.js': ['page/about.js', 'text/javascript'],
 }
 
 function folders() {
@@ -117,6 +120,8 @@ export const serve = port => new Promise((resolve, reject) => {
     if (req.method !== 'GET') return refuse(405, 'Only GET.')
     const [where, query] = req.url.split('?')
     if (where === '/traces') return sendTraces(res)
+    // Every opening of the page starts with the newest prices, so no amount changes after it is shown.
+    if (where === '/prices.mjs') return refresh().then(() => res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/javascript; charset=utf-8' }).end('export const list = ' + JSON.stringify(list)))
     if (where === '/line') return sendLine(res, new URLSearchParams(query), refuse)
     if (where === '/favicon.ico') return res.writeHead(204, HEADERS).end()
     if (!Object.hasOwn(PAGE, where)) return refuse(404, 'Nothing here.')

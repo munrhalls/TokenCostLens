@@ -1,3 +1,4 @@
+import { priceNews } from '/costs.mjs'
 import { overview } from '/page/overview/data.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
@@ -39,6 +40,13 @@ const SHOWN = 5, INK = '#191919'
 
 const sum = l => l.reduce((a, b) => a + b, 0)
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+// When the prices were last checked, and when one last changed.
+const moment = t => `${day(t)}, ${new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+const year = t => `${day(t)}, ${new Date(t).getFullYear()}`
+function priceLine(tool) {
+  const { fresh, checked, since, changed, models } = priceNews(tool)
+  return `${fresh ? 'Prices checked' : 'Newer prices could not be loaded. These were checked'} ${moment(checked)} · ${changed ? `last change ${year(changed)}: ${models.length > 2 ? models.length + ' models' : models.join(', ')}, for calls from then on` : `no change since ${year(since)}`}`
+}
 const text = (x, y, s, at = '') => `<text x="${x}" y="${y}" ${at}>${s}</text>`
 const svg = (box, w, h, label, body) => {
   const e = el('div')
@@ -216,7 +224,7 @@ const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
 function show() {
   const id = chosen(), d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
-  document.getElementById('how').href = '/page/how.html#' + id
+  for (const page of ['how', 'about']) document.getElementById(page).href = `/page/${page}.html#${id}`
   document.title = tool.title + ' · TokenCostLens'
   const some = d?.total > 0, [, level, number] = parts(), inside = ['projects', 'conversations', 'prompts', 'calls'].includes(level)
   for (const a of document.querySelectorAll('.switch a')) {
@@ -231,7 +239,7 @@ function show() {
     return
   }
   const range = progress || (some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
-  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some ? usd(d.total) : '\u00a0'), el('div', 'range', range, !progress && some && d.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null), some ? el('div', 'range price', 'Total cost, at API list price') : null)
+  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some ? usd(d.total) : '\u00a0'), el('div', 'range', range, !progress && some && d.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null), some ? el('div', 'range price', 'Total cost, at API list price') : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')

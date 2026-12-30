@@ -1,5 +1,5 @@
 // Cost spikes: the section on the Costs page, and the details page behind it. The numbers come from spikes-data.mjs.
-import { KINDS as TOKENS, PRICE_PAGE, PRICE_READ, SEARCH_FEE } from '../../costs.mjs'
+import { KINDS as TOKENS, PRICE_PAGE, SEARCH_FEE } from '../../costs.mjs'
 import { isCut, wholePrompt } from '../../read-claude.mjs'
 
 export const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e }
@@ -122,7 +122,7 @@ function sumOf(c, tool) {
       if (first) raw.scrollTop = first.offsetTop - 60 } catch { raw.textContent = 'The app has stopped. Start it again to see this line.' }
   })
   const [title, meaning] = titled('Tokens x list price', aboutSum(tool), 'h4')
-  return el('div', 'check', title, meaning, table, facts([['Price', el('span', '', source, `, ${c.model}, read ${PRICE_READ}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)]]),
+  return el('div', 'check', title, meaning, table, facts([['Price', el('span', '', source, `, ${c.model}, read ${c.priceRead}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)]]),
     el('h4', 'line', 'The line in the trace'), el('p', '', `${c.file}, line ${c.line}`), show, raw)
 }
 

@@ -1,0 +1,39 @@
+/* The About page. Black like the website's first page; in the app, white like the Costs page. Sizes: title 36, headings 24, text 18. */
+@font-face { font-family: Jost; src: url(jost.woff2) format('woff2'); font-weight: 300 500; size-adjust: 108%; }
+@font-face { font-family: Jost; src: url(jost-bold.woff2) format('woff2'); font-weight: 700; size-adjust: 108%; }
+:root { --bg: #000; --ink: #fff; --mute: #b4b4b4; --line: #3a3a3a; --col: 960px; }
+.app { --bg: #fff; --ink: #191919; --mute: #555; --line: #d0d0d0; --col: 1072px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.45 Jost, system-ui, sans-serif; font-synthesis: none; }
+.col { width: min(var(--col), calc(100vw - 96px)); margin: 0 auto; }
+.app .col { width: auto; padding: 0 max(24px, calc((100vw - var(--col)) / 2)); }
+a { color: inherit; text-underline-offset: 4px; }
+
+.appbar { background: #000; color: #fff; font-weight: 300; line-height: 1.35; white-space: nowrap; }
+.app .appbar { position: sticky; top: 0; z-index: 1; }
+.appbar .col { display: flex; align-items: center; height: 76px; }
+#home { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+.brand b { display: block; font-size: 25px; line-height: 1.15; font-weight: 300; letter-spacing: .085em; }
+.brand span { display: block; margin-top: 3px; font-size: 11.6px; letter-spacing: .045em; color: #b4b4b4; }
+#menu { margin-left: auto; display: flex; padding: 3px; border: 1px solid #333; border-radius: 99px; font-size: 13px; font-weight: 300; }
+#menu a { padding: 5px 15px; border-radius: 99px; color: #d0d0d0; text-decoration: none; }
+#menu a[aria-current] { background: #fff; color: #000; }
+
+main { padding-block: 48px 96px !important; }
+h1 { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.2; }
+h2 { margin: 0 0 24px; font-size: 24px; font-weight: 700; line-height: 1.3; }
+p { max-width: 44em; margin: 16px 0 0; }
+h2 + p { margin: 0; }
+#drawing { aspect-ratio: 1000 / 550; margin: 32px 0; }
+#drawing svg { display: block; width: 100%; }
+section { margin-top: 48px; padding-top: 48px; border-top: 1px solid var(--line); }
+.links { display: flex; gap: 16px; margin-top: 24px; }
+.links a { padding: 8px 28px; border: 1px solid var(--ink); border-radius: 99px; font-weight: 500; text-decoration: none; }
+.note { max-width: none; margin-top: 48px; color: var(--mute); }
+:focus-visible { outline: 2px solid #8c8c8c; outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .col { width: calc(100vw - 40px); }
+  .appbar .col { height: auto; flex-wrap: wrap; gap: 12px; padding-block: 12px; }
+  #menu { margin-left: 0; }
+  h1 { font-size: 30px; }
+}

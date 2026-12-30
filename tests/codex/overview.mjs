@@ -48,3 +48,16 @@ test('The overview includes priced calls without prompts and lists reviewer call
     ['No public price', '1 call', '1,000 tokens', false]
   ])
 })
+
+test('After compaction, fresh input is not classified as re-sent after a long pause.', () => {
+  const usage = { input_tokens: 1000, output_tokens: 0 }
+  const record = trace([
+    prompt('a', 'Compare'),
+    { ...call('a', 'one', usage), timestamp: '2026-12-01T10:00:00Z' },
+    { type: 'compacted', payload: {} },
+    { ...call('a', 'two', usage), timestamp: '2026-12-01T10:31:00Z' }
+  ])
+  const { input, resent } = overview([record]).codex.split['gpt-6.3-astra']
+  assert.equal(input, 0.016)
+  assert.equal(resent, 0)
+})

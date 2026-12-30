@@ -169,3 +169,38 @@ test('With four model families the smaller ones are added up as Other, and a tin
   const row = page.locator('.item', { has: page.getByText('Ask about seeds', { exact: true }) })
   assert.deepEqual(await row.locator('.track b').allTextContents(), ['<$0.01', '<$0.01'])
 })
+
+test('"Check this number" shows every kind of tokens x its list price, under the name it has in the trace.', async t => {
+  const talk = (name, c) => ({ file: 'shop/' + name, folder: '/work/' + name, turns: [['Ask about ' + name, [c]]] })
+  const page = await open(t, [
+    talk('roses', call(0, OPUS, 5000, 20000, 300000, 400000, 60000, { searches: 30 })),
+    // As older versions wrote it, and web searches that stand only in the tool result.
+    talk('tulips', call(0, SONNET, 3000, 300000, 0, 0, 40000, { old: true, searches: 20, apart: true })),
+  ])
+  if (!page) return
+  const table = async name => {
+    const row = page.locator('section.list', { has: page.getByRole('heading', { name: 'Top 25 prompts' }) }).locator('.item', { hasText: 'Ask about ' + name })
+    await row.click()
+    const talk = page.locator('.list .talk').last()
+    await talk.getByRole('button', { name: 'Check this number' }).click()
+    const rows = await talk.locator('.check tr').evaluateAll(l => l.slice(1).map(r => [r.querySelector('small')?.textContent ?? '', ...[...r.cells].slice(1).map(c => c.textContent)]))
+    await row.click()
+    return rows
+  }
+  assert.deepEqual(await table('roses'), [
+    ['cache_read_input_tokens', '400,000', '$0.20', '$0.080000'],
+    ['ephemeral_5m_input_tokens', '20,000', '$5.00', '$0.100000'],
+    ['ephemeral_1h_input_tokens', '300,000', '$8.00', '$2.400000'],
+    ['input_tokens', '5,000', '$4.00', '$0.020000'],
+    ['output_tokens', '60,000', '$20.00', '$1.200000'],
+    ['web_search_requests', '30', '$10 per 1,000', '$0.300000'],
+    ['', '', '', '$4.100000'],
+  ])
+  assert.deepEqual(await table('tulips'), [
+    ['cache_creation_input_tokens', '300,000', '$2.50', '$0.750000'],
+    ['input_tokens', '3,000', '$2.00', '$0.006000'],
+    ['output_tokens', '40,000', '$10.00', '$0.400000'],
+    ['searchCount, in the search result', '20', '$10 per 1,000', '$0.200000'],
+    ['', '', '', '$1.356000'],
+  ])
+})

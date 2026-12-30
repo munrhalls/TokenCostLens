@@ -76,7 +76,7 @@ export function readClaude(text, file) {
         cacheWrite1h: count(c?.ephemeral_1h_input_tokens ?? 0),
         input: count(u.input_tokens), output: count(u.output_tokens),
       }
-      const now = { key, line, model: typeof m.model === 'string' ? m.model : '', effort: typeof d.effort === 'string' ? d.effort : '', tokens, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
+      const now = { key, line, model: typeof m.model === 'string' ? m.model : '', effort: typeof d.effort === 'string' ? d.effort : '', tokens, fields: c ? {} : { cacheWrite5m: 'cache_creation_input_tokens' }, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
       for (const b of blocks(m.content)) if (b.type === 'tool_use') {
         tools.set(b.id, toolLabel(b.name, b.input))
         asked.set(b.id, key ?? line)
@@ -126,7 +126,7 @@ export function readClaude(text, file) {
   })
   const searches = new Map()
   for (const [id, n] of searched) searches.set(asked.get(id), (searches.get(asked.get(id)) ?? 0) + n)
-  for (const [key, n] of searches) { const c = calls.get(key); if (c) c.searches ||= n }
+  for (const [key, n] of searches) { const c = calls.get(key); if (c && !c.searches) { c.searches = n; c.fields.searches = 'searchCount, in the search result' } }
   for (const [key, list] of done) { const c = calls.get(key); if (c) c.did = didLabel(list) }
   // A subagent has a file of its own, agent-<id>.jsonl, whose lines name the conversation that started it.
   const name = file.split(/[\\/]/).pop().replace(/\.jsonl$/, '')

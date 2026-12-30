@@ -120,7 +120,7 @@ function side(records, tool) {
     r.calls.forEach((raw, i) => {
       const at = raw.main === undefined ? 0 : 1, before = last[at], p = price(raw), prompt = r.prompts[raw.prompt], number = i + 1
       const call = {
-        id: id + '/' + number, conversation: id, number, file, line: raw.line, model: raw.model, effort: raw.effort ?? '', tokens: raw.tokens, cost: p.cost,
+        id: id + '/' + number, conversation: id, number, file, line: raw.line, model: raw.model, effort: raw.effort ?? '', tokens: raw.tokens, fields: raw.fields ?? {}, cost: p.cost,
         prompt: prompt?.text ? prompt : null, url: `#/${tool}/x/${encodeURIComponent(id)}/${number}`,
         time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, events: raw.events, results: raw.results, did: raw.did, before, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
       }

@@ -187,6 +187,8 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       assert.deepEqual(cells.map(c => c[2].toFixed(2)), kinds.map(i => real.dollars[i].toFixed(2)), tool)
       assert.equal(await side.locator('tfoot td').innerText(), '$' + real.cost.toFixed(2), tool)
       assert.equal(await side.locator('.read').innerText(), PRICE_READ)
+      await side.getByText('How the numbers are tested').click()
+      await side.getByRole('link', { name: 'Read the tests' }).waitFor()
       assert.equal(await page.locator('.go:visible').getAttribute('href'), '/costs#' + tool)
     }
     await menu.getByRole('link', { name: 'About' }).click()

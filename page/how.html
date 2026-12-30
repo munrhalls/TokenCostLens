@@ -50,9 +50,20 @@
 <p>They are listed under Incomplete traces on the Costs page, each with its reason. One exception: when a conversation continues an earlier one, Claude Code’s own total may include the earlier cost, so it is not compared.</p>
 </section>
 <section>
-<h2>Check one of your own</h2>
-<p>On the Costs page, click a conversation or a prompt, then <b>Check this number</b>. You see this same table for your call, and its line in your log.</p>
+<h2>How can I trust these numbers?</h2>
+<p><b>You can check any call yourself.</b> On the Costs page, click a conversation or a prompt, then <b>Check this number</b>. You see this same table for your call, and its line in your log.</p>
 <p>The prices are on <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener noreferrer">Anthropic’s price list</a>. The logs are in <code>~/.claude/projects</code>.</p>
+<details>
+<summary>How the numbers are tested</summary>
+<ul>
+<li><b>Prices.</b> The price of every Claude model was typed in a second time from Anthropic’s page, and the two lists must match.</li>
+<li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
+<li><b>The Costs page.</b> It is opened in a real browser with invented logs, and its amounts must match sums made by hand.</li>
+<li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
+<li><b>What tests can’t show</b> is whether a log is complete. So the app compares your calls with the total Claude Code itself wrote, and lists the difference as “No call” under Incomplete traces.</li>
+</ul>
+<p>The tests run on GitHub for every change. <a href="https://github.com/munrhalls/TokenCostLens/tree/main/tests" target="_blank" rel="noopener noreferrer">Read the tests</a>.</p>
+</details>
 <p><a class="go" href="./#run">See your biggest costs</a></p>
 </section>
 </div>
@@ -88,9 +99,20 @@
 <p>All but the web searches are listed under Incomplete traces on the Costs page, each with its reason.</p>
 </section>
 <section>
-<h2>Check one of your own</h2>
-<p>On the Costs page, click a conversation or a prompt, then <b>Check this number</b>. You see this same table for your call, and its line in your log.</p>
+<h2>How can I trust these numbers?</h2>
+<p><b>You can check any call yourself.</b> On the Costs page, click a conversation or a prompt, then <b>Check this number</b>. You see this same table for your call, and its line in your log.</p>
 <p>The prices are on <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">OpenAI’s price list</a>. The logs are in <code>~/.codex/sessions</code>.</p>
+<details>
+<summary>How the numbers are tested</summary>
+<ul>
+<li><b>Prices.</b> The prices of six Codex models were typed in a second time from OpenAI’s page, and every test call must cost the same with both.</li>
+<li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
+<li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
+<li><b>What tests can’t show</b> is whether a log is complete. Codex writes no total in dollars, so there is nothing to compare your calls with.</li>
+<li><b>A known fault.</b> After Codex compacts a conversation, a call can be counted at the prompt before its own. The total stays right.</li>
+</ul>
+<p>The tests run on GitHub for every change. <a href="https://github.com/munrhalls/TokenCostLens/tree/main/tests" target="_blank" rel="noopener noreferrer">Read the tests</a>.</p>
+</details>
 <p><a class="go" href="./#run">See your biggest costs</a></p>
 </section>
 </div>

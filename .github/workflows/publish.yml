@@ -1,23 +1,43 @@
-# Publishes the package to npm when a GitHub release is published. npm trusts this file by name, so no token is stored.
+# A merge into main with a new version in package.json publishes it to npm and posts the GitHub release.
+# npm trusts this file by its name (npm trust list), so there is no token, login or approval. See CLAUDE.md.
 name: publish
 on:
-  release:
-    types: [published]
-permissions:
-  contents: read
-  id-token: write
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: publish
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
-      - run: npm ci
-      - run: npx playwright install --with-deps chrome firefox webkit
-      - run: npm test
-      - run: npm publish
+      - name: Is this version new?
+        id: new
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "tokencostlens@$version" version > /dev/null 2>&1; then echo "npm=false"; else echo "npm=true"; fi >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then echo "release=false"; else echo "release=true"; fi >> "$GITHUB_OUTPUT"
+      - if: steps.new.outputs.npm == 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chrome firefox webkit
+          npm test
+          npm publish
+      - if: steps.new.outputs.release == 'true'
+        run: gh release create "v${{ steps.new.outputs.version }}" --target "$GITHUB_SHA" --generate-notes

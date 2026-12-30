@@ -1,5 +1,5 @@
 import { priceNews } from '/costs.mjs'
-import { overview, peakDay, peakHour } from '/page/overview/data.mjs'
+import { limitWindows, overview, peakDay, peakHour } from '/page/overview/data.mjs'
 import { gaps } from '/page/overview/gaps.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
@@ -220,10 +220,16 @@ document.querySelector('.appbar').after(timebar)
 const previous = []
 const select = s => { slice = s; sides = overview(records, slice); show() }
 const pick = s => { previous.length = 0; select(s) }
-const when = (place, words) => { const b = el('button', 'when', words); b.type = 'button'; b.setAttribute('aria-expanded', String(opened === place)); b.title = 'Choose a time'; b.onclick = () => { opened = opened === place ? '' : place; show() }; return b }
+const when = (place, words) => { const b = el('button', 'when', words); b.type = 'button'; b.setAttribute('aria-expanded', String(opened === place)); b.title = slice?.reset ? 'Estimated window: ' + named(slice) : 'Choose a time'; b.onclick = () => { opened = opened === place ? '' : place; show() }; return b }
 // The way back, beside every chosen time.
 const reset = () => { if (!slice) return null; const b = el('button', 'reset', 'Back to all time'); b.type = 'button'; b.onclick = () => pick(null); return b }
-const period = () => slice ? named(slice) : 'All time'
+const period = () => {
+  if (!slice) return 'All time'
+  if (!slice.reset) return named(slice)
+  const tool = slice.tool === 'codex' ? 'Codex' : 'Claude'
+  const dates = date(slice.from) === date(slice.to - 1) ? date(slice.from) : date(slice.from) + ' – ' + date(slice.to - 1)
+  return `${tool} ${slice.minutes === 300 ? '5h' : '7d'} · ${dates}`
+}
 // While a range is dragged, the band and the bar already say its name and cost.
 const follow = s => {
   const tool = ever.find(t => t.id === chosen()), cost = usd(tool ? costIn(tool, s) : 0)
@@ -236,6 +242,7 @@ const away = () => { const band = app.querySelector('.intro, .band'); timebar.hi
 addEventListener('scroll', away, { passive: true })
 function placeTime(id, total) {
   if (progress || !ever.length) return
+  const active = ever.find(t => t.id === id)
   const band = app.querySelector('.intro, .band')
   const timeline = app.querySelector('.timeline')
   if (timeline) {
@@ -264,8 +271,8 @@ function placeTime(id, total) {
     if (hour && (!day || hour.from < day.from || hour.to > day.to || Math.abs(hour.cost - day.cost) > 1e-10)) add('Most expensive 60 minutes', hour)
   }
   if (timeline && timeline.childElementCount === 1) timeline.remove()
-  if (opened === 'band') band.after(strip(ever, slice, pick, follow))
-  timebar.replaceChildren(el('div', 'line', when('bar', period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(ever, slice, pick, follow)] : []))
+  if (opened === 'band') band.after(strip(ever, slice, pick, follow, ever, active))
+  timebar.replaceChildren(el('div', 'line', when('bar', period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(ever, slice, pick, follow, ever, active)] : []))
   away()
 }
 // The address: #tool, or #tool/level and #tool/level/number for the cost spikes behind it.
@@ -333,7 +340,7 @@ async function load() {
   if (!complete) throw Error('stopped early')
   progress = ''
   const all = overview(records)
-  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
+  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, windows: limitWindows(records, k), calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
   update()
 }
 // From the details of a spike back to the section they were opened from, any other way to the top.

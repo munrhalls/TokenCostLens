@@ -10,13 +10,23 @@
 .when[aria-expanded=true]::after { transform: rotate(225deg); margin-bottom: 0; }
 .strip { font-size: 18px; line-height: 1.3; color: var(--ink); user-select: none; }
 .top > .strip, .details > .strip { margin: calc(56px - var(--below)) 0 var(--below); }
-.said { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.said { display: flex; align-items: center; gap: 4px 18px; margin-bottom: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .how { display: flex; align-items: center; margin: 0 0 8px; }
 .how b { margin-right: 12px; }
 .cols + .how { margin-top: 24px; }
 .amounts { display: flex; gap: 18px; font-weight: 700; }
 .quick { margin-left: auto; display: flex; gap: 8px; }
 .quick .pill { margin: 0; font: inherit; cursor: pointer; }
+.quick .limits { width: 164px; height: 33px; padding: 0 10px; }
+.window-note { margin-bottom: 16px; }
+@media (max-width: 1080px) {
+  .cols[aria-label="Days"]:has(.col:nth-child(33)) small { font-size: 16px; }
+}
+.cols[aria-label="Days"]:has(.col:nth-child(38)) small { font-size: 15px; }
+@media (max-width: 1080px) {
+  .cols[aria-label="Days"]:has(.col:nth-child(38)) .col:nth-child(even) small { visibility: hidden; }
+}
+.timebar:has(.strip) { max-height: calc(100vh - 100px); overflow-y: auto; }
 .quick .pill[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .months { display: grid; }
 .months button { font: inherit; font-weight: 700; text-align: left; padding: 2px 6px; border: 0; border-left: 1px solid #8c8c8c; background: none; color: inherit; cursor: pointer; overflow: hidden; }

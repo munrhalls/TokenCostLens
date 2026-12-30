@@ -7,10 +7,13 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
 import { price } from '../costs.mjs'
+import { cut } from '../read-claude.mjs'
 import { textOf, write } from './invent.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 const call = (id, output, model) => ({ kind: 'call', id, model, read: 20000, write5m: 0, write1h: 0, input: 900, output, twice: false, fast: false, us: false, searches: 0 })
+
+const LONG = ', then count again'.repeat(300) + ' and stop'
 
 // Invented traces: 7 conversations in 7 folders for each tool, so that every list has an "Everything else" row.
 function invent(home) {
@@ -24,10 +27,11 @@ function invent(home) {
       costs.set('#/codex/p/' + encodeURIComponent('/work/' + word), total)
       costs.set('#/codex/c/' + word, total)
       for (let k = 0; k < 7; k++) {
-        const text = `Count the ${word} in basket ${k} for ${tool}`
+        // The spike has a prompt longer than the app holds, so its whole text is read from the trace.
+        const text = `Count the ${word} in basket ${k} for ${tool}` + (tool === 'claude' && i === 6 && k === 6 ? LONG : '')
         const number = k + 1 + Number(i === 0) // apples has a call before its first prompt
         const hash = `#/${tool}/x/${word}/${number}`
-        prompts.set(hash, text)
+        prompts.set(hash, cut(text))
         if (tool === 'codex') costs.set(hash, 0.0152 + 0.004 * (i + 1) * (k + 1))
         // The last Claude Code call costs far more than all the others: a spike at every level.
         events.push({ kind: 'prompt', text }, call(`${tool}-${i}-${k}`, tool === 'claude' && i === 6 && k === 6 ? 600000 : 100 * (i + 1) * (k + 1), model))
@@ -206,6 +210,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
         const chart = page.locator('.talk svg'), { width, height } = await chart.boundingBox()
         await chart.click({ position: { x: width / 2, y: height / 2 } })
       }
+      assert.equal(await page.locator('.biggest > li:first-child .talk').count(), level === 'projects' ? 2 : 1, 'opened under the clicked item: ' + level)
       const shown = await page.locator('.talk').last().innerText()
       assert.match(shown, /Count the grapes in basket 6 for claude/, level)
       assert.match(shown, /Spike 1 of 1/, level)
@@ -226,9 +231,13 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
       } else if (list === 'conversations') assert.ok((await view.innerText()).includes(amount), list)
       const talk = page.locator('.list .talk').last()
       assert.match(await talk.innerText(), /Count the grapes in basket \d for claude/, list)
-      assert.match(await talk.getByRole('link', { name: 'Full prompts' }).getAttribute('href'), /^\/#\/claude\/x\/grapes\/\d$/, list)
+      // The whole prompt opens in place, this call's first, and the sum replaces it.
+      await talk.getByRole('button', { name: 'Full prompt' }).click()
+      await talk.locator('.prompts pre', { hasText: 'and stop' }).waitFor()
+      assert.deepEqual(await talk.locator('.prompts pre').allTextContents(), ['Count the grapes in basket 6 for claude' + LONG, 'Count the grapes in basket 0 for claude'], list)
       // The sum opens in place: its total is the amount of the call, and its line is the one in the trace.
       await talk.getByRole('button', { name: 'Check this number' }).click()
+      assert.equal(await talk.locator('.prompts').isVisible(), false, list)
       const cost = Number((await talk.locator('.check tr').last().innerText()).match(/\$([\d.]+)/)[1])
       assert.ok((await talk.locator('.titled').first().innerText()).includes('$' + cost.toFixed(2)), list)
       await talk.getByRole('button', { name: 'Show the line' }).click()

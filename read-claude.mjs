@@ -1,12 +1,25 @@
 // Reads the text of one Claude Code trace into one simple record. No file access here.
 // The helpers at the top are shared with read-codex.mjs.
 
-export const cut = (s, n = 4000) => s.length <= n ? s : s.slice(0, n) + ' … (cut here, the raw line holds the full text)'
+const CUT = ' … (cut here, the raw line holds the full text)'
+export const cut = (s, n = 4000) => s.length <= n ? s : s.slice(0, n) + CUT
+export const isCut = s => s.endsWith(CUT)
 const blocks = c => Array.isArray(c) ? c.filter(b => b && typeof b === 'object') : []
 export function textOf(content) {
   if (typeof content === 'string') return content
   const all = blocks(content), text = all.filter(b => b.type === 'text' || b.type === 'input_text').map(b => String(b.text ?? '')).join(' ').trim()
   return text || (all.some(b => /image/.test(b.type)) ? '[An image without text]' : '')
+}
+// What was typed, without the tags Claude Code puts around it.
+function typed(s) {
+  const command = s.match(/<command-name>(.*?)<\/command-name>/s)
+  if (command) s = (command[1] + ' ' + (s.match(/<command-args>(.*?)<\/command-args>/s)?.[1] ?? '')).trim()
+  return s.replace(/<\/?pasted_content[^>]*>/g, '').trim()
+}
+// The whole prompt on one line of a trace of either tool, for the prompts that `cut` made shorter.
+export function wholePrompt(raw) {
+  const { message, payload } = JSON.parse(raw)
+  return message ? typed(textOf(message.content)) : textOf(payload.item?.content ?? payload.content).trim()
 }
 export const sizeOf = c => typeof c === 'string' ? c.length : blocks(c).reduce((n, b) => n + String(b.text ?? '').length, 0)
 export const oneLine = s => s.replace(/\s+/g, ' ').slice(0, 110)
@@ -112,12 +125,8 @@ export function readClaude(text, file) {
         }
         return
       }
-      const command = s.match(/<command-name>(.*?)<\/command-name>/s)
-      if (command) {
-        s = (command[1] + ' ' + (s.match(/<command-args>(.*?)<\/command-args>/s)?.[1] ?? '')).trim()
-        source = 'typed'
-      }
-      s = s.replace(/<\/?pasted_content[^>]*>/g, '').trim()
+      if (/<command-name>.*?<\/command-name>/s.test(s)) source = 'typed'
+      s = typed(s)
       if (!s || s.startsWith('[Request interrupted') || (source == null && !d.isSidechain && s.startsWith('<'))) return
       prompts.push({ line, time, text: cut(s), from: d.isSidechain || peer || source === 'sdk' ? 'agent' : source === 'system' ? 'tool' : 'you' })
       if (!side) mainBefore = latest[0]

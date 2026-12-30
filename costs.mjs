@@ -78,6 +78,7 @@ function side(records, tool) {
     if (r.tool !== tool) continue
     // A Claude Code subagent belongs to the last prompt the conversation had when the subagent started.
     const starter = tool === 'claude' && starters.get(r.session), launch = starter && starter !== r ? starter.prompts.findLast(p => p.time <= r.start) : undefined
+    for (const p of r.prompts) p.file = r.file // where its whole text can be read
     const { file } = r, base = lastPart(file).replace(/\.jsonl$/, ''), id = ids.has(base) ? base + '-' + hash(file) : base
     ids.add(id)
     const firstText = r.prompts.find(p => p.text)?.text ?? ''

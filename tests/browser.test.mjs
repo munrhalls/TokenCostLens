@@ -6,6 +6,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
+import { price, PRICE_READ } from '../costs.mjs'
 import { textOf, write } from './invent.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
@@ -175,10 +176,19 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     // The two other pages in the menu, and back to the costs.
     const menu = page.getByRole('navigation', { name: 'Pages' })
     await menu.getByRole('link', { name: 'How it works' }).click()
-    await page.getByRole('heading', { name: 'Check it yourself' }).waitFor()
-    assert.equal(await page.locator('.flow > div').count(), 5)
-    assert.match(await page.locator('main').innerText(), /Limits: Claude Code[^]*Limits: Codex/)
-    assert.doesNotMatch(await page.locator('main').innerText(), /undefined|NaN|\[object/)
+    // The examples are typed into the page, so here they are priced again.
+    for (const [tool, name, model] of [['claude', 'Claude Code', 'claude-opus-5-6'], ['codex', 'Codex', 'gpt-6.3-astra']]) {
+      await page.locator('.switch').getByRole('link', { name, exact: true }).click()
+      const side = page.locator(`.side[data-for=${tool}]`), cells = await side.locator('tbody tr').evaluateAll(rows => rows.map(r => [...r.cells].slice(1).map(c => Number(c.innerText.match(/[\d,.]+/)[0].replaceAll(',', '')))))
+      await side.getByRole('heading', { name: 'Is this what I paid?' }).waitFor()
+      const [read, write, input, output] = cells.map(c => c[0]), real = price({ model, tokens: { cacheRead: read, cacheWrite5m: write, cacheWrite1h: 0, input, output } })
+      const kinds = [0, 1, 3, 4]
+      assert.deepEqual(cells.map(c => c[1]), kinds.map(i => real.rates[i]), tool)
+      assert.deepEqual(cells.map(c => c[2].toFixed(2)), kinds.map(i => real.dollars[i].toFixed(2)), tool)
+      assert.equal(await side.locator('tfoot td').innerText(), '$' + real.cost.toFixed(2), tool)
+      assert.equal(await side.locator('.read').innerText(), PRICE_READ)
+      assert.equal(await page.locator('.go:visible').getAttribute('href'), '/costs#' + tool)
+    }
     await menu.getByRole('link', { name: 'About' }).click()
     await page.getByText('Nothing is sent out').waitFor()
     await menu.getByRole('link', { name: 'Costs' }).click()

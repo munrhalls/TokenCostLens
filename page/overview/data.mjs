@@ -45,7 +45,7 @@ export function overview(records, slice) {
       const main = files.find(f => f.calls.some(c => c.prompt?.from === 'you')) ?? files[0], every = files.flatMap(f => [...f.calls, ...f.noPrompt])
       const numbered = [...group(every, c => c.turn || c.prompt || 'none')].filter(([k]) => k !== 'none').map(([, l], i) => ({ number: i + 1, calls: l.filter(inside) }))
       const calls = every.filter(inside), turns = numbered.filter(t => t.calls.length)
-      return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: main.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'No folder in the trace', calls, turns, asked: numbered.length }
+      return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: main.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'No folder in the trace', every, calls, turns, asked: numbered.length }
     }).filter(t => t.calls.length)
     // What a row of a list opens: its project, or its conversation at the most expensive call.
     const spikes = spikesOf(talks, c => kinds(c, tool)), built = new Map(spikes.talks.flatMap(t => t.calls.map(c => [c.raw, c])))

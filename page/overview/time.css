@@ -4,7 +4,7 @@
 .timebar .when:hover { background: var(--soft); color: var(--ink); border-color: currentColor; }
 /* A small calendar page: this date can be changed. */
 .when::before { content: ''; display: inline-block; box-sizing: border-box; width: 18px; height: 18px; margin: 0 10px -2px 0; border: 2px solid currentColor; border-top-width: 6px; border-radius: 3px; }
-.reset { font: inherit; color: inherit; background: none; border: 0; padding: 2px 0; margin-left: 20px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.reset { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: -4px 0 -4px 20px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .timebar .reset { margin: 0; }
 .when::after { content: ''; display: inline-block; width: 9px; height: 9px; margin: 0 2px 5px 12px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .when[aria-expanded=true]::after { transform: rotate(225deg); margin-bottom: 0; }

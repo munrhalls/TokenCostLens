@@ -250,7 +250,11 @@ test('With many incomplete conversations the opened one stands under its row, an
     const row = gaps.locator('.names a', { hasText: 'Ask ' + (30 - at) })
     await row.click()
     assert.deepEqual(await names(), biggest(25))
-    const a = await row.boundingBox(), b = await gaps.locator('.slot').boundingBox()
+    // Smooth scrolling can move the viewport between two Playwright calls.
+    const [a, b] = await row.evaluate(e => [e, e.closest('.gaps').querySelector('.slot')].map(node => {
+      const { y, height } = node.getBoundingClientRect()
+      return { y, height }
+    }))
     assert.ok(b.y - a.y - a.height < 20 && b.y > a.y, 'the opened conversation is not under its row')
   }
   await gaps.getByRole('button', { name: 'Show less' }).click()

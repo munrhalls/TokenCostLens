@@ -94,3 +94,40 @@ export function overview(records, slice) {
     }]
   }))
 }
+
+// For nonnegative costs a best hour can start at a call, or end at the range boundary.
+// Use elapsed time here, even on days when the clocks change.
+export function peakHour(calls, slice, now = Date.now()) {
+  const hour = 3600000, end = Math.min(now, slice?.to ?? Infinity)
+  if (slice && end - slice.from <= hour) return null
+  const sorted = calls.filter(c => c.time && c.cost > 0 && c.time < end && (!slice || c.time >= slice.from)).sort((a, b) => a.time - b.time)
+  if (!sorted.length || sorted.at(-1).time - sorted[0].time < hour) return null
+  let left = 0, sum = 0, best = null
+  for (const c of sorted) {
+    sum += c.cost
+    while (c.time - sorted[left].time >= hour) sum -= sorted[left++].cost
+    if (!best || sum > best.cost + 1e-10) {
+      const from = Math.min(sorted[left].time, end - hour)
+      best = { from, to: from + hour, cost: sum }
+    }
+  }
+  return best
+}
+
+// Compare active local calendar days. Never turn a partial selection into a larger one.
+export function peakDay(calls, slice) {
+  const days = new Map()
+  for (const c of calls) {
+    if (!c.time || !(c.cost > 0) || (slice && (c.time < slice.from || c.time >= slice.to))) continue
+    const start = new Date(c.time).setHours(0, 0, 0, 0)
+    days.set(start, (days.get(start) ?? 0) + c.cost)
+  }
+  if (days.size < 2) return null
+  let best = null
+  for (const [from, cost] of days) {
+    const to = new Date(from).setHours(24)
+    if (slice && (from < slice.from || to > slice.to)) continue
+    if (!best || cost > best.cost || (cost === best.cost && from < best.from)) best = { from, to, cost }
+  }
+  return best
+}

@@ -41,3 +41,10 @@
 .timebar .when { margin: 0; }
 .timebar .strip { padding: 16px 0 8px; }
 .bar-top { top: 128px; }
+
+.timeline { border-top: 2px solid var(--ink); padding: 48px 0 96px; }
+.timeline h2 { margin-bottom: 24px; }
+.timeline .strip { margin-bottom: 24px; }
+.peak { display: grid; width: 100%; grid-template-columns: 32% 1fr auto auto; align-items: center; gap: 12px; padding: 14px 0; border: 0; border-top: 1px solid #ccc; color: var(--ink); background: none; font: inherit; font-size: 20px; text-align: left; cursor: pointer; }
+.peak:hover { background: var(--soft); }
+.peak::after { content: '›'; color: var(--band); font-size: 28px; }

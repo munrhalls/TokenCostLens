@@ -1,5 +1,5 @@
 import { priceNews } from '/costs.mjs'
-import { overview } from '/page/overview/data.mjs'
+import { overview, peakDay, peakHour } from '/page/overview/data.mjs'
 import { gaps } from '/page/overview/gaps.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
@@ -217,7 +217,9 @@ let sides = null, progress = '', newest = 'claude', records = [], ever = [], sli
 const timebar = el('div', 'timebar')
 timebar.hidden = true
 document.querySelector('.appbar').after(timebar)
-const pick = s => { slice = s; sides = overview(records, slice); show() }
+const previous = []
+const select = s => { slice = s; sides = overview(records, slice); show() }
+const pick = s => { previous.length = 0; select(s) }
 const when = (place, words) => { const b = el('button', 'when', words); b.type = 'button'; b.setAttribute('aria-expanded', String(opened === place)); b.title = 'Choose a time'; b.onclick = () => { opened = opened === place ? '' : place; show() }; return b }
 // The way back, beside every chosen time.
 const reset = () => { if (!slice) return null; const b = el('button', 'reset', 'Back to all time'); b.type = 'button'; b.onclick = () => pick(null); return b }
@@ -235,6 +237,33 @@ addEventListener('scroll', away, { passive: true })
 function placeTime(id, total) {
   if (progress || !ever.length) return
   const band = app.querySelector('.intro, .band')
+  const timeline = app.querySelector('.timeline')
+  if (timeline) {
+    if (previous.length) {
+      const back = el('button', 'previous pill', 'Back to ' + named(previous.at(-1)))
+      back.onclick = () => select(previous.pop())
+      timeline.append(back)
+    }
+    const calls = sides[id].calls
+    if (!opened) timeline.append(strip(ever.filter(t => t.id === id), slice, pick, follow, ever))
+    const day = peakDay(calls, slice), hour = peakHour(calls, slice)
+    const add = (label, peak) => {
+      const button = el('button', 'peak', el('b', '', label), el('span', '', named(peak)), el('b', '', usd(peak.cost)))
+      button.onclick = () => {
+        opened = ''
+        if (slice) previous.push(slice)
+        select({ from: peak.from, to: peak.to })
+        const result = app.querySelector('.timeline .said')
+        result.tabIndex = -1
+        result.focus({ preventScroll: true })
+        result.scrollIntoView({ block: 'center' })
+      }
+      timeline.append(button)
+    }
+    if (day) add('Most expensive day', day)
+    if (hour && (!day || hour.from < day.from || hour.to > day.to || Math.abs(hour.cost - day.cost) > 1e-10)) add('Most expensive 60 minutes', hour)
+  }
+  if (timeline && timeline.childElementCount === 1) timeline.remove()
   if (opened === 'band') band.after(strip(ever, slice, pick, follow))
   timebar.replaceChildren(el('div', 'line', when('bar', period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(ever, slice, pick, follow)] : []))
   away()
@@ -267,6 +296,7 @@ function show() {
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
   app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null, slice && !some && !d?.unpriced ? none(id) : null),
+    ...(!progress && ever.some(t => t.id === id) ? [el('section', 'timeline', el('h2', '', 'Cost over time'))] : []),
     ...(some ? [section(d.spikes, id)] : []),
     ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
     ...(d?.incomplete.length || d?.timeless.length ? [gaps({ groups: d.incomplete, timeless: d.timeless }, d.total, d.spikes, id)] : []))
@@ -301,7 +331,7 @@ async function load() {
   if (!complete) throw Error('stopped early')
   progress = ''
   const all = overview(records)
-  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, calls: all[k].calls, start: all[k].start })).filter(t => t.calls.length)
+  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
   update()
 }
 // From the details of a spike back to the section they were opened from, any other way to the top.

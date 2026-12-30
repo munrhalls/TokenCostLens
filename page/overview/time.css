@@ -1,16 +1,23 @@
 /* The time slice. Closed, it is the date line of the band. */
 .when { font: inherit; color: inherit; background: none; border: 1px solid currentColor; border-radius: 99px; padding: 2px 18px; margin: -4px 0 -4px -18px; cursor: pointer; }
+.when:hover { background: #fff; color: var(--band); border-color: #fff; }
+.timebar .when:hover { background: var(--soft); color: var(--ink); border-color: currentColor; }
+/* A small calendar page: this date can be changed. */
+.when::before { content: ''; display: inline-block; box-sizing: border-box; width: 18px; height: 18px; margin: 0 10px -2px 0; border: 2px solid currentColor; border-top-width: 6px; border-radius: 3px; }
+.reset { font: inherit; color: inherit; background: none; border: 0; padding: 2px 0; margin-left: 20px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.timebar .reset { margin: 0; }
 .when::after { content: ''; display: inline-block; width: 9px; height: 9px; margin: 0 2px 5px 12px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .when[aria-expanded=true]::after { transform: rotate(225deg); margin-bottom: 0; }
 .strip { font-size: 18px; line-height: 1.3; color: var(--ink); user-select: none; }
 .top > .strip, .details > .strip { margin: calc(56px - var(--below)) 0 var(--below); }
 .said { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.how { margin: 0 0 8px; }
+.how { display: flex; align-items: center; margin: 0 0 8px; }
 .how b { margin-right: 12px; }
 .cols + .how { margin-top: 24px; }
 .amounts { display: flex; gap: 18px; font-weight: 700; }
 .quick { margin-left: auto; display: flex; gap: 8px; }
 .quick .pill { margin: 0; font: inherit; cursor: pointer; }
+.quick .pill[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .months { display: grid; }
 .months button { font: inherit; font-weight: 700; text-align: left; padding: 2px 6px; border: 0; border-left: 1px solid #8c8c8c; background: none; color: inherit; cursor: pointer; overflow: hidden; }
 .months button:hover { background: var(--soft); }

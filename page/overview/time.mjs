@@ -76,8 +76,8 @@ export function strip(tools, slice, pick, follow) {
     m.type = 'button'; m.onclick = () => pick(s); m.style.gridColumn = `${i + 1} / ${n + 1}`
     months.append(m); i = n
   }
-  const quick = (name, s) => { const e = el('button', 'pill', name); e.type = 'button'; e.onclick = () => pick(s); return e }
-  const title = (name, how) => el('p', 'how', el('b', '', name), how)
+  const quick = (name, s) => { const e = el('button', 'pill', name); e.type = 'button'; e.onclick = () => pick(s); e.setAttribute('aria-pressed', String(s?.from === slice?.from && s?.to === slice?.to)); return e }
+  const title = (name, how, ...more) => el('div', 'how', el('b', '', name), how, ...more)
   const today = dayOf(now), out = el('div', 'strip',
     el('div', 'said', what, amounts, el('div', 'quick', quick('Today', { from: today, to: dayOf(now, 1) }), quick('Last 7 days', { from: Math.max(first, dayOf(now, -6)), to: dayOf(now, 1) }), quick('All time', null))),
     title('Cost per day', 'Click a day, or drag across several.'), months, row(days, whole, t => String(new Date(t).getDate()), pick))
@@ -85,7 +85,7 @@ export function strip(tools, slice, pick, follow) {
     const hours = []
     for (let t = whole.from; t <= whole.to; t += 36e5) hours.push(t)
     const every = hours.length > 26 ? 6 : 3, part = slice.from !== whole.from || slice.to !== whole.to
-    out.append(title(`Cost per hour, ${named(whole)}`, 'Click an hour, or drag across several.'), row(hours, part ? slice : null, t => new Date(t).getHours() % every ? '' : new Date(t).getHours() || hours.length < 26 ? hour(t) : date(t), pick))
+    out.append(title(`Cost per hour, ${named(whole)}`, 'Click an hour, or drag across several.', el('div', 'quick', quick(dayOf(whole.to - 1) === whole.from ? 'Whole day' : 'Both days', whole))), row(hours, part ? slice : null, t => new Date(t).getHours() % every ? '' : new Date(t).getHours() || hours.length < 26 ? hour(t) : date(t), pick))
   }
   say(slice)
   return out

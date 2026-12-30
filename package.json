@@ -41,7 +41,7 @@
   },
   "scripts": {
     "start": "node start.mjs",
-    "test": "node --test tests/costs.test.mjs tests/spikes.test.mjs tests/effort.test.mjs tests/claude-page.test.mjs tests/browser.test.mjs"
+    "test": "node --test tests/costs.test.mjs tests/spikes.test.mjs tests/spikes-page.test.mjs tests/effort.test.mjs tests/claude-page.test.mjs tests/browser.test.mjs"
   },
   "devDependencies": {
     "fast-check": "^5.0.1",

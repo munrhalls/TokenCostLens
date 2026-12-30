@@ -22,7 +22,7 @@ const TOOLS = {
     rows: [['Cache write', 'write'], ['Output', 'output'], ['Cache read', 'read'], ['1h cache re-write', 'exp1h'], ['Input, search', 'input', 'search'], ['5min cache re-write', 'exp5m']],
   },
   codex: {
-    title: 'Your Codex costs', step: 96,
+    title: 'Your Codex costs', step: 72,
     // The model that cost the most, and all the others together.
     models: split => {
       const [first = ''] = Object.keys(split).sort((a, b) => costOf(split, m => m === b) - costOf(split, m => m === a))
@@ -32,7 +32,7 @@ const TOOLS = {
         { name: 'Other', color: '#8592c4', label: '#4f5c94', has: m => m !== first },
       ]
     },
-    rows: [['Cache read', 'read'], ['Input', 'input'], ['Output', 'output'], ['Cache write', 'write']],
+    rows: [['Cache read', 'read'], ['Input', 'input'], ['Input re-sent', 'resent'], ['Output', 'output'], ['Cache write', 'write']],
   },
 }
 const SHOWN = 5, INK = '#191919'

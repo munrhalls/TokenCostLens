@@ -2,20 +2,26 @@
 import { build, KINDS as TOKENS, sum } from '../../costs.mjs'
 import { spikesOf } from './spikes-data.mjs'
 
-const KINDS = ['read', 'write', 'exp5m', 'exp1h', 'input', 'output', 'search']
+const KINDS = ['read', 'write', 'exp5m', 'exp1h', 'input', 'resent', 'output', 'search']
 const many = (v, word) => v.toLocaleString('en-US') + ' ' + word + (v === 1 ? '' : 's')
 const oneLine = s => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
 const group = (list, key) => { const all = new Map(); for (const x of list) { const k = key(x); all.has(k) ? all.get(k).push(x) : all.set(k, [x]) } return all }
 
 // One call's dollars by kind. A write is a re-write as far as it stores again what the call before had in the cache,
-// when the time between the two is longer than that cache lives.
+// when the time between the two is longer than that cache lives. Codex traces name no lifetime: 30 minutes is OpenAI's default
+// (https://developers.openai.com/api/docs/guides/prompt-caching). There, input is re-sent as far as the call before had sent it
+// and this one didn't read it from the cache. After a compaction or with another model it is not the same text or cache.
 function kinds(c, tool) {
   const [read, w5, w1, input, output, search] = c.dollars, written = c.tokens.cacheWrite5m + c.tokens.cacheWrite1h, b = c.before
-  const d = { read, write: w5 + w1, exp5m: 0, exp1h: 0, input, output, search }
+  const d = { read, write: w5 + w1, exp5m: 0, exp1h: 0, input, resent: 0, output, search }
   if (tool === 'claude' && b && written && c.time && b.time && (c.time - b.time) / 1000 > b.life) {
     const again = d.write * Math.max(0, Math.min(written, b.cached - c.tokens.cacheRead)) / written
     d[b.life === 3600 ? 'exp1h' : 'exp5m'] = again
     d.write -= again
+  }
+  if (tool === 'codex' && b && b.model === c.model && c.tokens.input && c.time && b.time && c.time - b.time > 1800000 && !c.events?.some(e => /compacted/.test(e.text))) {
+    d.resent = input * Math.max(0, Math.min(c.tokens.input, b.cached + b.input - c.tokens.cacheRead)) / c.tokens.input
+    d.input -= d.resent
   }
   return d
 }

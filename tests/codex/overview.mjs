@@ -32,21 +32,30 @@ for (const next of ['b', 'c']) {
 
 test('The overview includes priced calls without prompts and lists reviewer calls without a price.', () => {
   const usage = { input_tokens: 0, output_tokens: 1000 }
+  const first = '2026-12-01T10:00:00Z', later = '2026-12-01T11:00:00Z'
   const record = trace([
-    call('a', 'early', usage),
-    prompt('b', 'Compare'), call('b', 'priced', { ...usage, output_tokens: 2000 })
+    { ...call('a', 'early', usage), timestamp: first },
+    prompt('b', 'Compare'),
+    { ...call('b', 'priced', { ...usage, output_tokens: 2000 }), timestamp: later }
   ])
   const review = trace([
     { type: 'session_meta', payload: { thread_source: 'guardian_review' } },
-    call('c', 'review', usage, 'codex-auto-review')
+    { ...call('c', 'review', usage, 'codex-auto-review'), timestamp: first }
   ], 'review.jsonl')
-  const side = overview([record, review]).codex
+  const records = [record, review]
+  const side = overview(records).codex
   assert.equal(side.total, 0.12)
   assert.equal(side.unpriced, '1 reviewer call not priced')
   assert.deepEqual(side.incomplete.map(row => row.slice(0, 4)), [
     ['No readable prompt', '1 call', 0.04, true],
     ['No public price', '1 call', '1,000 tokens', false]
   ])
+
+  const firstHour = overview(records, { from: Date.parse(first), to: Date.parse(later) }).codex
+  const nextHour = overview(records, { from: Date.parse(later), to: Date.parse('2026-12-01T12:00:00Z') }).codex
+  assert.deepEqual(firstHour.incomplete, side.incomplete)
+  assert.equal(nextHour.total, 0.08)
+  assert.deepEqual(nextHour.incomplete, [])
 })
 
 test('After compaction, fresh input is not classified as re-sent after a long pause.', () => {

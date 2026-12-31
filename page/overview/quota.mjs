@@ -25,7 +25,7 @@ export function showQuota(tool) {
   const drawing = el('div', 'drawing')
   drawing.innerHTML = drawingFor(codex)
   openDialog('quota', 'Why no quota?', drawing,
-    el('p', '', codex ? 'Codex can log snapshots of account limits and usage. They don’t say how much quota each conversation used. The dollar amounts here come from token counts and API list prices.' : 'The logs give token counts for each conversation. They don’t give its share of your account’s limit. Half the dollar total doesn’t necessarily mean half your quota.'))
+    el('p', '', codex ? 'Codex records usage for the account. To estimate each conversation’s share, we need one plan and at least three 5-hour windows where usage rose by 10 percentage points or more alongside priced calls. These traces don’t give us that yet.' : 'The logs give token counts for each conversation. They don’t give its share of your account’s limit. Half the dollar total doesn’t necessarily mean half your quota.'))
 }
 
 // Dollars or quota units, in the place of "Why no quota?" for those who can choose.

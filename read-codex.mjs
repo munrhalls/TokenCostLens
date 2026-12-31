@@ -2,7 +2,7 @@
 import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './read-claude.mjs'
 
 export function readCodex(text, file) {
-  const calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()
+  const readings = [], calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()
   let before = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0, session = ''
 
   eachLine(text, damaged, (d, line) => {
@@ -34,6 +34,16 @@ export function readCodex(text, file) {
       const hidden = !Array.isArray(p.content) || p.content.some(b => b?.type === 'encrypted_content')
       prompts.push({ line, text: hidden ? null : cut(textOf(p.content).trim()) || null, from: 'agent' })
     }
+    // Account snapshots can repeat across threads. Keep only the five-hour Codex meter.
+    if (d.type === 'event_msg' && p.type === 'token_count' && time) {
+      const r = p.rate_limits, m = r?.primary
+      if (r?.limit_id === 'codex' && m?.window_minutes === 300 && Number.isSafeInteger(m.resets_at)
+        && Number.isFinite(m.used_percent) && m.used_percent >= 0 && m.used_percent <= 100) {
+        const reset = m.resets_at * 1000
+        if (time <= reset && reset - time <= 301 * 60000)
+          readings.push({ time, reset, used: m.used_percent, plan: typeof r.plan_type === 'string' ? r.plan_type : '' })
+      }
+    }
     // Every version writes a running count. A count with no usage line before it comes from a version this reader doesn't know.
     if (p.type === 'token_count' && p.info && !known) unread ||= line
     if (d.type === 'token_usage_record') {
@@ -52,5 +62,5 @@ export function readCodex(text, file) {
   // After the last line, because Codex can write a turn's settings after its first call.
   for (const c of calls.values()) c.effort = efforts.get(c.settings) ?? ''
   if (unread) damaged.push({ line: unread, reason: `Codex ${version || 'of an unknown version'} wrote token counts here in a form this app can’t read` })
-  return { tool: 'codex', file, session, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
+  return { tool: 'codex', ...(readings.length ? { readings } : {}), file, session, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
 }

@@ -13,6 +13,7 @@ function hour(t, zone = false) {
 }
 const long = t => text(t, { weekday: 'short', month: 'short', day: 'numeric', ...year(t) })
 const FIT = 45 // days side by side with room for their numbers
+let nudged = false // the ends move once per visit, to show that they can be pulled
 let view = null // the days shown when there are more
 
 // { from, to }: `to` is not in it any more. null is all time.
@@ -57,18 +58,19 @@ export function strip(tools, slice, pick, follow, history = tools) {
     }
     const paint = (initial = false) => {
       box.classList.toggle('some', a >= 0)
+      box.classList.toggle('all', a < 0)
       cols.forEach((c, i) => c.classList.toggle('on', i >= a && i <= b && a >= 0))
       const positions = initial && chosen && name === 'Hours'
         ? [chosen.from, chosen.to].map(t => (t - edges[0]) / 36e5)
-        : [a, b + 1]
-      ends.forEach((e, i) => { e.hidden = a < 0; e.style.left = `${100 * positions[i] / count}%` })
+        : a < 0 ? [0, count] : [a, b + 1]
+      ends.forEach((e, i) => { e.style.left = `${100 * positions[i] / count}%` })
     }
     const at = e => { const r = box.getBoundingClientRect(); return Math.max(0, Math.min(count - 1, Math.floor((e.clientX - r.left) / r.width * count))) }
     const to = i => { a = Math.min(anchor, i); b = Math.max(anchor, i); paint(); const s = { from: edges[a], to: edges[b + 1] }; say(s); follow(s) }
-    box.onpointerdown = e => { e.preventDefault(); box.setPointerCapture(e.pointerId); const end = ends.indexOf(e.target); anchor = end < 0 ? at(e) : end ? a : b; if (end < 0) to(anchor) }
+    box.onpointerdown = e => { e.preventDefault(); box.setPointerCapture(e.pointerId); const end = ends.indexOf(e.target); anchor = end < 0 ? at(e) : end ? Math.max(a, 0) : b < 0 ? count - 1 : b; if (end < 0) to(anchor) }
     box.onpointermove = e => { if (anchor !== null) to(at(e)); else { const i = at(e); say({ from: edges[i], to: edges[i + 1] }) } }
     box.onpointerleave = () => { if (anchor === null) say(slice) }
-    box.onpointerup = () => { if (anchor === null) return; anchor = null; change({ from: edges[a], to: edges[b + 1] }) }
+    box.onpointerup = () => { if (anchor === null) return; anchor = null; if (a < 0) return; change({ from: edges[a], to: edges[b + 1] }) }
     box.onkeydown = e => {
       const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
       if (!step) return
@@ -79,6 +81,11 @@ export function strip(tools, slice, pick, follow, history = tools) {
       document.querySelector(`.strip .cols[aria-label="${name}"]`)?.focus({ preventScroll: true })
     }
     box.append(...ends)
+    if (!nudged) new IntersectionObserver(([e], seen) => {
+      if (!e.isIntersecting) return
+      seen.disconnect()
+      if (!nudged) { nudged = true; box.classList.add('nudge') }
+    }, { threshold: 1 }).observe(box)
     paint(true)
     return box
   }

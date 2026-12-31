@@ -2,6 +2,8 @@
 import { KINDS as TOKENS } from '../../costs.mjs'
 import { button, el, FIELD, head, ROW, talkView, titled, traceLine, usd } from './spikes.mjs'
 
+import { bring } from './smooth.mjs'
+
 const SHOWN = 5, MOST = 25
 const n = v => v.toLocaleString('en-US')
 const many = (v, word) => `${n(v)} ${word}${v === 1 ? '' : 's'}`
@@ -66,7 +68,7 @@ export function gaps({ groups, timeless }, total, data, tool) {
         const again = opened?.row === row, y = row.getBoundingClientRect().top
         shut()
         if (again) return
-        const slot = el('div', 'slot', view(g, x, data, tool, () => { shut(); row.focus({ preventScroll: true }); row.scrollIntoView({ block: 'center', behavior: 'smooth' }) }))
+        const slot = el('div', 'slot', view(g, x, data, tool, () => { shut(); row.focus({ preventScroll: true }); bring(row, 'center') }))
         // Right under the clicked row: the rows after it wait below, in a list of their own.
         const tail = el('ul', 'names', ...rows.slice(i + 1))
         opened = { row, slot, names, tail }
@@ -75,7 +77,7 @@ export function gaps({ groups, timeless }, total, data, tool) {
         names.after(slot, tail)
         // What closed above may have moved the row: first back to where it was, then up to the header.
         scrollBy({ top: row.getBoundingClientRect().top - y, behavior: 'instant' })
-        row.scrollIntoView({ block: 'start', behavior: 'smooth' })
+        bring(row, 'start', slot)
       }
       row.onclick = open
       row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }

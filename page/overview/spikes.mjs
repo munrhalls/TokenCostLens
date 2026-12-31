@@ -2,6 +2,9 @@
 import { KINDS as TOKENS, PRICE_PAGE, SEARCH_FEE } from '../../costs.mjs'
 import { isCut, wholePrompt } from '../../read-claude.mjs'
 
+import { explainLine } from './explain.mjs'
+import { bring, hold } from './smooth.mjs'
+
 export const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e }
 export const usd = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 export const pct = (v, t) => { const p = 100 * v / t; return v > 0 && p < .05 ? '<0.1%' : v > 0 ? (p > 99.95 ? '100' : p.toFixed(1)) + '%' : '0%' }
@@ -31,6 +34,8 @@ const halo = (bg, s) => s.replace('<text', `<text stroke="${bg}" stroke-width="5
 const txt = (x, y, s, anchor = 'start', w = 400, fill = '#555') => `<text x="${x}" y="${y}" font-size="18" font-weight="${w}" text-anchor="${anchor}" fill="${fill}">${esc(s)}</text>`
 const inside = (x, s, W) => { const half = s.length * 5.4; return Math.min(W - half, Math.max(half, x)) }
 
+// The clean look draws its columns for the width they get, so their words stay 15px (18 in the drawing).
+const room = (tool, edges, before) => tool === 'claude' ? Math.round((Math.min(1440, document.documentElement.clientWidth - 48) - edges) * 1.2) : before
 // Columns in the order they happened. cols: [cost, id or null]; only columns with an id open. line: the 5x line.
 // opt: W, H, bg, top (id => rank or null), at (open id), foot (extra svg under the axis), pick(id)
 export const columns = (cols, line, opt) => {
@@ -71,8 +76,8 @@ export const columns = (cols, line, opt) => {
 
 // Without spikes every column opens: the item it stands for, or the most expensive of several.
 const spectrum = (l, tool, pick) => columns(l.spikes.length ? l.cols : l.cols.map(([cost, , x]) => [cost, l.shown.indexOf(x)]), l.line, {
-  W: 1072, H: 260, hue: HUE[tool], mark: true, top: r => l.spikes.length && r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
-  foot: (step, H) => l.days.filter(([b, t], i, a) => b * step < 1000 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
+  W: room(tool, 42, 1072), H: 260, hue: HUE[tool], mark: true, top: r => l.spikes.length && r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
+  foot: (step, H) => l.days.filter(([b, t], i, a) => b * step < room(tool, 42, 1072) - 72 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
 })
 
 const PART = ['read from cache', 'written to cache', 'written to cache', 'written to cache', 'of input outside the cache', 'of output', 'of input outside the cache']
@@ -99,19 +104,23 @@ function marked(text, fields) {
   return [...parts, text.slice(from)]
 }
 // One line of a trace: where it is, and a button that shows it in place.
-export function traceLine(file, line, fields, title = 'The line in the trace') {
-  const raw = el('pre')
+// `explain` gets the counts as they stand in the line, and opens what they mean.
+export function traceLine(file, line, fields, title = 'The line in the trace', explain = null) {
+  const raw = el('pre'), about = explain && button('Explain this', () => explain([...raw.querySelectorAll('b')].map(b => b.textContent)))
+  if (about) { about.hidden = true; about.classList.add('about'); about.ariaHasPopup = 'dialog' }
   raw.hidden = true
   raw.tabIndex = 0
-  const show = button('Show the line', async () => {
+  const show = button('Show the line', () => hold((async () => {
     raw.hidden = !raw.hidden
     show.textContent = raw.hidden ? 'Show the line' : 'Hide the line'
+    if (about) about.hidden = raw.hidden || !!raw.textContent && !raw.querySelector('b')
     if (raw.hidden || raw.textContent) return
     try { raw.replaceChildren(...marked(await (await fetch('/line?' + new URLSearchParams({ file, line }))).text(), fields))
       const first = raw.querySelector('b')
-      if (first) raw.scrollTop = first.offsetTop - 60 } catch { raw.textContent = 'The app has stopped. Start it again to see this line.' }
-  })
-  return [el('h4', 'line', title), el('p', '', `${file}, line ${line}`), show, raw]
+      if (about) about.hidden = !first
+      if (first) raw.scrollTop = first.offsetTop - 60 } catch { if (about) about.hidden = true; raw.textContent = 'The app has stopped. Start it again to see this line.' }
+  })()))
+  return [el('h4', 'line', title), el('p', '', `${file}, line ${line}`), show, about, raw]
 }
 function sumOf(c, tool) {
   // A trace can hold a count under another name than usual.
@@ -129,8 +138,13 @@ function sumOf(c, tool) {
   source.target = '_blank'
   source.rel = 'noopener noreferrer'
   const [title, meaning] = titled('Tokens x list price', aboutSum(tool), 'h4')
+  // Each count beside its text in the line, in the order they stand there.
+  const explain = tool !== 'claude' ? null : codes => {
+    const counts = codes.flatMap(code => { const i = field.findIndex((f, i) => c.tokens[TOKENS[i]] && code.startsWith(`"${f}"`)); return i < 0 ? [] : [{ kind: TOKENS[i], code, tokens: c.tokens[TOKENS[i]], rate: c.rates[i], cost: c.dollars[i] }] })
+    explainLine({ counts, searches: c.searches ? { code: `"${c.fields.searches ?? 'web_search_requests'}":${c.searches}`, count: c.searches, cost: c.dollars[5] } : null, cost: c.cost })
+  }
   return el('div', 'check', title, meaning, table, facts([['Price', el('span', '', source, `, ${c.model}, read ${c.priceRead}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)]]),
-    ...traceLine(c.file, c.line, field.filter((f, i) => c.tokens[TOKENS[i]])))
+    ...traceLine(c.file, c.line, field.filter((f, i) => c.tokens[TOKENS[i]]), undefined, explain))
 }
 
 // The whole text of each prompt, with its line breaks. The app holds the first 4,000 characters; the rest is read from the trace.
@@ -160,10 +174,10 @@ export function talkView(data, tool, start, close) {
   const { talk } = start, { calls } = talk, line = data.line.Calls, hue = HUE[tool], spikes = calls.filter(c => c.cost >= line)
   let at = start
   const chart = columns(calls.map(c => [c.cost, c.index]), line, {
-    W: 1008, H: 120, bg: '#f5f5f5', hue, at: start.index, top: podium(calls, line), pick: i => go(calls[i]), label: `${many(calls.length, 'call')} in order, ${many(spikes.length, 'spike')}`,
+    W: room(tool, 82, 1008), H: 120, bg: '#f5f5f5', hue, at: start.index, top: podium(calls, line), pick: i => go(calls[i]), label: `${many(calls.length, 'call')} in order, ${many(spikes.length, 'spike')}`,
     foot: (step, H) => {
       const own = at.prompt.calls, a = own[0].index * step, b = (own.at(-1).index + 1) * step, s = `This prompt: ${many(own.length, 'call')}, ${usd(at.prompt.cost)}`
-      return `<path d="M${a + .5} ${H + 6} v6 H${Math.max(a + 2, b - 1)} v-6" fill="none" stroke="${hue}" stroke-width="1.5"/>` + txt(inside((a + b) / 2, s, 1008), H + 34, s, 'middle')
+      return `<path d="M${a + .5} ${H + 6} v6 H${Math.max(a + 2, b - 1)} v-6" fill="none" stroke="${hue}" stroke-width="1.5"/>` + txt(inside((a + b) / 2, s, room(tool, 82, 1008)), H + 34, s, 'middle')
     },
   })
   const prior = () => spikes.findLast(c => c.index < at.index), after = () => spikes.find(c => c.index > at.index)
@@ -194,7 +208,7 @@ export function talkView(data, tool, start, close) {
     const parts = [['Check this number', sumOf(at.raw, tool)], ...(cutHere ? [['Full prompt', wholeOf(texts)]] : [])].map(([name, box]) => ({ box, b: button(name, () => {
       const open = box.hidden
       for (const p of parts) { p.box.hidden = !(open && p.box === box); p.b.ariaExpanded = String(!p.box.hidden) }
-      if (open) { box.fill?.(); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }
+      if (open) { box.fill?.(); bring(box, 'nearest') }
     }) }))
     for (const p of parts) { p.box.hidden = true; p.b.ariaExpanded = 'false' }
     list.append(el('dt', '', ''), el('dd', '', ...parts.flatMap(p => [p.b, ' ']), ...parts.map(p => p.box)))
@@ -213,13 +227,13 @@ export function projectView(data, tool, project, close) {
   let open = null
   const shut = () => { open?.remove(); open = null }
   const chart = columns(talks.map((t, i) => [t.cost, i]), line, {
-    W: 1008, H: 180, bg: '#f5f5f5', hue: HUE[tool], top: podium(talks, line), label: `${many(talks.length, 'conversation')} in order`,
+    W: room(tool, 82, 1008), H: 180, bg: '#f5f5f5', hue: HUE[tool], top: podium(talks, line), label: `${many(talks.length, 'conversation')} in order`,
     pick: i => {
       shut()
       chart.redraw(i)
       open = talkView(data, tool, talks[i].calls.reduce((a, b) => b.cost > a.cost ? b : a), () => { shut(); chart.redraw(null) })
       box.after(open)
-      open.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      bring(open, 'nearest')
     },
   })
   box.append(head('Project', project.name, `${project.where} · ${usd(project.cost)}`, close),
@@ -336,7 +350,7 @@ export function details(data, tool, word) {
   const open = (i, from, under) => {
     const y = from?.getBoundingClientRect().top
     close()
-    const x = l.shown[i], done = () => { close(); from?.focus({ preventScroll: true }); from?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }
+    const x = l.shown[i], done = () => { close(); from?.focus({ preventScroll: true }); if (from) bring(from, 'center') }
     view = x.open ? talkView(data, tool, x.open, done) : projectView(data, tool, x, done)
     slot.append(view)
     if (under) {
@@ -344,11 +358,11 @@ export function details(data, tool, word) {
       row.setAttribute('aria-current', 'true')
       under.append(slot)
       scrollBy({ top: from.getBoundingClientRect().top - y, behavior: 'instant' })
-      from.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      bring(from, 'start', slot)
     } else {
       chart.size(90)
       chart.parentElement.after(slot)
-      chart.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      bring(chart, 'start', slot)
     }
     chart.redraw(i)
   }
@@ -362,7 +376,7 @@ export function details(data, tool, word) {
     })))
   }
   const bar = el('div', 'bar-top', back, levels)
-  new IntersectionObserver(([e]) => bar.classList.toggle('stuck', e.intersectionRatio < 1), { rootMargin: '-77px 0px 0px 0px', threshold: [1] }).observe(bar)
+  new IntersectionObserver(([e]) => bar.classList.toggle('stuck', e.intersectionRatio < 1), { rootMargin: `-${document.querySelector('.appbar').offsetHeight + 1}px 0px 0px 0px`, threshold: [1] }).observe(bar)
   const page = el('div', 'details', bar,
     el('div', 'band', el('h1', '', l.level.slice(0, -1) + ' spikes'), el('div', 'total', usd(l.cost)), el('p', '', `${n(l.spikes.length)} of ${many(l.all, l.one)}`), el('p', '', `${pct(l.cost, data.total)} of ${usd(data.total)}`)),
     el('section', '', ...titled(`All ${l.word}`, [LEVEL[l.word](tool), ...(l.spikes.length ? [['Dark column', `One ${l.one} spike. Red: the three biggest.`]] : []),

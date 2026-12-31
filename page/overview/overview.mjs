@@ -1,9 +1,11 @@
 import { priceNews } from '/costs.mjs'
-import { overview, peakDay, peakHour } from '/page/overview/data.mjs'
+import { built, overview, peakDay, peakHour } from '/page/overview/data.mjs'
+import { explain } from '/page/overview/explainer.mjs'
 import { gaps } from '/page/overview/gaps.mjs'
 import { bring, smooth, smoothClicks } from '/page/overview/smooth.mjs'
-import { showQuota } from '/page/overview/quota.mjs'
+import { showQuota, unitBar, unitSwitch } from '/page/overview/quota.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
+import { convert, dollars, quotaOf, unit } from '/page/overview/unit.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
@@ -241,6 +243,10 @@ addEventListener('popstate', () => {
   if (parts().join('/') === shown) smooth(() => { turn(time); show() }); else turn(time)
 })
 let shown = ''
+// Dollars until you choose quota units. They are for Claude Code, when its traces or the plan give something to go by.
+let plan = '', quota = null, quotaOn = false
+const bar = unitBar(() => setUnit(false), () => explain(quota, built(records).claude))
+const setUnit = on => { if (on !== quotaOn) smooth(() => { quotaOn = on; show() }) }
 const comparison = () => chosen() === 'codex'
   ? ever.map(t => t.id === 'claude' ? { ...t, color: '#8592c4', labelColor: '#4f5c94' } : t)
   : ever
@@ -271,7 +277,7 @@ const follow = s => {
   for (const e of document.querySelectorAll('.intro .total, .timebar .sum')) e.textContent = cost
 }
 // A time in which this tool made no calls.
-const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${id === 'codex' ? 'Codex' : 'Claude Code'} calls in this time.` + (other ? ` ${other.name} cost ${usd(costIn(other, slice))}.` : '')) }
+const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${id === 'codex' ? 'Codex' : 'Claude Code'} calls in this time.` + (other ? ` ${other.name} cost ${dollars(costIn(other, slice))}.` : '')) }
 const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > document.querySelector('.appbar').offsetHeight }
 addEventListener('resize', away)
 addEventListener('scroll', away, { passive: true })
@@ -317,7 +323,15 @@ const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
 function show() {
   shown = parts().join('/')
   document.documentElement.toggleAttribute('data-sliced', !!slice)
-  const id = chosen(), d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
+  const id = chosen(), canQuota = id === 'claude' && !!quota
+  // The amounts of the calls change with the unit, so everything on the page adds up in it.
+  if (unit.quota !== (canQuota && quotaOn)) {
+    unit.quota = !unit.quota
+    convert(built(records).claude, unit.quota ? quota : null)
+    sides = overview(records, slice)
+  }
+  bar.hidden = !unit.quota
+  const d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
   for (const page of ['how', 'about']) document.getElementById(page).href = `/page/${page}.html#${id}`
   document.title = tool.title + ' · TokenCostLens'
@@ -335,14 +349,14 @@ function show() {
     return
   }
   const range = progress || (ever.length ? when('band', slice ? period() : `All time, ${date(Math.min(...ever.map(t => t.start)))} – ${date(Date.now())}`) : some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
-  const quota = el('a', '', 'Why no quota?')
-  quota.href = `/page/how.html#${id}-quota`
-  quota.ariaHasPopup = 'dialog'
-  quota.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); showQuota(id) }
+  const why = el('a', '', 'Why no quota?')
+  why.href = `/page/how.html#${id}-quota`
+  why.ariaHasPopup = 'dialog'
+  why.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); showQuota(id) }
   const unpriced = !progress && (some || slice) && d?.unpriced
     ? el('span', 'unpriced', id === 'codex' && !slice ? d.unpriced : ` · ${d.unpriced}`)
     : null
-  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())), some || slice ? el('div', 'range price', 'API list price · ', quota) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
+  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())), some || slice ? el('div', 'range price', unit.quota ? 'Estimate from list price' : 'API list price', canQuota ? unitSwitch(unit.quota, setUnit) : ' · ', canQuota ? null : why) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
@@ -371,7 +385,7 @@ async function load() {
     tail = lines.pop()
     for (const line of lines) {
       const r = JSON.parse(line)
-      if (r.done) { complete = true; Object.assign(folders, r.folders) } else if ('files' in r) files = r.files
+      if (r.done) { complete = true; Object.assign(folders, r.folders); plan = r.plan } else if ('files' in r) files = r.files
       else records.push(r)
     }
     progress = `Reading your traces: ${records.length} of ${files}`
@@ -382,6 +396,7 @@ async function load() {
   if (!complete) throw Error('stopped early')
   progress = ''
   const all = overview(records)
+  quota = quotaOf(built(records).claude, records.flatMap(r => r.hits ?? []), plan)
   ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
   update()
 }

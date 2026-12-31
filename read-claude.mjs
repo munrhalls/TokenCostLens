@@ -61,6 +61,7 @@ function didLabel(uses) {
 }
 
 export function readClaude(text, file) {
+  const agent = /(^|[\\/])agent-[^\\/]*$/.test(file), hits = []
   const calls = new Map(), prompts = [], damaged = [], tools = new Map(), asked = new Map(), searched = new Map(), done = new Map()
   let before = [], custom = '', auto = '', cwd = '', session = '', start = null, end = null, own = null, lastUsed = -1
   // Older versions write a subagent's lines into the same file, so each side keeps its own last prompt.
@@ -78,6 +79,9 @@ export function readClaude(text, file) {
       if (!(d.totalCostUSD >= 0 && d.totalCostUSD < Infinity)) throw Error('The cost total on this line can’t be read')
       own = { line, cost: d.totalCostUSD }
     }
+    // The 5-hour limit was reached: this request was refused.
+    const limit = d.quotaLimits ?? d.apiErrorParams?.rate_limit_info
+    if (limit?.status === 'rejected' && limit.rateLimitType === 'five_hour' && limit.resetsAt > 0 && time) hits.push({ time, reset: limit.resetsAt * 1000 })
     if (d.subtype === 'compact_boundary') before.push({ line, text: 'The conversation was compacted' })
 
     if (m.usage && m.model !== '<synthetic>') {
@@ -89,7 +93,7 @@ export function readClaude(text, file) {
         cacheWrite1h: count(c?.ephemeral_1h_input_tokens ?? 0),
         input: count(u.input_tokens), output: count(u.output_tokens),
       }
-      const now = { key, line, model: typeof m.model === 'string' ? m.model : '', effort: typeof d.effort === 'string' ? d.effort : '', tokens, fields: c ? {} : { cacheWrite5m: 'cache_creation_input_tokens' }, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
+      const now = { key, line, model: typeof m.model === 'string' ? m.model : '', effort: typeof d.effort === 'string' ? d.effort : '', by: agent || side ? 'agent' : /^sdk/.test(d.entrypoint) ? 'print' : 'chat', tokens, fields: c ? {} : { cacheWrite5m: 'cache_creation_input_tokens' }, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
       for (const b of blocks(m.content)) if (b.type === 'tool_use') {
         tools.set(b.id, toolLabel(b.name, b.input))
         asked.set(b.id, key ?? line)
@@ -139,5 +143,5 @@ export function readClaude(text, file) {
   for (const [key, list] of done) { const c = calls.get(key); if (c) c.did = didLabel(list) }
   // A subagent has a file of its own, agent-<id>.jsonl, whose lines name the conversation that started it.
   const name = file.split(/[\\/]/).pop().replace(/\.jsonl$/, '')
-  return { tool: 'claude', file, session: name.startsWith('agent-') && session || name, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, damaged }
+  return { tool: 'claude', file, session: name.startsWith('agent-') && session || name, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, hits, damaged }
 }

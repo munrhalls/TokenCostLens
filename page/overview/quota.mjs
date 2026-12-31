@@ -1,6 +1,7 @@
 // "Why no quota?" answered in place: a drawing in the style of the About page, over the page it was asked on.
 import { openDialog } from './dialog.mjs'
-import { el } from './spikes.mjs'
+import { button, el } from './spikes.mjs'
+import { showRanges } from './unit.mjs'
 
 const drawingFor = codex => `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. ${codex ? 'Account usage does not tell us how much quota each conversation used.' : 'Your account’s limit is not in the logs, so there is no quota for each conversation.'}">
 <defs><marker id="quota-tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -25,4 +26,32 @@ export function showQuota(tool) {
   drawing.innerHTML = drawingFor(codex)
   openDialog('quota', 'Why no quota?', drawing,
     el('p', '', codex ? 'Codex can log snapshots of account limits and usage. They don’t say how much quota each conversation used. The dollar amounts here come from token counts and API list prices.' : 'The logs give token counts for each conversation. They don’t give its share of your account’s limit. Half the dollar total doesn’t necessarily mean half your quota.'))
+}
+
+// Dollars or quota units, in the place of "Why no quota?" for those who can choose.
+export function unitSwitch(on, set) {
+  const choice = (name, quota) => { const b = el('button', '', name); b.type = 'button'; b.setAttribute('aria-pressed', String(on === quota)); b.onclick = () => set(quota); return b }
+  const box = el('span', 'units', choice('Dollars', false), choice('Quota units', true))
+  box.setAttribute('role', 'group')
+  box.setAttribute('aria-label', 'Unit')
+  return box
+}
+
+// Stays at the bottom while quota units are on: what one is, the ranges for as long as the button is held, and the way back.
+export function unitBar(leave, explain) {
+  const press = button('Hold to see ranges', null), how = button('How it’s measured', explain), bar = el('div', 'unitbar', el('b', '', '1 quota unit = 1% of your 5-hour window'), press, how, button('Back to dollars', leave))
+  how.ariaHasPopup = 'dialog'
+  press.dataset.hold = ''
+  let back = null
+  const hold = () => { if (!back) { back = showRanges(); press.setAttribute('aria-pressed', 'true') } }
+  const release = () => { back?.(); back = null; press.setAttribute('aria-pressed', 'false') }
+  release()
+  press.onpointerdown = e => { if (e.button) return; press.setPointerCapture(e.pointerId); hold() }
+  press.onlostpointercapture = press.onblur = release
+  press.oncontextmenu = e => e.preventDefault()
+  press.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold() } }
+  press.onkeyup = release
+  bar.hidden = true
+  document.body.append(bar)
+  return bar
 }

@@ -296,3 +296,44 @@ html[data-tool] {
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pull { 50% { transform: translateX(calc(14px * var(--way, 1))); } }
+
+/* Dollars or quota units */
+.units { display: inline-grid; grid-auto-flow: column; margin-left: 12px; padding: 2px; border: 1px solid #c4c2be; border-radius: 99px; vertical-align: middle; }
+.units button { font: inherit; line-height: 20px; padding: 2px 12px; border: 0; border-radius: 99px; color: var(--ink); background: none; cursor: pointer; white-space: nowrap; }
+.units button:hover { background: var(--soft); }
+.units button[aria-pressed=true] { color: #fff; background: var(--ink); }
+.unitbar { view-transition-name: unitbar; position: fixed; z-index: 3; bottom: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 20px; border-radius: 99px; color: #fff; background: #000; box-shadow: 0 8px 32px #0005; white-space: nowrap; font-size: 15px; }
+.unitbar[hidden] { display: none; }
+html[data-tool]:has(.unitbar:not([hidden])) main { padding-bottom: 88px; }
+.unitbar b { margin-right: 12px; font-weight: 500; }
+.unitbar .pill { color: #fff; background: #000; border-color: #8c8c8c; user-select: none; touch-action: none; }
+.unitbar .pill:hover, .unitbar .pill[aria-pressed=true] { color: #000; background: #fff; }
+@media (width < 900px) { .unitbar { display: none; } }
+
+/* How quota units are measured: a full page, one step under the other */
+.explainer { width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; background: var(--page); overscroll-behavior: contain; }
+.explainer .inner { padding: 0 max(24px, calc((100% - 960px) / 2)) 64px; }
+.explainer .top-line { position: sticky; top: 0; z-index: 1; margin: 0 -24px 8px; padding: 14px 24px; background: var(--page); }
+.explainer .step { position: relative; margin-top: 40px; padding: 24px 32px 28px; background: #fff; border: 1px solid var(--rim); border-radius: 8px; }
+.explainer .step:first-of-type { margin-top: 0; }
+.explainer .step + .step::before { content: ""; position: absolute; left: 50%; top: -31px; width: 9px; height: 9px; border: solid #8c8c8c; border-width: 0 2px 2px 0; rotate: 45deg; translate: -50%; }
+.explainer h3 { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 18px; line-height: 28px; }
+.explainer h3 span { flex: none; width: 28px; border-radius: 99px; color: #fff; background: var(--band); font-size: 15px; text-align: center; }
+.explainer p { max-width: 720px; margin: 12px 0 0; }
+.explainer .plain { color: #555; }
+.drawn svg { display: block; width: 100%; margin-top: 20px; font-size: 15px; fill: var(--ink); overflow: visible; }
+.chain, .tree { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; margin-top: 20px; }
+.explainer .box { display: flex; flex-direction: column; padding: 12px 20px; border: 1px solid var(--rim); border-radius: 8px; }
+.explainer .box b { font-size: 22px; line-height: 30px; font-variant-numeric: tabular-nums; }
+.explainer .box small { max-width: 260px; font-size: 14px; line-height: 20px; color: #555; }
+.explainer .box.main { color: #fff; background: var(--band); border-color: var(--band); }
+.explainer .box.main small { color: #fff; }
+.chain .sign { align-self: center; font-size: 22px; color: #555; }
+.tree .box { flex: 1 1 0; }
+.tree .times { margin-top: 8px; font-size: 18px; font-weight: 700; color: var(--band); }
+.explainer details { margin-top: 20px; }
+.explainer summary { width: fit-content; cursor: pointer; font-weight: 500; }
+.explainer table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.explainer :is(th, td) { padding: 6px 0; border-bottom: 1px solid var(--rim); font-weight: 400; text-align: right; }
+.explainer th { color: #555; }
+.explainer :is(th, td):first-child { text-align: left; }

@@ -1,0 +1,140 @@
+// The prints in the terminal, on invented logs. Every expected amount is typed in by hand.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { sliceOf } from '../print.mjs'
+import { openChrome, startApp } from './app.mjs'
+
+const REPO = fileURLToPath(new URL('..', import.meta.url)), now = Date.now(), MIN = 60000, DAY = 24 * 60 * MIN
+const iso = t => new Date(t).toISOString()
+// Input costs $4 per million and output $20, so 250,000 input is $1.
+const prompt = (t, content, cwd = '/work/garden') => ({ type: 'user', timestamp: iso(t), cwd, message: { role: 'user', content } })
+const call = (t, id, dollars, stop = 'end_turn', more) => ({ type: 'assistant', timestamp: iso(t), requestId: 'r' + id, message: { id, model: 'claude-opus-5-6', stop_reason: stop, content: [], usage: { input_tokens: dollars * 250000, output_tokens: 0 } }, ...more })
+// `file` is under claude/ or codex/. The file is as old as its last line, like a real one.
+function save(home, file, ...lines) {
+  const at = path.join(home, file), time = new Date(lines.at(-1).timestamp)
+  fs.mkdirSync(path.dirname(at), { recursive: true })
+  fs.writeFileSync(at, lines.map(l => JSON.stringify(l) + '\n').join(''))
+  fs.utimesSync(at, time, time)
+}
+const envOf = home => {
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex'), NO_COLOR: '1' }
+  delete env.CLAUDE_CODE_SESSION_ID
+  delete env.CODEX_THREAD_ID
+  return env
+}
+function logs(t) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+  return home
+}
+const tcl = (home, args, env) => { const r = spawnSync(process.execPath, ['start.mjs', ...args.split(' ')], { cwd: REPO, env: { ...envOf(home), ...env }, encoding: 'utf8', timeout: 30000 }); return { ...r, line: word => r.stdout.split('\n').find(l => l.includes(word)) ?? '' } }
+
+test('Today, a week from Monday and a month from the 1st.', () => {
+  const at = (...d) => new Date(...d).getTime(), sunday = at(2026, 10, 1, 23, 30)
+  assert.deepEqual(sliceOf('today', sunday), { from: at(2026, 10, 1), to: at(2026, 10, 2) })
+  assert.deepEqual(sliceOf('week', sunday), { from: at(2026, 9, 26), to: at(2026, 10, 2) })
+  assert.deepEqual(sliceOf('week', at(2027, 0, 1, 12)), { from: at(2026, 11, 28), to: at(2027, 0, 2) })
+  assert.deepEqual(sliceOf('month', at(2026, 11, 31, 12)), { from: at(2026, 11, 1), to: at(2027, 0, 1) })
+  assert.equal(sliceOf('all', sunday), null)
+})
+
+test('Today holds the calls of today only, also from a conversation begun earlier, and no conversation title.', t => {
+  const home = logs(t), midnight = new Date(now).setHours(0, 0, 0, 0)
+  save(home, 'claude/projects/a/talk.jsonl', prompt(midnight - 2, 'Secret words'), call(midnight - 1, 'a', 1), call(midnight, 'b', 2))
+  save(home, 'claude/projects/b/old.jsonl', prompt(now - 60 * DAY, 'Older', '/work/shed'), call(now - 60 * DAY, 'c', 4))
+  const today = tcl(home, 'today'), all = tcl(home, 'all')
+  assert.match(today.line('Claude Code'), / \$2\.00$/)
+  assert.match(today.line('garden'), / \$2\.00  █{20}$/)
+  assert.match(all.line('Claude Code'), / \$7\.00$/)
+  assert.match(all.line('shed'), / \$4\.00/)
+  assert.doesNotMatch(today.stdout + all.stdout, /Secret|Codex/)
+})
+
+test('Costs without calls are named, only for the time asked about.', t => {
+  const home = logs(t), state = (at, totalCostUSD) => ({ type: 'cost-state', timestamp: iso(at), totalCostUSD })
+  // A subagent of this conversation finished days ago: its $3 have a call, so they aren't missing.
+  save(home, 'claude/projects/a/now.jsonl', prompt(now - 3 * DAY, 'One'), call(now, 'a', 1), state(now, 4.25))
+  save(home, 'claude/projects/a/now/subagents/agent-1.jsonl', { ...prompt(now - 3 * DAY, 'Dig'), isSidechain: true, sessionId: 'now' }, call(now - 3 * DAY, 'sub', 3, 'end_turn', { isSidechain: true, sessionId: 'now' }))
+  save(home, 'claude/projects/a/old.jsonl', prompt(now - 60 * DAY, 'Two'), call(now - 60 * DAY, 'b', 1), state(now - 60 * DAY, 9))
+  assert.match(tcl(home, 'today').line('Not counted'), /up to \$0\.25 /)
+  // Quota units need every log, but the amount stays the one of today.
+  assert.match(tcl(home, 'today --quota').line('Not counted'), /up to \$0\.25 /)
+  assert.match(tcl(home, 'all').line('Not counted'), /: \$8\.25 /)
+})
+
+test('last skips a prompt still running and counts subagents; chat counts all; a copied call stays with its first conversation.', t => {
+  const home = logs(t), at = now - 40 * MIN
+  const old = [prompt(at, 'Before'), call(at + MIN, 'old', 8)]
+  save(home, 'claude/projects/a/a-first.jsonl', ...old)
+  save(home, 'claude/projects/a/b-second.jsonl', ...old, prompt(at + 5 * MIN, 'Plant \u001b[31mthe apples'), call(at + 6 * MIN, 'x', 1, 'tool_use'), call(at + 9 * MIN, 'y', 1),
+    prompt(at + 20 * MIN, 'Water them'), call(at + 21 * MIN, 'z', .5, 'tool_use'))
+  save(home, 'claude/projects/a/b-second/subagents/agent-1.jsonl', { ...prompt(at + 7 * MIN, 'Dig'), isSidechain: true, sessionId: 'b-second' }, call(at + 8 * MIN, 'sub', 2, 'end_turn', { isSidechain: true, sessionId: 'b-second' }))
+  // Newer, but not the conversation asked about.
+  save(home, 'claude/projects/a/c-other.jsonl', prompt(now, 'Elsewhere'), call(now, 'other', 16))
+  const env = { CLAUDE_CODE_SESSION_ID: 'b-second' }, last = tcl(home, 'last', env), chat = tcl(home, 'chat', env)
+  assert.match(last.stdout, /^\$4\.00  “Plant \[31mthe apples”\nClaude Code, garden, 3 calls, /)
+  assert.match(last.line('A newer prompt'), /\$0\.50 so far/)
+  assert.match(chat.stdout, /^\$4\.50  Before\nClaude Code, garden, 2 prompts, 4 calls, /)
+  assert.doesNotMatch(chat.stdout, /newest/)
+  const outside = tcl(home, 'last')
+  assert.match(outside.stdout, /^\$16\.00  “Elsewhere”/)
+  assert.match(outside.stdout, /This is the newest conversation/)
+})
+
+test('last in Codex: the answer is over when Codex says so.', t => {
+  const home = logs(t), id = '01a2b3c4-0000-7000-8000-000000000001', line = (min, type, payload) => ({ timestamp: iso(now + (min - 30) * MIN), type, payload })
+  const turn = (min, n, over) => [
+    line(min, 'event_msg', { type: 'item_completed', turn_id: 't' + n, item: { type: 'UserMessage', content: [{ type: 'text', text: 'Question ' + n }] } }),
+    line(min + 1, 'token_usage_record', { session_id: id, turn_id: 't' + n, response_id: 'r' + n, model: 'gpt-5.5', usage: { input_tokens: n * 100000, output_tokens: 0 } }),
+    ...(over ? [line(min + 2, 'event_msg', { type: 'task_complete', turn_id: 't' + n })] : [])]
+  const file = `codex/sessions/2026/rollout-2026-12-01T10-00-00-${id}.jsonl`, meta = line(0, 'session_meta', { cwd: '/work/pond', cli_version: '1' })
+  save(home, file, meta, ...turn(1, 1, true))
+  const only = tcl(home, 'last', { CODEX_THREAD_ID: id }).stdout
+  assert.match(only, /^\$0\.50  “Question 1”/)
+  assert.doesNotMatch(only, /isn’t finished/)
+  save(home, file, meta, ...turn(1, 1, true), ...turn(5, 2, false))
+  const { stdout } = tcl(home, 'last', { CODEX_THREAD_ID: id })
+  // GPT-5.5 costs $5 per million input.
+  assert.match(stdout, /^\$0\.50  “Question 1”\nCodex, pond, 1 call, /)
+  assert.match(stdout, /isn’t finished: \$1\.00 so far/)
+})
+
+test('--quota: the dollars up to a limit hit are 100 units, with the range beside them.', t => {
+  const home = logs(t), hit = now - 10 * DAY, refused = { type: 'assistant', timestamp: iso(hit), quotaLimits: { status: 'rejected', rateLimitType: 'five_hour', resetsAt: Math.round((hit + 60 * MIN) / 1000) }, message: { model: '<synthetic>', content: [] } }
+  save(home, 'claude/projects/a/hit.jsonl', prompt(hit - 9 * MIN, 'Much'), call(hit - 8 * MIN, 'a', 10), refused)
+  save(home, 'claude/projects/a/now.jsonl', prompt(now, 'Little'), call(now, 'b', 2))
+  // $10 were 100 units, so $2 are 20. The range is 55% either way.
+  assert.match(tcl(home, 'today --quota').line('Claude Code'), / 20\.0 units {2}\(9\.00–31\.0\)$/)
+  assert.match(tcl(home, 'last --quota').stdout, /^20\.0 units \(9\.00–31\.0\) {2}“Little”/)
+})
+
+test('Without a limit hit there are dollars and the reason; without logs, a sentence; a wrong word, the help.', t => {
+  const home = logs(t)
+  for (const name of ['today', 'all', 'last', 'chat']) assert.match(tcl(home, name).stdout, /No Claude Code or Codex/, name)
+  save(home, 'claude/projects/a/now.jsonl', prompt(now, 'Little'), call(now, 'b', 2))
+  const { stdout, line } = tcl(home, 'today --quota')
+  assert.match(line('Claude Code '), / \$2\.00$/)
+  assert.match(stdout, /No quota units for Claude Code yet/)
+  for (const wrong of ['tody', '--quota', 'open --quota', 'today --json', 'today week']) assert.equal(tcl(home, wrong).status, 2, wrong)
+  const help = tcl(home, '--help').stdout
+  for (const name of ['open', 'last', 'chat', 'today', 'week', 'month', 'all']) assert.match(help, new RegExp('^  tcl ' + name + ' ', 'm'))
+  assert.ok(help.split('\n').every(l => l.length <= 80))
+})
+
+test('tcl open: the page starts on today, and another choice stays after a reload.', async t => {
+  const url = await startApp(t, home => save(home, 'claude/projects/a/talk.jsonl', prompt(now - 3 * DAY, 'Plant'), call(now - 3 * DAY, 'a', 1), call(now, 'b', 2)))
+  const page = await openChrome(t)
+  if (!page) return
+  const total = async s => { await page.locator('.intro .total', { hasText: s }).waitFor({ timeout: 10000 }) }
+  await page.goto(url + 'costs?time=today')
+  await total('$2.00')
+  await page.locator('.quick button', { hasText: 'All time' }).first().click({ timeout: 5000 }).catch(async () => { await page.locator('.range button, .timebar button').first().click(); await page.locator('.quick button', { hasText: 'All time' }).first().click() })
+  await total('$3.00')
+  await page.reload()
+  await total('$3.00')
+})

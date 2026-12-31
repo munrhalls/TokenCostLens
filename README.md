@@ -20,7 +20,19 @@ npx tokencostlens
 
 It needs Node 22 or later. It opens a page in your browser. Ctrl+C stops it.
 
-Options: `--no-open` doesn't open the browser, `--port <number>` sets the port, `--json` prints the costs and exits, `--help` lists them.
+Or print the costs in the terminal. After `npm install -g tokencostlens`, `tcl` is the short name:
+
+| Command | What it does |
+|---|---|
+| `tcl` | opens your costs in the browser |
+| `tcl open` | the same, set to today |
+| `tcl last` | cost of the last answered prompt |
+| `tcl chat` | cost of the current conversation |
+| `tcl today`, `week`, `month`, `all` | costs since midnight, since Monday, since the 1st, or all of them |
+
+Add `--quota` to any print for quota units with their range instead of dollars: `tcl today --quota`.
+
+Options: `--no-open` doesn't open the browser, `--port <number>` sets the port, `--json` prints the costs and exits, `--help` lists everything.
 
 ## Questions
 

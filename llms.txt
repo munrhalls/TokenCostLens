@@ -5,6 +5,7 @@
 - Start: `npx tokencostlens` opens a page in the browser. Ctrl+C stops it.
 - For programs: `npx tokencostlens --json` prints one JSON object and exits: for each tool the totals, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost.
 - `--json` holds project names, no prompt text, conversation titles or full paths. An agent that runs it sends what it reads to its provider.
+- In the terminal: `npx tokencostlens today` (or `week`, `month`, `all`) prints costs with project names; `last` prints the last answered prompt with the start of its text, `chat` the current conversation with its title. `--quota` gives quota units with their range. Installed globally, `tcl` is the short name.
 - Options: `npx tokencostlens --help`
 - Reads: `~/.claude/projects`, `~/.codex/sessions`, `~/.codex/archived_sessions`, `~/.codex/session_index.jsonl` (conversation names), or the folders under `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. Sends nothing. All it downloads is the public price list.
 - Not for: your bill (amounts are API list price × recorded tokens), shares of a usage limit, or why a call cost what it did.

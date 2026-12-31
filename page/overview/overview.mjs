@@ -234,6 +234,11 @@ function recall() {
 }
 history.scrollRestoration = 'manual'
 slice = recall()
+// `tcl open` asks for today. Only on arrival: after that the browser's history holds the chosen time.
+if (!history.state && new URLSearchParams(location.search).get('time') === 'today') {
+  const d = new Date(), at = add => new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime()
+  slice = { from: at(0), to: at(1) }
+}
 note('replace')
 addEventListener('popstate', () => {
   if (!history.state) return note('replace') // a link: the same time on another page

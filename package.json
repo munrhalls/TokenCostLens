@@ -28,12 +28,14 @@
     "url": "git+https://github.com/munrhalls/TokenCostLens.git"
   },
   "bin": {
-    "tokencostlens": "start.mjs"
+    "tokencostlens": "start.mjs",
+    "tcl": "start.mjs"
   },
   "files": [
     "start.mjs",
     "server.mjs",
     "json.mjs",
+    "print.mjs",
     "read-claude.mjs",
     "read-codex.mjs",
     "costs.mjs",

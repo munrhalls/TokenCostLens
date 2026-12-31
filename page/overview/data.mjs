@@ -11,7 +11,7 @@ const group = (list, key) => { const all = new Map(); for (const x of list) { co
 // when the time between the two is longer than that cache lives. Codex traces name no lifetime: 30 minutes is OpenAI's default
 // (https://developers.openai.com/api/docs/guides/prompt-caching). There, input is re-sent as far as the call before had sent it
 // and this one didn't read it from the cache. After a compaction or with another model it is not the same text or cache.
-function kinds(c, tool) {
+export function kinds(c, tool) {
   const [read, w5, w1, input, output, search] = c.dollars, written = c.tokens.cacheWrite5m + c.tokens.cacheWrite1h, b = c.before
   const d = { read, write: w5 + w1, exp5m: 0, exp1h: 0, input, resent: 0, output, search }
   if (tool === 'claude' && b && written && c.time && b.time && (c.time - b.time) / 1000 > b.life) {

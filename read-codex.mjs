@@ -19,6 +19,8 @@ export function readCodex(text, file) {
     }
     // The settings of a turn. A subagent has turns of its own, so its effort is not that of the turn that started it.
     if (d.type === 'turn_context' && typeof p.effort === 'string') efforts.set(p.turn_id, p.effort)
+    // The answer is complete.
+    if (p.type === 'task_complete') { const c = [...calls.values()].findLast(c => c.settings === p.turn_id); if (c) c.stop = 'end_turn' }
     if (d.type === 'compacted') before.push({ line, text: 'The conversation was compacted' })
     if (p.type === 'function_call' || p.type === 'custom_tool_call') {
       const input = p.arguments ?? p.input ?? ''

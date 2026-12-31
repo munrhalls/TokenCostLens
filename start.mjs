@@ -10,18 +10,25 @@ function stop(why) {
 if (parseInt(process.versions.node) < 22) stop('TokenCostLens needs Node 22 or later. This is Node ' + process.versions.node + '.')
 
 const HELP = `TokenCostLens shows where your Claude Code and Codex CLI token dollars went.
-Without options it opens a page in your browser. Ctrl+C stops it.
+tcl is short for tokencostlens: both names do the same.
 
-Usage: tokencostlens [options]
+  tcl              open your costs in the browser. Ctrl+C stops it
+  tcl open         open your costs in the browser, set to today
 
-  --json        print the costs as one JSON object and exit
-                  tokencostlens --json
-  --no-open     don't open the browser
-                  tokencostlens --no-open
-  --port <n>    set the port
-                  tokencostlens --port 8080
-  --help        print this help
-                  tokencostlens --help
+  tcl last         cost of the last answered prompt
+  tcl chat         cost of the current conversation. Outside Claude Code and
+                   Codex: the newest one, shown by name
+  tcl today        costs since midnight
+  tcl week         costs since Monday
+  tcl month        costs since the 1st
+  tcl all          all costs in your traces
+
+  --quota          add to any print: quota units with their range, not dollars
+                     tcl today --quota
+  --json           print the costs as one JSON object
+  --no-open        don't open the browser
+  --port <n>       set the port
+  --help           print this help
 
 It reads the traces in ~/.claude/projects, ~/.codex/sessions and
 ~/.codex/archived_sessions, and the conversation names in
@@ -29,31 +36,42 @@ It reads the traces in ~/.claude/projects, ~/.codex/sessions and
 From ~/.claude.json it takes only the name of your plan, for quota units.
 It sends nothing. All it downloads is the public price list.
 --json has project names, no prompts, titles or full paths; an agent that
-runs it sends what it reads to its provider.`
+runs it sends what it reads to its provider. The same goes for tcl today, week,
+month and all. tcl last shows the start of the prompt, tcl chat the title.`
 
 const args = process.argv.slice(2)
-let port = 0, open = true, json = false, help = false
+let port = 0, open = true, json = false, help = false, quota = false, command = ''
+const PRINTS = ['last', 'chat', 'today', 'week', 'month', 'all']
 while (args.length) {
   const arg = args.shift()
   if (arg === '--no-open') open = false
   else if (arg === '--json') json = true
-  else if (arg === '--help') help = true
+  else if (arg === '--help' || arg === '-h') help = true
+  else if (arg === '--quota') quota = true
+  else if (!command && (arg === 'open' || PRINTS.includes(arg))) command = arg
   else if (arg === '--port' && /^\d+$/.test(args[0]) && args[0] < 65536) port = Number(args.shift())
   else {
-    console.error((arg === '--port' ? '--port needs a number from 0 to 65535.' : 'Unknown option: ' + arg + '.') + '\n\n' + HELP)
+    console.error((arg === '--port' ? '--port needs a number from 0 to 65535.' : (arg[0] === '-' ? 'Unknown option: ' : 'Unknown command: ') + arg + '.') + '\n\n' + HELP)
     process.exit(2)
   }
+}
+
+const prints = PRINTS.includes(command)
+if (!help && (quota && !prints || json && command)) {
+  console.error(quota && !prints ? '--quota goes with ' + PRINTS.join(', ') + '. Example: tcl today --quota' : '--json goes without a command.')
+  process.exit(2)
 }
 
 const failed = e => stop(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Leave out --port to get a free one.' : 'TokenCostLens could not start: ' + e.message)
 if (help) console.log(HELP)
 else if (json) import('./json.mjs').then(m => m.printJson()).catch(failed)
+else if (prints) import('./print.mjs').then(m => m.print(command, quota)).catch(failed)
 else import('./server.mjs').then(m => m.serve(port)).then(at => {
-  const url = 'http://127.0.0.1:' + at + '/', costs = url + 'costs'
+  const url = 'http://127.0.0.1:' + at + '/', costs = url + 'costs' + (command === 'open' ? '?time=today' : '')
   console.log('TokenCostLens: ' + costs)
   console.log('Ctrl+C stops it.')
   if (!open) return
-  const command = { darwin: ['open', costs], win32: ['cmd', '/c', 'start', '', costs] }[process.platform] || ['xdg-open', costs]
+  const opener = { darwin: ['open', costs], win32: ['cmd', '/c', 'start', '', costs] }[process.platform] || ['xdg-open', costs]
   // Without a browser to open, the address above is still there to click.
-  spawn(command[0], command.slice(1), { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
+  spawn(opener[0], opener.slice(1), { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
 }).catch(failed)

@@ -50,7 +50,7 @@ function folders() {
 }
 
 // The kind of Claude plan, such as claude_pro. Nothing else in this file is kept or sent to the page.
-function claudePlan() {
+export function claudePlan() {
   try {
     const type = JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), '.claude.json'), 'utf8')).oauthAccount?.organizationType
     return typeof type === 'string' ? type : ''
@@ -82,9 +82,9 @@ function listTraces() {
 const listed = new Set(), read = new Map()
 
 // Gives `send` one line of JSON per record: first the number of files, then each trace. Calls `end` when all are read.
-// Returns how to stop early.
-export function readTraces(send, end) {
-  const list = listTraces(), wanted = []
+// `pick` chooses the files, all of them when left out. Returns how to stop early.
+export function readTraces(send, end, pick = files => files) {
+  const list = pick(listTraces()), wanted = []
   let left = list.length, open = true
   const workers = new Set()
   const finish = () => { workers.forEach(w => w.terminate()); if (open) end() }

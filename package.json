@@ -1,7 +1,7 @@
 {
   "name": "tokencostlens",
-  "version": "1.3.0",
-  "description": "Claude Code and Codex CLI cost and token usage: see where your token dollars went, and open any amount down to the prompt behind it.",
+  "version": "1.4.0",
+  "description": "See where your Claude Code and Codex CLI usage went: cost in dollars or in quota units (1% of your 5-hour limit), down to the prompt behind it.",
   "keywords": [
     "claude-code",
     "claude",
@@ -18,6 +18,12 @@
     "usage-tracker",
     "ai-cost",
     "tokens",
+    "quota",
+    "usage-limit",
+    "rate-limit",
+    "5-hour-limit",
+    "claude-code-usage",
+    "codex-usage",
     "cli"
   ],
   "type": "module",

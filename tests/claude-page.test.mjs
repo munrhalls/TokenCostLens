@@ -140,7 +140,7 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
     const section = page.locator('section.list', { has: page.getByRole('heading', { name: new RegExp(`^Top \\d+ ${what}$`) }) })
     const more = section.getByRole('button', { name: 'Show more' })
     if (await more.count()) await more.click()
-    const shown = await section.locator('.item:visible').evaluateAll(rows => rows.map(r => [r.querySelector('.name').textContent, r.querySelector('.track b').textContent, parseFloat(r.querySelector('i').style.width)]))
+    const shown = await section.locator('.item:visible').evaluateAll(rows => rows.map(r => [r.querySelector('.name').textContent, r.querySelector('.track b').textContent, r.querySelector('i').getBoundingClientRect().width]))
     const expected = items.map(([name, calls]) => [name, cost(calls)]).sort((a, b) => b[1] - a[1])
     assert.deepEqual(shown.map(r => r.slice(0, 2)), expected.map(([name, v]) => [name, usd(v)]), what)
     shown.forEach((r, i) => assert.ok(Math.abs(r[2] / shown[0][2] - expected[i][1] / expected[0][1]) < .001, `the bar of ${r[0]} has the wrong length`))

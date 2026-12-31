@@ -83,7 +83,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     }
     t.after(() => browser.close())
     ran++
-    const page = await browser.newPage(), outside = [], errors = []
+    const page = await browser.newPage({ reducedMotion: 'reduce' }), outside = [], errors = []
     page.on('request', r => { if (!r.url().startsWith(url)) outside.push(r.url()) })
     page.on('pageerror', e => errors.push(e.message))
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
@@ -200,16 +200,16 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     await menu.getByRole('link', { name: 'Costs' }).click()
     await page.getByRole('heading', { name: 'Top 25 projects' }).waitFor()
 
-    // From each dollar total, the quota answer and the way back belong to the same tool.
-    for (const [tool, command] of [['claude', '/usage'], ['codex', '/status']]) {
+    // Without limit hits or a known plan there is no quota to show. The question is answered in place, for the tool on the page.
+    for (const [tool, answer] of [['claude', 'The logs give token counts'], ['codex', 'Codex can log snapshots']]) {
       await page.locator(`.switch a[href="#${tool}"]`).click()
-      await page.getByRole('link', { name: 'Why no quota?' }).click()
-      const answer = page.locator(`#${tool}-quota`)
-      await answer.getByText(command, { exact: true }).waitFor()
-      assert.equal(await place(), '#' + tool + '-quota')
-      assert.equal(await page.locator('#costs').getAttribute('href'), '/costs#' + tool)
-      await menu.getByRole('link', { name: 'Costs' }).click()
-      await page.locator('.intro .total').waitFor()
+      const why = page.getByRole('link', { name: 'Why no quota?' }), box = page.getByRole('dialog', { name: 'Why no quota?' })
+      await page.locator(`html[data-tool=${tool}]`).waitFor()
+      assert.equal(await why.getAttribute('href'), `/page/how.html#${tool}-quota`)
+      await why.click()
+      await box.getByText(answer).waitFor()
+      await box.getByRole('button', { name: 'Close' }).click()
+      await box.waitFor({ state: 'detached' })
     }
 
     // Cost spikes: from the section to the spike at every level, down to its prompt, and back.

@@ -115,7 +115,7 @@ export function strip(tools, slice, pick, follow, history = tools) {
   if (many) {
     const months = [first]
     while (months.at(-1) < end) months.push(Math.min(end, month(new Date(months.at(-1)), 1)))
-    const every = Math.ceil((months.length - 1) / 30), of = whole && { from: Math.max(first, month(new Date(whole.from), 0)), to: Math.min(end, month(new Date(whole.to - 1), 1)) }
+    const every = Math.ceil((months.length - 1) / 20), of = whole && { from: Math.max(first, month(new Date(whole.from), 0)), to: Math.min(end, month(new Date(whole.to - 1), 1)) }
     out.append(title('Cost per month', 'Click a month, or drag across several.', quicks), above(months, d => d.getFullYear(), t => text(t, { year: 'numeric' }), (d, add) => new Date(d.getFullYear() + add, 0, 1).getTime()),
       row('Months', months, of, (t, i) => i % every ? '' : text(t, { month: 'short' }), pick))
     const inView = whole && view && view.from >= first && whole.from >= view.from && whole.to <= view.to

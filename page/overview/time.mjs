@@ -26,10 +26,9 @@ export function named({ from, to }) {
 
 // tools: [{ name, color, calls: [{ time, cost }] }]. `follow` gets the slice while it is being dragged, `pick` the one chosen.
 export const costIn = (tool, slice) => tool.calls.reduce((a, c) => within(slice, c.time) ? a + c.cost : a, 0)
-export function strip(tools, slice, pick, follow, history = tools, active = tools[0]) {
+export function strip(tools, slice, pick, follow, history = tools) {
   const now = Date.now()
-  const first = dayOf(history.reduce((a, t) => Math.min(a, t.start), now))
-  const days = [slice?.reset ? Math.min(first, dayOf(slice.from)) : first]
+  const first = dayOf(history.reduce((a, t) => Math.min(a, t.start), now)), days = [first]
   while (days.at(-1) <= now) days.push(dayOf(days.at(-1), 1))
   const what = el('b'), amounts = el('span', 'amounts')
   // The time the amounts belong to: what the pointer is on, or else what is chosen.
@@ -59,11 +58,8 @@ export function strip(tools, slice, pick, follow, history = tools, active = tool
     const paint = (initial = false) => {
       box.classList.toggle('some', a >= 0)
       cols.forEach((c, i) => c.classList.toggle('on', i >= a && i <= b && a >= 0))
-      const positions = initial && chosen && (name === 'Hours' || (name === 'Days' && slice?.minutes === 10080))
-        ? [slice.from, slice.to].map((t, i) => {
-          const index = i ? b : a
-          return index + (t - edges[index]) / (edges[index + 1] - edges[index])
-        })
+      const positions = initial && chosen && name === 'Hours'
+        ? [chosen.from, chosen.to].map(t => (t - edges[0]) / 36e5)
         : [a, b + 1]
       ends.forEach((e, i) => { e.hidden = a < 0; e.style.left = `${100 * positions[i] / count}%` })
     }
@@ -107,44 +103,15 @@ export function strip(tools, slice, pick, follow, history = tools, active = tool
   const out = el('div', 'strip', el('div', 'said', what, amounts))
   const quicks = el('div', 'quick', quick('Today', { from: today, to: end }), quick('Last 7 days', { from: Math.max(first, dayOf(now, -6)), to: end }), quick('All time', null)), many = days.length - 1 > FIT
 
-  const hint = unit => active?.windows?.length && (unit === 'month' || !many) ? 'Click or drag to select.' : `Click a ${unit}, or drag across several.`
-  // The chosen dates apply to both tabs, but the reset belongs to just one tool.
-  if (active?.windows?.length) {
-    const menu = el('select', 'pill limits', new Option('Limit windows', ''))
-    menu.setAttribute('aria-label', active.name + ' limit windows')
-    menu.options[0].disabled = true
-    for (const minutes of [300, 10080]) {
-      const group = el('optgroup')
-      group.label = active.name + (minutes === 300 ? ' · Estimated 5-hour windows' : ' · Estimated weekly windows')
-      active.windows.forEach((w, index) => {
-        if (w.minutes === minutes) group.append(new Option(named(w) + (w.shortened ? ' (shortened)' : w.to < w.reset ? ' so far' : ''), String(index)))
-      })
-      if (group.children.length) menu.append(group)
-    }
-    menu.onchange = () => {
-      const chosen = active.windows[menu.value]
-      if (!chosen) return
-      pick(chosen)
-      document.querySelector('.strip .limits')?.focus({ preventScroll: true })
-    }
-    quicks.prepend(menu)
-  }
-  if (slice?.reset) {
-    const source = history.find(t => t.id === slice.tool)
-    const length = slice.minutes === 300 ? '5-hour' : 'weekly'
-    const why = slice.shortened ? 'Ends at the next estimated start' : `Logged reset ${date(slice.reset)} at ${hour(slice.reset)}`
-    out.append(el('div', 'window-note', `Estimated ${source.name} ${length} window · ${why}`))
-  }
-
   // More days than fit side by side: months first, and under them the days around the chosen time, or the last ones.
   let shown = days
   if (many) {
-    const months = [days[0]]
+    const months = [first]
     while (months.at(-1) < end) months.push(Math.min(end, month(new Date(months.at(-1)), 1)))
-    const every = Math.ceil((months.length - 1) / 30), of = whole && { from: Math.max(days[0], month(new Date(whole.from), 0)), to: Math.min(end, month(new Date(whole.to - 1), 1)) }
-    out.append(title('Cost per month', hint('month'), quicks), above(months, d => d.getFullYear(), t => text(t, { year: 'numeric' }), (d, add) => new Date(d.getFullYear() + add, 0, 1).getTime()),
+    const every = Math.ceil((months.length - 1) / 30), of = whole && { from: Math.max(first, month(new Date(whole.from), 0)), to: Math.min(end, month(new Date(whole.to - 1), 1)) }
+    out.append(title('Cost per month', 'Click a month, or drag across several.', quicks), above(months, d => d.getFullYear(), t => text(t, { year: 'numeric' }), (d, add) => new Date(d.getFullYear() + add, 0, 1).getTime()),
       row('Months', months, of, (t, i) => i % every ? '' : text(t, { month: 'short' }), pick))
-    const inView = whole && view && view.from >= days[0] && whole.from >= view.from && whole.to <= view.to
+    const inView = whole && view && view.from >= first && whole.from >= view.from && whole.to <= view.to
     if (whole && days.filter(d => d >= whole.from && d < whole.to).length > FIT) shown = null
     else {
       // The days stay where they are while the chosen time is among them, so a clicked day does not move.
@@ -153,12 +120,12 @@ export function strip(tools, slice, pick, follow, history = tools, active = tool
         const latest = Math.max(...tools.map(t => t.end))
         const recent = latest < dayOf(end, -35) ? dayOf(latest, 1) : end
         const to = one ? month(new Date(whole.from), 1) : whole ? Math.min(end, Math.max(whole.to, dayOf(whole.from, 35))) : recent
-        view = { from: Math.max(days[0], one ? month(new Date(whole.from), 0) : Math.min(whole?.from ?? end, dayOf(to, -35))), to }
+        view = { from: Math.max(first, one ? month(new Date(whole.from), 0) : Math.min(whole?.from ?? end, dayOf(to, -35))), to }
       }
       shown = days.filter(d => d >= view.from && d <= view.to)
     }
   }
-  if (shown) out.append(title('Cost per day', hint('day'), many ? null : quicks), above(shown, d => d.getMonth(), (t, n) => text(t, { month: n > 4 ? 'long' : 'short' }), month), row('Days', shown, whole, t => String(new Date(t).getDate()), pick))
+  if (shown) out.append(title('Cost per day', 'Click a day, or drag across several.', many ? null : quicks), above(shown, d => d.getMonth(), (t, n) => text(t, { month: n > 4 ? 'long' : 'short' }), month), row('Days', shown, whole, t => String(new Date(t).getDate()), pick))
   if (whole && Math.round((whole.to - whole.from) / 864e5) <= 2) {
     const hours = []
     for (let t = whole.from; t <= whole.to; t += 36e5) hours.push(t)

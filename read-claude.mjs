@@ -60,16 +60,7 @@ function didLabel(uses) {
   return (wrote.length ? 'Wrote ' : 'Ran: ') + all.slice(0, 2).join(', ') + (all.length > 2 ? ` and ${all.length - 2} more` : '')
 }
 
-// Keep only reported reset times. Neither percentages nor account details belong in a cost filter.
-export function addReset(resets, time, minutes, reset) {
-  if (!time || ![300, 10080].includes(minutes) || !Number.isSafeInteger(reset)) return
-  if (reset <= time || reset - time > minutes * 60000 + 10000) return
-  const key = minutes + ':' + reset
-  if (!resets.has(key) || time > resets.get(key).time) resets.set(key, { time, minutes, reset })
-}
-
 export function readClaude(text, file) {
-  const resets = new Map()
   const calls = new Map(), prompts = [], damaged = [], tools = new Map(), asked = new Map(), searched = new Map(), done = new Map()
   let before = [], custom = '', auto = '', cwd = '', session = '', start = null, end = null, own = null, lastUsed = -1
   // Older versions write a subagent's lines into the same file, so each side keeps its own last prompt.
@@ -83,17 +74,6 @@ export function readClaude(text, file) {
     if (!session && typeof d.sessionId === 'string') session = d.sessionId
     start ??= time
     end = Math.max(end, time) || null
-    const limits = d.usageReport?.rate_limits?.limits
-    if (d.type === 'system' && d.subtype === 'local_command' && Array.isArray(limits)) {
-      for (const w of limits) {
-        if (typeof w?.resets_at !== 'string' || w.scope != null || !/(Z|[+-]\d\d:\d\d)$/.test(w.resets_at)) continue
-        addReset(resets, time, w.kind === 'session' ? 300 : w.kind === 'weekly_all' ? 10080 : null, Date.parse(w.resets_at))
-      }
-    }
-    const limit = d.quotaLimits
-    if (d.type === 'assistant' && limit?.status === 'rejected' && Number.isSafeInteger(limit.resetsAt)) {
-      addReset(resets, time, limit.rateLimitType === 'five_hour' ? 300 : limit.rateLimitType === 'seven_day' ? 10080 : null, limit.resetsAt * 1000)
-    }
     if (d.type === 'cost-state') {
       if (!(d.totalCostUSD >= 0 && d.totalCostUSD < Infinity)) throw Error('The cost total on this line can’t be read')
       own = { line, cost: d.totalCostUSD }
@@ -159,5 +139,5 @@ export function readClaude(text, file) {
   for (const [key, list] of done) { const c = calls.get(key); if (c) c.did = didLabel(list) }
   // A subagent has a file of its own, agent-<id>.jsonl, whose lines name the conversation that started it.
   const name = file.split(/[\\/]/).pop().replace(/\.jsonl$/, '')
-  return { tool: 'claude', resets: [...resets.values()], file, session: name.startsWith('agent-') && session || name, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, damaged }
+  return { tool: 'claude', file, session: name.startsWith('agent-') && session || name, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, damaged }
 }

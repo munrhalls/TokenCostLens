@@ -27,7 +27,6 @@ test('Codex opens the most expensive call in the selected day and shows its cach
   const amount = prompts.locator('.item .track b')
   assert.equal(await amount.innerText(), '$1.10')
   await page.locator('.intro .when').click()
-  assert.equal(await page.locator('.limits').count(), 0)
   await page.getByRole('button', { name: 'Today' }).click()
   assert.equal(await amount.innerText(), '$0.10')
   await prompts.locator('.item').click()

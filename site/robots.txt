@@ -1,0 +1,6 @@
+# Search engines, AI search and coding agents are welcome. For agents: https://tokencostlens.com/llms.txt
+User-agent: *
+Content-Signal: search=yes, ai-input=yes
+Allow: /
+
+Sitemap: https://tokencostlens.com/sitemap.xml

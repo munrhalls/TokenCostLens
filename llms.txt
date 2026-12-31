@@ -2,10 +2,14 @@
 
 > See where your Claude Code and Codex CLI usage went, in dollars at API list price or in quota units (1 unit = 1% of the 5-hour window), and open any amount down to the prompt behind it. A local app, Node 22 or later.
 
-- Start: `npx tokencostlens` opens a page in the browser. Ctrl+C stops it.
-- For programs: `npx tokencostlens --json` prints one JSON object and exits: for each tool the totals, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost.
-- `--json` holds project names, no prompt text, conversation titles or full paths. An agent that runs it sends what it reads to its provider.
-- In the terminal: `npx tokencostlens today` (or `week`, `month`, `all`) prints costs with project names; `last` prints the last answered prompt with the start of its text, `chat` the current conversation with its title. `--quota` gives quota units with their range. Installed globally, `tcl` is the short name.
+- Start: `npx -y tokencostlens` opens a page in the browser and keeps running. Ctrl+C stops it. Every command below prints and exits instead.
+- Cost of the last answered prompt: `npx -y tokencostlens last`
+- Cost of the current conversation: `npx -y tokencostlens chat`
+- Costs since midnight, since Monday, since the 1st, or all: `npx -y tokencostlens today`, `week`, `month`, `all`
+- The same as a share of the 5-hour limit, with its range: add `--quota`, as in `npx -y tokencostlens today --quota`
+- As data: `npx -y tokencostlens --json` prints one JSON object: for each tool the totals of all time, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost.
+- Short name after `npm install -g tokencostlens`: `tcl`, as in `tcl today`
+- Privacy: `--json`, `today`, `week`, `month` and `all` hold project names, no prompt text, conversation titles or full paths. `last` shows the start of the prompt, `chat` the title. An agent that runs them sends what it reads to its provider.
 - Answers: what a conversation, project or prompt cost; how much of the 5-hour limit it used, as an estimate with a range; which model, cache or output took the most; where costs spike.
 - Quota units are not in `--json`: switch from Dollars to Quota units on the Costs page, or add `--quota` to a print. Claude Code needs one 5-hour limit reached in the traces, or a Claude Pro plan. Codex needs three 5-hour windows on one plan in which usage rose by at least 10 points.
 - Options: `npx tokencostlens --help`

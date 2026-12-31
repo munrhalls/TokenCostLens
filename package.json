@@ -1,7 +1,7 @@
 {
   "name": "tokencostlens",
-  "version": "1.4.0",
-  "description": "See where your Claude Code and Codex CLI usage went: cost in dollars or in quota units (1% of your 5-hour limit), down to the prompt behind it.",
+  "version": "1.5.0",
+  "description": "See what Claude Code and Codex CLI cost: today, this week, the last prompt or any conversation, in dollars or as a share of your 5-hour limit. In the terminal or the browser, on your computer only.",
   "keywords": [
     "claude-code",
     "claude",
@@ -22,8 +22,11 @@
     "usage-limit",
     "rate-limit",
     "5-hour-limit",
+    "claude-code-cost",
     "claude-code-usage",
+    "codex-cost",
     "codex-usage",
+    "terminal",
     "cli"
   ],
   "type": "module",
@@ -47,6 +50,7 @@
     "costs.mjs",
     "prices.mjs",
     "prices.json",
+    "llms.txt",
     "page/"
   ],
   "engines": {

@@ -35,7 +35,7 @@ const txt = (x, y, s, anchor = 'start', w = 400, fill = '#555') => `<text x="${x
 const inside = (x, s, W) => { const half = s.length * 5.4; return Math.min(W - half, Math.max(half, x)) }
 
 // The clean look draws its columns for the width they get, so their words stay 15px (18 in the drawing).
-const room = (tool, edges, before) => tool === 'claude' ? Math.round((Math.min(1440, document.documentElement.clientWidth - 48) - edges) * 1.2) : before
+const room = edges => Math.round((Math.min(1440, document.documentElement.clientWidth - 48) - edges) * 1.2)
 // Columns in the order they happened. cols: [cost, id or null]; only columns with an id open. line: the 5x line.
 // opt: W, H, bg, top (id => rank or null), at (open id), foot (extra svg under the axis), pick(id)
 export const columns = (cols, line, opt) => {
@@ -76,8 +76,8 @@ export const columns = (cols, line, opt) => {
 
 // Without spikes every column opens: the item it stands for, or the most expensive of several.
 const spectrum = (l, tool, pick) => columns(l.spikes.length ? l.cols : l.cols.map(([cost, , x]) => [cost, l.shown.indexOf(x)]), l.line, {
-  W: room(tool, 42, 1072), H: 260, hue: HUE[tool], mark: true, top: r => l.spikes.length && r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
-  foot: (step, H) => l.days.filter(([b, t], i, a) => b * step < room(tool, 42, 1072) - 72 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
+  W: room(42), H: 260, hue: HUE[tool], mark: true, top: r => l.spikes.length && r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
+  foot: (step, H) => l.days.filter(([b, t], i, a) => b * step < room(42) - 72 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
 })
 
 const PART = ['read from cache', 'written to cache', 'written to cache', 'written to cache', 'of input outside the cache', 'of output', 'of input outside the cache']
@@ -139,12 +139,13 @@ function sumOf(c, tool) {
   source.rel = 'noopener noreferrer'
   const [title, meaning] = titled('Tokens x list price', aboutSum(tool), 'h4')
   // Each count beside its text in the line, in the order they stand there.
-  const explain = tool !== 'claude' ? null : codes => {
-    const counts = codes.flatMap(code => { const i = field.findIndex((f, i) => c.tokens[TOKENS[i]] && code.startsWith(`"${f}"`)); return i < 0 ? [] : [{ kind: TOKENS[i], code, tokens: c.tokens[TOKENS[i]], rate: c.rates[i], cost: c.dollars[i] }] })
-    explainLine({ counts, searches: c.searches ? { code: `"${c.fields.searches ?? 'web_search_requests'}":${c.searches}`, count: c.searches, cost: c.dollars[5] } : null, cost: c.cost })
+  const included = i => c.tokens[TOKENS[i]] || (i === 3 && cached && c.rates[i] != null)
+  const explain = codes => {
+    const counts = codes.flatMap(code => { const i = field.findIndex((f, i) => included(i) && code.startsWith(`"${f}"`)); return i < 0 ? [] : [{ kind: TOKENS[i], code, tokens: c.tokens[TOKENS[i]], rate: c.rates[i], cost: c.dollars[i] }] })
+    explainLine({ tool, cached, counts, searches: c.searches ? { code: `"${c.fields.searches ?? 'web_search_requests'}":${c.searches}`, count: c.searches, cost: c.dollars[5] } : null, cost: c.cost })
   }
   return el('div', 'check', title, meaning, table, facts([['Price', el('span', '', source, `, ${c.model}, read ${c.priceRead}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)]]),
-    ...traceLine(c.file, c.line, field.filter((f, i) => c.tokens[TOKENS[i]]), undefined, explain))
+    ...traceLine(c.file, c.line, field.filter((f, i) => included(i)), undefined, explain))
 }
 
 // The whole text of each prompt, with its line breaks. The app holds the first 4,000 characters; the rest is read from the trace.
@@ -174,10 +175,10 @@ export function talkView(data, tool, start, close) {
   const { talk } = start, { calls } = talk, line = data.line.Calls, hue = HUE[tool], spikes = calls.filter(c => c.cost >= line)
   let at = start
   const chart = columns(calls.map(c => [c.cost, c.index]), line, {
-    W: room(tool, 82, 1008), H: 120, bg: '#f5f5f5', hue, at: start.index, top: podium(calls, line), pick: i => go(calls[i]), label: `${many(calls.length, 'call')} in order, ${many(spikes.length, 'spike')}`,
+    W: room(82), H: 120, bg: '#f5f5f5', hue, at: start.index, top: podium(calls, line), pick: i => go(calls[i]), label: `${many(calls.length, 'call')} in order, ${many(spikes.length, 'spike')}`,
     foot: (step, H) => {
       const own = at.prompt.calls, a = own[0].index * step, b = (own.at(-1).index + 1) * step, s = `This prompt: ${many(own.length, 'call')}, ${usd(at.prompt.cost)}`
-      return `<path d="M${a + .5} ${H + 6} v6 H${Math.max(a + 2, b - 1)} v-6" fill="none" stroke="${hue}" stroke-width="1.5"/>` + txt(inside((a + b) / 2, s, room(tool, 82, 1008)), H + 34, s, 'middle')
+      return `<path d="M${a + .5} ${H + 6} v6 H${Math.max(a + 2, b - 1)} v-6" fill="none" stroke="${hue}" stroke-width="1.5"/>` + txt(inside((a + b) / 2, s, room(82)), H + 34, s, 'middle')
     },
   })
   const prior = () => spikes.findLast(c => c.index < at.index), after = () => spikes.find(c => c.index > at.index)
@@ -227,7 +228,7 @@ export function projectView(data, tool, project, close) {
   let open = null
   const shut = () => { open?.remove(); open = null }
   const chart = columns(talks.map((t, i) => [t.cost, i]), line, {
-    W: room(tool, 82, 1008), H: 180, bg: '#f5f5f5', hue: HUE[tool], top: podium(talks, line), label: `${many(talks.length, 'conversation')} in order`,
+    W: room(82), H: 180, bg: '#f5f5f5', hue: HUE[tool], top: podium(talks, line), label: `${many(talks.length, 'conversation')} in order`,
     pick: i => {
       shut()
       chart.redraw(i)

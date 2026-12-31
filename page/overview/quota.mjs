@@ -3,7 +3,7 @@ import { openDialog } from './dialog.mjs'
 import { button, el } from './spikes.mjs'
 import { showRanges } from './unit.mjs'
 
-const drawingFor = codex => `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. ${codex ? 'Account usage does not tell us how much quota each conversation used.' : 'Your account’s limit is not in the logs, so there is no quota for each conversation.'}">
+const drawingFor = codex => `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. ${codex ? 'Account usage does not tell us how much quota each conversation used.' : 'These logs don’t show a reached limit yet, so there is no quota for each conversation.'}">
 <defs><marker id="quota-tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
 <rect width="680" height="324" rx="8" fill="#000"/>
 <g stroke="#d4d4d4" stroke-width="2" stroke-linejoin="round" fill="#1a1a1a"><path d="M91 26h38l14 14v48H91z"/><path d="M129 26v14h14" fill="none"/></g>
@@ -17,7 +17,7 @@ const drawingFor = codex => `<svg viewBox="0 0 680 324" role="img" aria-label="T
 <path d="M328 210l24 24M352 210l-24 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
 <path d="M541 240a32 32 0 0 1 64 0" fill="none" stroke="#8c8c8c" stroke-width="8" stroke-dasharray="5 6"/><text x="573" y="244" text-anchor="middle" font-size="22" font-weight="500" fill="#fff">?</text>
 <g text-anchor="middle" font-weight="500" fill="#fff"><text x="117" y="114">Your logs</text><text x="573" y="114">Dollars</text><text x="117" y="280">${codex ? 'Account usage' : 'Your account’s limit'}</text><text x="573" y="280">Quota</text></g>
-<g text-anchor="middle" fill="#d4d4d4"><text x="117" y="136">Tokens of each call</text><text x="573" y="136">For each conversation</text><text x="117" y="302">${codex ? 'Across conversations' : 'Not in the logs'}</text><text x="573" y="302">Can’t be worked out</text></g>
+<g text-anchor="middle" fill="#d4d4d4"><text x="117" y="136">Tokens of each call</text><text x="573" y="136">For each conversation</text><text x="117" y="302">${codex ? 'Across conversations' : 'Not in these logs yet'}</text><text x="573" y="302">Can’t be estimated yet</text></g>
 </svg>`
 
 export function showQuota(tool) {
@@ -25,7 +25,7 @@ export function showQuota(tool) {
   const drawing = el('div', 'drawing')
   drawing.innerHTML = drawingFor(codex)
   openDialog('quota', 'Why no quota?', drawing,
-    el('p', '', codex ? 'Codex records usage for the account. To estimate each conversation’s share, we need one plan and at least three 5-hour windows where usage rose by 10 percentage points or more alongside priced calls. These traces don’t give us that yet.' : 'The logs give token counts for each conversation. They don’t give its share of your account’s limit. Half the dollar total doesn’t necessarily mean half your quota.'))
+    el('p', '', codex ? 'Codex records usage for the account. To estimate each conversation’s share, the app needs one plan and at least three 5-hour windows where usage rose by 10 percentage points or more alongside priced calls. These traces don’t give that yet.' : 'The logs show your limit only at the moment you reach it. To estimate each conversation’s share, the app needs one 5-hour limit reached in these logs, or a Claude Pro plan. These logs don’t give that yet.'))
 }
 
 // Dollars or quota units, in the place of "Why no quota?" for those who can choose.

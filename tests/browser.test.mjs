@@ -201,7 +201,7 @@ test('Any amount I click leads to a prompt, and the app contacts nothing outside
     await page.getByRole('heading', { name: 'Top 25 projects' }).waitFor()
 
     // Without limit hits or a known plan there is no quota to show. The question is answered in place, for the tool on the page.
-    for (const [tool, answer] of [['claude', 'The logs give token counts'], ['codex', 'at least three 5-hour windows']]) {
+    for (const [tool, answer] of [['claude', 'one 5-hour limit reached'], ['codex', 'at least three 5-hour windows']]) {
       await page.locator(`.switch a[href="#${tool}"]`).click()
       const why = page.getByRole('link', { name: 'Why no quota?' }), box = page.getByRole('dialog', { name: 'Why no quota?' })
       await page.locator(`html[data-tool=${tool}]`).waitFor()

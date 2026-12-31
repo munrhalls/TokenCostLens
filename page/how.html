@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>How it works · TokenCostLens</title>
-<meta name="description" content="Where the dollar amounts in TokenCostLens come from: the token counts in your Claude Code and Codex logs, times the published list price.">
+<meta name="description" content="How TokenCostLens works out what Claude Code and Codex used: tokens in your logs times the list price, and the estimated share of your 5-hour limit.">
 <link rel="canonical" href="https://tokencostlens.com/how">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="how.css">
@@ -38,7 +38,10 @@
 </section>
 <section id="claude-quota">
 <h2>How much of my quota did each conversation use?</h2>
-<p>The logs give token counts for each conversation. They don’t give its share of your account’s limit. Half the dollar total doesn’t necessarily mean half your quota.</p>
+<p>The Costs page can estimate it. Switch from Dollars to <b>Quota units</b>: 1 unit is 1% of your 5-hour window.</p>
+<p>The logs don’t give the quota of a call. They do show when you reached the limit, and by then all 100 units were used. That gives the units for $1, and each amount uses the median of the 3 such moments closest to it in time. <code>claude -p</code> counts 1.5 times.</p>
+<p><b>It is an estimate, with a range of ±55%.</b> The range was tested on one Claude Pro account. Use outside these logs, such as claude.ai, can’t be seen, and the weekly limit is not covered.</p>
+<p>You can switch once your logs show one reached limit. On Claude Pro you always can: below three, a rate measured on another Pro account is used.</p>
 </section>
 <section>
 <h2>Is this what I paid?</h2>
@@ -91,7 +94,10 @@
 </section>
 <section id="codex-quota">
 <h2>How much of my quota did each conversation use?</h2>
-<p>The logs give token counts for each conversation. They don’t give its share of your account’s limit. Half the dollar total doesn’t necessarily mean half your quota.</p>
+<p>The Costs page can estimate it. Switch from Dollars to <b>Quota units</b>: 1 unit is 1% of your 5-hour window.</p>
+<p>Codex records how much of your account’s limit is used, but not by which conversation. The rise in each window, divided by the dollars of its calls, gives the units for $1. Each amount uses the median of your windows.</p>
+<p><b>It is an estimate.</b> Its range goes from your lowest window to your highest. Use on another computer can’t be seen, and the weekly limit is not covered.</p>
+<p>You can switch once your logs hold three 5-hour windows on one plan in which usage rose by at least 10 percentage points.</p>
 </section>
 <section>
 <h2>Is this what I paid?</h2>
@@ -117,7 +123,6 @@
 <li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
 <li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
 <li><b>What tests can’t show</b> is whether a log is complete. Codex writes no total in dollars, so there is nothing to compare your calls with.</li>
-<li><b>A known fault.</b> After Codex compacts a conversation, a call can be counted at the prompt before its own. The total stays right.</li>
 </ul>
 <p>The tests run on GitHub for every change. <a href="https://github.com/munrhalls/TokenCostLens/tree/main/tests" target="_blank" rel="noopener noreferrer">Read the tests</a>.</p>
 </details>

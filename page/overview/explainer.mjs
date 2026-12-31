@@ -120,11 +120,11 @@ export function explainCodex(quota, side) {
   step('What did $1 use in your latest qualifying window?',
     el('p', '', `From ${moment(last.first.time)} to ${moment(last.last.time)}, the meter went from ${last.first.used}% to ${last.last.used}%.`),
     chain([`${number(last.rise)} units`, 'change on the meter'], '÷', [dollars(last.cost), 'priced calls in that time'], '=', [`${number(last.per)} units`, 'per $1', true]),
-    el('p', 'plain', 'We group readings by reset time across all conversations. We use the first and last readings, counting each priced call between them once, including calls without a readable prompt.'))
+    el('p', 'plain', 'Readings are grouped by reset time across all conversations. The first and last ones count, with each priced call between them once, including calls without a readable prompt.'))
   step(`What $1 used across ${samples.length} windows`,
-    el('p', '', 'Each dot is one window. We look for a rise of at least 10 percentage points so a small rounding difference has less effect. We need at least three windows on one plan.'),
+    el('p', '', 'Each dot is one window. It needs a rise of at least 10 percentage points so a small rounding difference has less effect. At least three windows are needed, on one plan.'),
     codexRuler(quota),
-    el('p', '', 'The median sets the estimate for every call, even when you filter by time. Press and hold the range button to see each amount at the lowest and highest rates we observed.'),
+    el('p', '', 'The median sets the estimate for every call, even when you filter by time. Press and hold the range button to see each amount at the lowest and highest rates observed.'),
     fold('See the readings and dollars', table(['First reading', 'Last reading', 'Meter', 'List price', 'Units per $1'],
       [...samples].reverse().map(s => [moment(s.first.time), moment(s.last.time), `${s.first.used}% → ${s.last.used}%`, dollars(s.cost), number(s.per)]))))
   const top = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]).reduce((a, b) => b.cost > a.cost ? b : a)

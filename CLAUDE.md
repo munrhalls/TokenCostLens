@@ -7,4 +7,4 @@
 
 No npm login, token or phone approval is needed, so never run `npm publish` by hand.
 If the run failed on a test that passes elsewhere: `gh run rerun <id> --failed`.
-The site is separate: `npx wrangler deploy` after a change to `site/` or `docs/screenshot.png`.
+The site is separate: `npx wrangler deploy` after a change to `site/`, `llms.txt`, `docs/screenshot.png` or the How it works and About pages in `page/`.

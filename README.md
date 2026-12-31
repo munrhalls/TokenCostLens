@@ -1,12 +1,16 @@
 # TokenCostLens
 
-**See where your Claude Code and Codex CLI token dollars went, and open any amount down to the prompt behind it.**
+**See where your Claude Code and Codex CLI usage went, in dollars or in quota units, and open any amount down to the prompt behind it.**
 
-It shows Claude Code cost, Codex CLI cost and token usage, read from the traces on your computer.
+It shows Claude Code cost, Codex CLI cost, token usage and the estimated share of your 5-hour limit, read from the traces on your computer.
 
-![The Costs page for Claude Code: the total at API list price, the split between models, and what went to cache re-writes, output, cache reads and cache writes](docs/screenshot.png)
+![The Costs page for Claude Code in dollars: the total at API list price, the split between models, and what went to cache reads, output and cache writes](docs/screenshot.png)
 
-The screenshot is made from invented traces.
+The same page in quota units, where 1 unit is 1% of your 5-hour window:
+
+![The same Costs page in quota units: the total, each model and each kind of token as a share of the 5-hour window, with buttons to see the ranges and how it is measured](docs/quota.png)
+
+The screenshots are made from invented traces.
 
 ## Start
 
@@ -28,6 +32,10 @@ Click it under Top 25 conversations, or click its project and then its column: i
 
 The Codex switch shows the total at API list price for the Codex traces on your computer, with the same lists.
 
+### How much of my 5-hour limit did a conversation use?
+
+Switch from **Dollars** to **Quota units** at the top right of the Costs page. Every project, conversation, prompt and call then shows its estimated share of the limit, for Claude Code and for Codex. [How it is estimated](#quota-units).
+
 ### Which prompt cost the most?
 
 The Costs page lists the top 25 prompts, each with all the calls it took. Click one to see those calls.
@@ -42,15 +50,33 @@ The Costs page splits the total by the thinking effort recorded for each call, a
 
 ### Is it my bill?
 
-No. It is API list price × the recorded tokens, also for calls covered by a subscription.
+No. It is API list price × the recorded tokens, also for calls covered by a subscription. On a subscription, quota units show the same use as a share of your 5-hour limit.
 
 ### Does anything leave the computer?
 
 No. The app sends nothing out. All it downloads is the public price list, and it also works without internet. A coding agent that runs `--json` sends what it reads to its provider.
 
+## Quota units
+
+**1 quota unit = 1% of your 5-hour window.** A subscription runs out of quota, not dollars, so the Costs page can show every amount in either. Dollars are the default.
+
+The traces hold no quota for a single call. The app works out how many units $1 used, from your own traces, and multiplies:
+
+| | Claude Code | Codex CLI |
+|---|---|---|
+| **What it goes by** | The moments your traces say the 5-hour limit was reached: 100 units were used by then | The usage percentage Codex records for your account |
+| **When you can choose it** | After one such moment. On Claude Pro always: below three, it uses a rate measured on another Pro account | After three 5-hour windows on one plan in which usage rose by at least 10 points |
+| **Rate for an amount** | The median of the 3 moments closest in time. `claude -p` counts 1.5 times | The median of your windows |
+| **Range** | ±55% | From your lowest window to your highest |
+
+- **It is an estimate.** Hold **Hold to see ranges** to see the least and the most for every amount. **How it’s measured** works it out step by step with your own numbers.
+- The ±55% was tested on one Claude Pro account. It held 11 of 12 moments the limit was reached.
+- Use outside these traces, such as claude.ai or another computer, counts toward your limit but can’t be seen here.
+- The weekly limit is not covered.
+
 ## For coding agents
 
-`npx tokencostlens --json` prints one JSON object and exits, without a server or browser. For each tool it has the totals, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost. `--help` lists the options.
+`npx tokencostlens --json` prints one JSON object and exits, without a server or browser. For each tool it has the totals, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost. Its amounts are in dollars; quota units are only on the page. `--help` lists the options.
 
 It holds project names, but no prompt text, conversation titles or full paths. An agent that runs it sends what it reads to its provider.
 
@@ -59,7 +85,7 @@ It holds project names, but no prompt text, conversation titles or full paths. A
 I built [the first version](https://github.com/munrhalls/TokenCostLens-Archived) on 20-27 December 2026. It taught me what the traces can and can't support, and that this decides what is viable:
 
 - **They support dollars at list price.** The traces hold token counts for each call. Counts × published prices can be checked by anyone, down to the line.
-- **They don't support a share of your limit.** I measured 1% of Claude Code's 5-hour limit on one model for one evening: it was worth between $0.37 and $0.73 at list price, depending on the kind of token. A percentage for one conversation would have been a guess.
+- **They don't support an exact share of your limit.** I measured 1% of Claude Code's 5-hour limit on one model for one evening: it was worth between $0.37 and $0.73 at list price, depending on the kind of token. So quota units are an estimate, and each has a range.
 - **They have gaps.** Claude Code's own total can hold costs that have no call in the trace.
 
 So this version shows only what the traces hold, and lists the incomplete parts in a section of their own.
@@ -73,6 +99,7 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 ## What it shows
 
 - **Claude Code and Codex, each on its own side:** the total, split by model, by cache and output, and by thinking effort.
+- **Dollars or quota units:** one switch for the whole page.
 - **Cost spikes:** what costs at least 5x the average, on four levels: projects, conversations, prompts and calls.
 - **The top 25 projects, conversations and prompts.** Each opens down to its calls.
 - **Check this number,** on a call: each token count, its list price, the sum, and the raw line in the trace.
@@ -81,6 +108,7 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 ## Limits
 
 - The dollars are API list price × recorded tokens. They are not your bill.
+- Quota units are an estimate with a range, for the 5-hour window only.
 - Each call keeps the list price of its own time. Prices are checked daily, and a new price only counts for calls after it. Calls before 27 December 2026 use the prices of that day.
 - The traces don't record the tokens of one file or tool result, or why a call cost what it did.
 - Codex’s web searches are not in its total.

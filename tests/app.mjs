@@ -28,5 +28,6 @@ export async function openChrome(t, options) {
     return t.skip('Chrome does not start on this computer.')
   }
   t.after(() => browser.close())
-  return browser.newPage(options)
+  // Without the animations a click has done its work when it returns, so a test never reads the page halfway.
+  return browser.newPage({ reducedMotion: 'reduce', ...options })
 }

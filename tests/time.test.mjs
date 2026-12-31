@@ -64,7 +64,7 @@ test('A day, hours in it and all time are picked on the strip, and the page foll
   assert.equal(await total(), '$3.00')
   // A day with only a call that has no price is not a day without calls.
   await col('Days', 3).click()
-  assert.equal(await page.locator('.intro .unpriced').innerText(), ' · 1 call not priced')
+  assert.equal(await page.locator('.intro .unpriced').textContent(), ' · 1 call not priced')
   assert.equal(await page.getByText('No Claude Code calls in this time.').count(), 0)
   await page.getByRole('button', { name: 'Today' }).click()
   assert.equal(await total(), '$0.00')

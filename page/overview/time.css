@@ -30,7 +30,8 @@
 .col small { position: relative; z-index: 1; display: block; height: 24px; font-size: 18px; white-space: nowrap; }
 .col.on small { font-weight: 700; }
 .cols u { position: absolute; top: 0; height: 73px; width: 16px; margin-left: -8px; cursor: ew-resize; background: linear-gradient(var(--ink), var(--ink)) center / 4px 100% no-repeat; }
-.cols u[hidden] { display: none; }
+.cols.all u { display: none; }
+.under { display: contents; }
 @media (max-width: 1080px) { .intro .reset { margin-left: 12px; font-size: 20px; } }
 /* Where the charts would start. */
 .none { margin: 0; font-size: 24px; }

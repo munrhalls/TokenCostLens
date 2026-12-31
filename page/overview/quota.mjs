@@ -1,0 +1,27 @@
+// "Why no quota?" answered in place: a drawing in the style of the About page, over the page it was asked on.
+import { openDialog } from './dialog.mjs'
+import { el } from './spikes.mjs'
+
+const DRAWING = `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. Your account’s limit is not in the logs, so there is no quota for each conversation.">
+<defs><marker id="quota-tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="680" height="324" rx="8" fill="#000"/>
+<g stroke="#d4d4d4" stroke-width="2" stroke-linejoin="round" fill="#1a1a1a"><path d="M91 26h38l14 14v48H91z"/><path d="M129 26v14h14" fill="none"/></g>
+<path d="M102 50h20M102 61h30M102 72h25" stroke="#8c8c8c" stroke-width="3" stroke-linecap="round"/>
+<g fill="none" stroke="#d4d4d4" stroke-width="3" stroke-linecap="round" marker-end="url(#quota-tip)"><path d="M166 57H258"/><path d="M422 57H514"/></g>
+<rect x="272" y="36" width="136" height="42" rx="21" fill="#d4d4d4"/><text x="340" y="63" text-anchor="middle" font-weight="500" fill="#000">× list price</text>
+<g><rect x="532" y="54" width="16" height="34" rx="3" fill="#d4d4d4"/><rect x="554" y="26" width="16" height="62" rx="3" fill="#d4d4d4"/><rect x="576" y="42" width="16" height="46" rx="3" fill="#8c8c8c"/><rect x="598" y="66" width="16" height="22" rx="3" fill="#666"/></g>
+<path d="M24 162H656" stroke="#333"/>
+<path transform="translate(63 184) scale(.72)" d="M34 96C12 96 0 81 0 65C0 50 12 38 28 37C32 16 50 2 73 2C97 2 116 19 118 41C136 42 148 53 148 69C148 85 136 96 118 96Z" fill="#111" stroke="#8c8c8c" stroke-width="2.8" stroke-dasharray="3 9" stroke-linecap="round"/>
+<path d="M190 222H314M366 222H506" stroke="#8c8c8c" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 7"/>
+<path d="M328 210l24 24M352 210l-24 24" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<path d="M541 240a32 32 0 0 1 64 0" fill="none" stroke="#8c8c8c" stroke-width="8" stroke-dasharray="5 6"/><text x="573" y="244" text-anchor="middle" font-size="22" font-weight="500" fill="#fff">?</text>
+<g text-anchor="middle" font-weight="500" fill="#fff"><text x="117" y="114">Your logs</text><text x="573" y="114">Dollars</text><text x="117" y="280">Your account’s limit</text><text x="573" y="280">Quota</text></g>
+<g text-anchor="middle" fill="#d4d4d4"><text x="117" y="136">Tokens of each call</text><text x="573" y="136">For each conversation</text><text x="117" y="302">Not in the logs</text><text x="573" y="302">Can’t be worked out</text></g>
+</svg>`
+
+export function showQuota() {
+  const drawing = el('div', 'drawing')
+  drawing.innerHTML = DRAWING
+  openDialog('quota', 'Why no quota?', drawing,
+    el('p', '', 'The logs give token counts for each conversation. They don’t give its share of your account’s limit. Half the dollar total doesn’t necessarily mean half your quota.'))
+}

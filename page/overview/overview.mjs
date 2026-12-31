@@ -1,6 +1,8 @@
 import { priceNews } from '/costs.mjs'
 import { overview, peakDay, peakHour } from '/page/overview/data.mjs'
 import { gaps } from '/page/overview/gaps.mjs'
+import { bring, smooth, smoothClicks } from '/page/overview/smooth.mjs'
+import { showQuota } from '/page/overview/quota.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
@@ -178,12 +180,12 @@ function list(tool, title, items, spikes, id) {
     opened = row
     row.after(view)
     row.setAttribute('aria-expanded', 'true')
-    row.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    bring(row, 'start', view)
   }
   const rows = items.map((x, n) => {
     const name = el('div', 'name', x.name), bar = el('i')
     name.title = x.name
-    bar.style.width = 520 * x.cost / max + 'px'
+    bar.style.width = `calc(var(--full, 520px) * ${x.cost / max})`
     const row = el('div', 'item', el('div', 'who', name, el('small', '', x.small)), el('div', 'track', bar, el('b', '', usd(x.cost))))
     row.hidden = n >= SHOWN
     row.tabIndex = 0
@@ -218,8 +220,28 @@ const timebar = el('div', 'timebar')
 timebar.hidden = true
 document.querySelector('.appbar').after(timebar)
 const previous = []
-const select = s => { slice = s; sides = overview(records, slice); show() }
-const pick = s => { previous.length = 0; select(s) }
+// Every chosen time is a step in the browser's history, kept in the entry itself, so Back, Forward and Reload bring it back.
+const same = (a, b) => a?.from === b?.from && a?.to === b?.to
+const note = how => history[how + 'State']({ time: slice, previous: [...previous] }, '')
+const turn = s => { slice = s; sides = overview(records, slice) }
+const select = s => { const other = !same(s, slice); turn(s); if (other) note('push'); show() }
+function recall() {
+  const { time = null, previous: before = [] } = history.state ?? {}
+  previous.splice(0, Infinity, ...before)
+  return time
+}
+history.scrollRestoration = 'manual'
+slice = recall()
+note('replace')
+addEventListener('popstate', () => {
+  if (!history.state) return note('replace') // a link: the same time on another page
+  const time = recall()
+  if (same(time, slice)) return
+  // With another address too, the page is drawn by hashchange, which comes right after.
+  if (parts().join('/') === shown) smooth(() => { turn(time); show() }); else turn(time)
+})
+let shown = ''
+const pick = s => smooth(() => { previous.length = 0; select(s) })
 const when = (place, words) => { const b = el('button', 'when', words); b.type = 'button'; b.setAttribute('aria-expanded', String(opened === place)); b.title = 'Choose a time'; b.onclick = () => { opened = opened === place ? '' : place; show() }; return b }
 // The way back, beside every chosen time.
 const reset = () => { if (!slice) return null; const b = el('button', 'reset', 'Back to all time'); b.type = 'button'; b.onclick = () => pick(null); return b }
@@ -232,8 +254,9 @@ const follow = s => {
 }
 // A time in which this tool made no calls.
 const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${id === 'codex' ? 'Codex' : 'Claude Code'} calls in this time.` + (other ? ` ${other.name} cost ${usd(costIn(other, slice))}.` : '')) }
-const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > 76 }
+const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > document.querySelector('.appbar').offsetHeight }
 addEventListener('scroll', away, { passive: true })
+smoothClicks(() => away())
 function placeTime(id, total) {
   if (progress || !ever.length) return
   const band = app.querySelector('.intro, .band')
@@ -241,7 +264,7 @@ function placeTime(id, total) {
   if (timeline) {
     if (previous.length) {
       const back = el('button', 'previous pill', 'Back to ' + named(previous.at(-1)))
-      back.onclick = () => select(previous.pop())
+      back.onclick = () => smooth(() => select(previous.pop()))
       timeline.append(back)
     }
     const calls = sides[id].calls
@@ -249,15 +272,15 @@ function placeTime(id, total) {
     const day = peakDay(calls, slice), hour = peakHour(calls, slice)
     const add = (label, peak) => {
       const button = el('button', 'peak', el('b', '', label), el('span', '', named(peak)), el('b', '', usd(peak.cost)))
-      button.onclick = () => {
+      button.onclick = () => smooth(() => {
         opened = ''
         if (slice) previous.push(slice)
         select({ from: peak.from, to: peak.to })
         const result = app.querySelector('.timeline .said')
         result.tabIndex = -1
         result.focus({ preventScroll: true })
-        result.scrollIntoView({ block: 'center' })
-      }
+        bring(result, 'center', result, 'auto')
+      })
       timeline.append(button)
     }
     if (day) add('Most expensive day', day)
@@ -265,7 +288,7 @@ function placeTime(id, total) {
   }
   if (timeline && timeline.childElementCount === 1) timeline.remove()
   if (opened === 'band') band.after(strip(ever, slice, pick, follow))
-  timebar.replaceChildren(el('div', 'line', when('bar', period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(ever, slice, pick, follow)] : []))
+  timebar.replaceChildren(el('div', 'line', when('bar', slice ? 'Only ' + period() : period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(ever, slice, pick, follow)] : []))
   away()
 }
 // The address: #tool, or #tool/level and #tool/level/number for the cost spikes behind it.
@@ -273,6 +296,8 @@ const parts = () => location.hash.slice(1).split('/')
 const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
 
 function show() {
+  shown = parts().join('/')
+  document.documentElement.toggleAttribute('data-sliced', !!slice)
   const id = chosen(), d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
   for (const page of ['how', 'about']) document.getElementById(page).href = `/page/${page}.html#${id}`
@@ -293,7 +318,8 @@ function show() {
   const range = progress || (ever.length ? when('band', slice ? period() : `All time, ${date(Math.min(...ever.map(t => t.start)))} – ${date(Date.now())}`) : some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
   const quota = el('a', '', 'Why no quota?')
   quota.href = `/page/how.html#${id}-quota`
-  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, !progress && (some || slice) && d?.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null, progress ? null : reset()), some || slice ? el('div', 'range price', 'API list price · ', quota) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
+  if (id === 'claude') { quota.ariaHasPopup = 'dialog'; quota.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); showQuota() } }
+  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, el('span', 'under', !progress && (some || slice) && d?.unpriced ? el('span', 'unpriced', ` · ${d.unpriced}`) : null, progress ? null : reset())), some || slice ? el('div', 'range price', 'API list price · ', quota) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
@@ -339,9 +365,11 @@ async function load() {
 // From the details of a spike back to the section they were opened from, any other way to the top.
 addEventListener('hashchange', e => {
   const was = new URL(e.oldURL).hash.split('/'), now = parts()
-  scrollTo(0, 0)
-  show()
-  if (was.length > 1 && now.length < 2 && was[0] === '#' + now[0]) app.querySelector('.spikes')?.scrollIntoView()
+  smooth(() => {
+    scrollTo(0, 0)
+    show()
+    if (was.length > 1 && now.length < 2 && was[0] === '#' + now[0]) app.querySelector('.spikes')?.scrollIntoView()
+  })
 })
 progress = 'Reading your traces'
 show()

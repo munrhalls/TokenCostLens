@@ -4,7 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { build } from '../costs.mjs'
-import { convert, quotaOf } from '../page/overview/unit.mjs'
+import { codexQuota, convert, quotaOf } from '../page/overview/unit.mjs'
+import { call as codexCall, jsonl, prompt as codexPrompt, trace } from './codex/trace.mjs'
 import { readClaude } from '../read-claude.mjs'
 import { openChrome, startApp } from './app.mjs'
 import { textOf, write } from './invent.mjs'
@@ -94,4 +95,76 @@ test('Dollars stay the default, quota units and their ranges come and go without
   await page.getByRole('button', { name: 'Back to dollars' }).click()
   assert.equal(await all(), inDollars)
   assert.deepEqual(errors, [])
+})
+
+// Same fields as local Codex traces, with controlled amounts and no private data.
+// At $40 per million output tokens the windows cost $1.60, $2.40 and $3.80.
+const meter = (t, used, reset) => ({ timestamp: iso(t), type: 'event_msg', payload: { type: 'token_count',
+  rate_limits: { limit_id: 'codex', plan_type: 'plus', primary: { window_minutes: 300, used_percent: used, resets_at: reset / 1000 } } } })
+const response = (t, id, output_tokens) => ({ timestamp: iso(t), ...codexCall('a', id, { input_tokens: 0, output_tokens }) })
+const windows = [[40000, 10], [60000, 12], [95000, 38]].map(([tokens, rise], i) => {
+  const t = T + i * 24 * H
+  return [meter(t, 5, t + 5 * H), response(t + 1000, String(i), tokens), meter(t + H, 5 + rise, t + 5 * H + 1000)]
+})
+
+test('Codex counts a shared window once and needs three usable windows on one plan', () => {
+  const [a, b, c] = windows
+  // Two threads see the same rise. One call is also copied, another has no readable prompt.
+  const other = [a[0], a[1], response(T + 2000, 'extra', 10000), a[2]]
+  const measure = rows => {
+    const records = [trace(other, 'agent'), trace(rows, 'main')]
+    return codexQuota(build(records).codex, records.flatMap(r => r.readings))
+  }
+  assert.equal(measure([...a, ...b]), null)
+  assert.equal(measure([...a, ...b, c[0], c[1], meter(T + 49 * H, 14, T + 53 * H)]), null)
+  const rows = [...a, ...b, ...c]
+  const q = measure(rows)
+  assert.deepEqual(q.samples.map(s => s.rise), [10, 12, 38])
+  near(q.samples[0].cost, 2)
+  const mixed = structuredClone(rows)
+  for (const r of mixed.slice(-3)) if (r.payload.rate_limits) r.payload.rate_limits.plan_type = 'pro'
+  assert.equal(measure(mixed), null)
+})
+
+test('Codex shows the median and observed bounds from the same dollars, down to a call', async t => {
+  const url = await startApp(t, home => {
+    fs.mkdirSync(path.join(home, 'codex/sessions'), { recursive: true })
+    const prompt = { timestamp: iso(T), ...codexPrompt('a', 'Plan') }
+    fs.writeFileSync(path.join(home, 'codex/sessions/a.jsonl'), jsonl([prompt, ...windows.flat()]))
+    fs.mkdirSync(path.join(home, 'claude/projects/shop'), { recursive: true })
+    fs.writeFileSync(path.join(home, 'claude/projects/shop/a.jsonl'), jsonl([ask(T), call('a', T + 1000, 100000), hit(T + H, T + 4 * H)]))
+  })
+  const page = await openChrome(t)
+  if (!page) return
+  const total = async () => (await page.locator('.intro .total').textContent()).replaceAll('\u2063', '')
+  const click = name => page.getByRole('button', { name, exact: true }).click()
+  await page.goto(url + 'costs#codex')
+  await page.getByRole('button', { name: 'Quota units' }).waitFor()
+  assert.equal(await total(), '$7.80')
+  await click('Quota units')
+  // Rates of 6.25, 5 and 10 units per dollar. Multiply before rounding.
+  assert.equal(await total(), '48.8 units')
+  await page.getByRole('button', { name: 'Hold to see ranges' }).hover()
+  await page.mouse.down()
+  assert.equal(await total(), '39.0–78.0')
+  await page.mouse.up()
+  assert.equal(await total(), '48.8 units')
+  await click('How it’s measured')
+  assert.deepEqual(await page.locator('dialog .chain b').allTextContents(),
+    ['38.0 units', '$3.80', '10.0 units', '$3.80', '6.25', '23.8 units'])
+  await page.keyboard.press('Escape')
+  await page.locator('dialog').waitFor({ state: 'detached' })
+  await page.locator('.list').filter({ hasText: 'Top 25 conversations' }).locator('.item').click()
+  await click('Check this number')
+  assert.match(await page.locator('.talk table').first().innerText(), /\$3\.800000[^]*6\.250 per \$1[^]*23\.8 units/)
+  await page.locator('.switch a[data-tool=claude]').click()
+  await page.locator('html[data-tool=claude]').waitFor()
+  assert.equal(await total(), '$1.50')
+  await click('Quota units')
+  assert.equal(await total(), '100 units')
+  await page.locator('.switch a[data-tool=codex]').click()
+  await page.locator('html[data-tool=codex]').waitFor()
+  assert.equal(await total(), '48.8 units')
+  await click('Back to dollars')
+  assert.equal(await total(), '$7.80')
 })

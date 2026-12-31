@@ -1,5 +1,6 @@
 import { priceNews } from '/costs.mjs'
 import { built, overview, peakDay, peakHour } from '/page/overview/data.mjs'
+import { explain } from '/page/overview/explainer.mjs'
 import { gaps } from '/page/overview/gaps.mjs'
 import { bring, smooth, smoothClicks } from '/page/overview/smooth.mjs'
 import { showQuota, unitBar, unitSwitch } from '/page/overview/quota.mjs'
@@ -244,7 +245,7 @@ addEventListener('popstate', () => {
 let shown = ''
 // Dollars until you choose quota units. They are for Claude Code, when its traces or the plan give something to go by.
 let plan = '', quota = null, quotaOn = false
-const bar = unitBar(() => setUnit(false), () => quota)
+const bar = unitBar(() => setUnit(false), () => explain(quota, built(records).claude))
 const setUnit = on => { if (on !== quotaOn) smooth(() => { quotaOn = on; show() }) }
 const comparison = () => chosen() === 'codex'
   ? ever.map(t => t.id === 'claude' ? { ...t, color: '#8592c4', labelColor: '#4f5c94' } : t)

@@ -1,7 +1,7 @@
 // "Why no quota?" answered in place: a drawing in the style of the About page, over the page it was asked on.
 import { openDialog } from './dialog.mjs'
 import { button, el } from './spikes.mjs'
-import { dollars, showRanges, SPREAD, WEIGHT } from './unit.mjs'
+import { showRanges } from './unit.mjs'
 
 const drawingFor = codex => `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. ${codex ? 'Account usage does not tell us how much quota each conversation used.' : 'Your account’s limit is not in the logs, so there is no quota for each conversation.'}">
 <defs><marker id="quota-tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -38,8 +38,8 @@ export function unitSwitch(on, set) {
 }
 
 // Stays at the bottom while quota units are on: what one is, the ranges for as long as the button is held, and the way back.
-export function unitBar(leave, quota) {
-  const press = button('Hold to see ranges', null), how = button('How it’s measured', () => showUnits(quota())), bar = el('div', 'unitbar', el('b', '', '1 quota unit = 1% of your 5-hour window'), press, how, button('Back to dollars', leave))
+export function unitBar(leave, explain) {
+  const press = button('Hold to see ranges', null), how = button('How it’s measured', explain), bar = el('div', 'unitbar', el('b', '', '1 quota unit = 1% of your 5-hour window'), press, how, button('Back to dollars', leave))
   how.ariaHasPopup = 'dialog'
   press.dataset.hold = ''
   let back = null
@@ -54,22 +54,4 @@ export function unitBar(leave, quota) {
   bar.hidden = true
   document.body.append(bar)
   return bar
-}
-
-// $1 now, with its range. Then where that comes from: the last times the limit was reached.
-function showUnits({ hits, at }) {
-  const middle = at(Date.now()), low = middle * (1 - SPREAD), high = middle * (1 + SPREAD), x = v => 60 + 560 * v / (high * 1.12), drawing = el('div', 'drawing')
-  drawing.innerHTML = `<svg viewBox="0 0 680 190" role="img" aria-label="One dollar at list price is now ${low.toFixed(2)} to ${high.toFixed(2)} quota units, ${middle.toFixed(2)} in the middle.">
-<rect width="680" height="190" rx="8" fill="#000"/>
-<path d="M60 118H620" stroke="#666" stroke-width="2"/><rect x="${x(low)}" y="108" width="${x(high) - x(low)}" height="20" rx="10" fill="#d4d4d4"/><circle cx="${x(middle)}" cy="118" r="8" fill="#a8431c"/>
-<g text-anchor="middle" fill="#fff"><text x="340" y="42" font-size="20" font-weight="500">$1 at list price, now</text><text x="${x(low)}" y="92">${low.toFixed(2)}</text><text x="${x(middle)}" y="92" font-weight="700">${middle.toFixed(2)}</text><text x="${x(high)}" y="92">${high.toFixed(2)}</text></g>
-<g text-anchor="middle" fill="#d4d4d4"><text x="${x(low)}" y="156">least</text><text x="${x(middle)}" y="156">middle, shown</text><text x="${x(high)}" y="156">most</text></g></svg>`
-  const row = (tag, ...cells) => el('tr', '', ...cells.map(c => el(tag, '', c)))
-  const when = t => new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-  const own = hits.length > 0
-  openDialog('quota', 'Quota units', drawing,
-    el('p', '', own ? `Your traces show when you used up a 5-hour window: ${hits.length === 1 ? 'once' : hits.length + ' times'} so far. What you had spent in it by then is 100 units. Each amount uses the ${hits.length < 3 ? 'hits' : '3 hits'} closest to it in time, because the limits change.`
-      : 'Your traces show fewer than 3 used-up 5-hour windows, so this comes from the usage meter of another Claude Pro account, 23 to 31 December 2026.'),
-    own ? el('table', '', row('th', 'Limit reached', 'Spent in that window', '$1 of chat was'), ...hits.slice(-5).reverse().map(h => row('td', when(h.time), dollars(h.cost), h.per.toFixed(2) + ' units'))) : null,
-    el('p', '', `A dollar of claude -p counts ${WEIGHT.print} times: it used more quota in the measurements. The range is ±${Math.round(SPREAD * 100)}%. On one Pro account it held 11 of 12 limit hits and 95% of 97 meter readings. Use outside Claude Code’s traces, such as claude.ai, counts toward the limit but can’t be seen here.`))
 }

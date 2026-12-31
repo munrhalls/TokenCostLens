@@ -13,19 +13,20 @@ export const unit = { quota: false }
 const median = l => { const s = [...l].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2 }
 
 // side: Claude Code from build(). found: the limit hits of all traces, { time, reset }.
-// Gives { hits, at(time): units per $1 of a chat }, or null when there is nothing to go by.
+// Gives { hits, at(time, without): units per $1 of a chat, `without` one of the hits }, or null when there is nothing to go by.
 export function quotaOf(side, found, plan) {
   const calls = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]).filter(c => c.time), hits = []
   for (const h of [...found].sort((a, b) => a.time - b.time)) {
     // Every call after the limit is refused as well: only the first refusal of a window counts.
     if (hits.some(x => Math.abs(x.reset - h.reset) < 1800000)) continue
-    const inside = calls.filter(c => c.time > h.reset - WINDOW && c.time <= h.time), spent = f => inside.reduce((t, c) => t + (c.spent ?? c).cost * f(c), 0)
-    const weighed = spent(c => WEIGHT[c.by] ?? 1)
-    if (weighed > 0) hits.push({ ...h, cost: spent(() => 1), per: 100 / weighed })
+    const inside = calls.filter(c => c.time > h.reset - WINDOW && c.time <= h.time), by = { chat: 0, print: 0, agent: 0 }
+    for (const c of inside) by[c.by ?? 'chat'] += (c.spent ?? c).cost
+    const weighed = Object.keys(by).reduce((t, k) => t + by[k] * WEIGHT[k], 0)
+    if (weighed > 0) hits.push({ ...h, by, weighed, per: 100 / weighed })
   }
   const pro = plan === 'claude_pro'
   if (hits.length < (pro ? NEAR : 1)) return pro ? { hits: [], at: () => PRO } : null
-  return { hits, at: time => median([...hits].sort((a, b) => Math.abs(a.time - time) - Math.abs(b.time - time)).slice(0, NEAR).map(h => h.per)) }
+  return { hits, at: (time, without) => median(hits.filter(h => h !== without).sort((a, b) => Math.abs(a.time - time) - Math.abs(b.time - time)).slice(0, NEAR).map(h => h.per)) }
 }
 
 // Puts the amounts of every Claude Code call in quota units, or back in the very dollars they had.
@@ -45,7 +46,7 @@ export function convert(side, quota) {
 }
 
 export const dollars = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const number = v => { const d = v >= 100 || !v ? 0 : v >= 10 ? 1 : 2; return v > 0 && v < .005 ? '<0.01' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) }
+export const number = v => { const d = v >= 100 || !v ? 0 : v >= 10 ? 1 : 2; return v > 0 && v < .005 ? '<0.01' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) }
 // Quota amounts stand between two invisible marks, so that their ranges can take their place without drawing the page again.
 const MARK = '\u2063', AMOUNT = /\u2063([\d,.]+) units\u2063/g
 export const usd = v => unit.quota ? `${MARK}${number(v)} units${MARK}` : dollars(v)

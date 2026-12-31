@@ -30,7 +30,7 @@ const PAGE = {
   '/page/overview/overview.mjs': ['page/overview/overview.mjs', 'text/javascript'], '/page/overview/data.mjs': ['page/overview/data.mjs', 'text/javascript'],
   '/page/overview/spikes.mjs': ['page/overview/spikes.mjs', 'text/javascript'], '/page/overview/spikes-data.mjs': ['page/overview/spikes-data.mjs', 'text/javascript'],
   '/page/overview/time.mjs': ['page/overview/time.mjs', 'text/javascript'], '/page/overview/time.css': ['page/overview/time.css', 'text/css'],
-  '/page/overview/quota.mjs': ['page/overview/quota.mjs', 'text/javascript'], '/page/overview/unit.mjs': ['page/overview/unit.mjs', 'text/javascript'],
+  '/page/overview/quota.mjs': ['page/overview/quota.mjs', 'text/javascript'], '/page/overview/explainer.mjs': ['page/overview/explainer.mjs', 'text/javascript'], '/page/overview/unit.mjs': ['page/overview/unit.mjs', 'text/javascript'],
   '/page/overview/clock.svg': ['page/overview/clock.svg', 'image/svg+xml'], '/page/overview/grip.svg': ['page/overview/grip.svg', 'image/svg+xml'],
   '/page/overview/smooth.mjs': ['page/overview/smooth.mjs', 'text/javascript'],
   '/page/overview/dialog.mjs': ['page/overview/dialog.mjs', 'text/javascript'], '/page/overview/explain.mjs': ['page/overview/explain.mjs', 'text/javascript'],

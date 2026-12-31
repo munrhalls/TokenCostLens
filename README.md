@@ -2,7 +2,7 @@
 
 **See where your Claude Code and Codex CLI usage went, in dollars or in quota units, and open any amount down to the prompt behind it.**
 
-It shows Claude Code cost, Codex CLI cost, token usage and the estimated share of your 5-hour limit, read from the traces on your computer.
+It shows Claude Code cost, Codex CLI cost, token usage and the estimated share of your 5-hour limit, read from the traces on your computer. It opens as a page in your browser, or prints in the terminal.
 
 ![The Costs page for Claude Code in dollars: the total at API list price, the split between models, and what went to cache reads, output and cache writes](docs/screenshot.png)
 
@@ -20,25 +20,52 @@ npx tokencostlens
 
 It needs Node 22 or later. It opens a page in your browser. Ctrl+C stops it.
 
-Or print the costs in the terminal. After `npm install -g tokencostlens`, `tcl` is the short name:
+## Costs in the terminal
 
-| Command | What it does |
+One command prints a cost and exits, without a browser:
+
+```text
+$ npx tokencostlens today
+Today  Dec 31. API list price, not your bill
+
+Claude Code                     $12.40
+  garden                         $8.20  █████████████
+  shed                           $4.20  ███████
+
+Codex                            $3.10
+  pond                           $3.10  ████████████████████
+```
+
+(Invented amounts.)
+
+| Command | What it prints |
 |---|---|
-| `tcl` | opens your costs in the browser |
-| `tcl open` | the same, set to today |
-| `tcl last` | cost of the last answered prompt |
-| `tcl chat` | cost of the current conversation |
-| `tcl today`, `week`, `month`, `all` | costs since midnight, since Monday, since the 1st, or all of them |
+| `npx tokencostlens last` | cost of the last answered prompt |
+| `npx tokencostlens chat` | cost of the current conversation |
+| `npx tokencostlens today` | Claude Code and Codex costs since midnight |
+| `npx tokencostlens week` | costs since Monday |
+| `npx tokencostlens month` | costs since the 1st |
+| `npx tokencostlens all` | all costs in your traces |
 
-Add `--quota` to any print for quota units with their range instead of dollars: `tcl today --quota`.
+Add `--quota` to any of them for quota units with their range instead of dollars: `npx tokencostlens today --quota`. `npx tokencostlens open` opens the page set to today.
+
+After `npm install -g tokencostlens` the short name works too: `tcl today`, `tcl last`.
 
 Options: `--no-open` doesn't open the browser, `--port <number>` sets the port, `--json` prints the costs and exits, `--help` lists everything.
 
 ## Questions
 
+### How do I see today's Claude Code cost in the terminal?
+
+Run `npx tokencostlens today`. It prints the total since midnight for Claude Code and for Codex CLI, with the projects that cost the most. `week`, `month` and `all` do the same for longer.
+
+### What did my last prompt cost?
+
+Run `npx tokencostlens last`. It prints the cost of the last answered prompt, its subagents included, split into output, cache writes, cache reads and input. `npx tokencostlens chat` does it for the whole conversation. Inside Claude Code, type `! npx -y tokencostlens last`.
+
 ### What did one Claude Code conversation cost?
 
-Click it under Top 25 conversations, or click its project and then its column: it shows the total at API list price, its subagents included, and every call in order with the prompt behind it. **Check this number** on a call shows each token count, its price and the line in the trace.
+For the current one, run `npx tokencostlens chat`. For any other, click it under Top 25 conversations, or click its project and then its column: it shows the total at API list price, its subagents included, and every call in order with the prompt behind it. **Check this number** on a call shows each token count, its price and the line in the trace.
 
 ### What did Codex CLI cost?
 
@@ -46,7 +73,7 @@ The Codex switch shows the total at API list price for the Codex traces on your 
 
 ### How much of my 5-hour limit did a conversation use?
 
-Switch from **Dollars** to **Quota units** at the top right of the Costs page. Every project, conversation, prompt and call then shows its estimated share of the limit, for Claude Code and for Codex. [How it is estimated](#quota-units).
+Switch from **Dollars** to **Quota units** at the top right of the Costs page. Every project, conversation, prompt and call then shows its estimated share of the limit, for Claude Code and for Codex. In the terminal: `npx tokencostlens chat --quota`. [How it is estimated](#quota-units).
 
 ### Which prompt cost the most?
 
@@ -66,7 +93,7 @@ No. It is API list price × the recorded tokens, also for calls covered by a sub
 
 ### Does anything leave the computer?
 
-No. The app sends nothing out. All it downloads is the public price list, and it also works without internet. A coding agent that runs `--json` sends what it reads to its provider.
+No. The app sends nothing out. All it downloads is the public price list, and it also works without internet. A coding agent that runs `--json` or a print sends what it reads to its provider.
 
 ## Quota units
 
@@ -88,9 +115,19 @@ The traces hold no quota for a single call. The app works out how many units $1 
 
 ## For coding agents
 
-`npx tokencostlens --json` prints one JSON object and exits, without a server or browser. For each tool it has the totals, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost. Its amounts are in dollars; quota units are only on the page. `--help` lists the options.
+Every command below prints and exits, asks nothing and needs no browser, key or account. `-y` skips npm's install question.
 
-It holds project names, but no prompt text, conversation titles or full paths. An agent that runs it sends what it reads to its provider.
+| To answer | Run |
+|---|---|
+| What did the last prompt cost? | `npx -y tokencostlens last` |
+| What did this conversation cost? | `npx -y tokencostlens chat` |
+| What did today, this week or this month cost? | `npx -y tokencostlens today`, `week` or `month` |
+| How much of the 5-hour limit was that? | add `--quota` |
+| The totals as data | `npx -y tokencostlens --json` |
+
+`--json` prints one JSON object. For each tool it has the totals of all time, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost, in dollars.
+
+`--json`, `today`, `week`, `month` and `all` hold project names, but no prompt text, conversation titles or full paths. `last` shows the start of the prompt, `chat` the title. An agent that runs them sends what it reads to its provider. The same facts for agents: [llms.txt](https://tokencostlens.com/llms.txt).
 
 ## Built on a real first version
 
@@ -111,7 +148,8 @@ It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/ses
 ## What it shows
 
 - **Claude Code and Codex, each on its own side:** the total, split by model, by cache and output, and by thinking effort.
-- **Dollars or quota units:** one switch for the whole page.
+- **Dollars or quota units:** one switch for the whole page, `--quota` in the terminal.
+- **Costs in the terminal:** the last prompt, the current conversation, today, this week, this month or all.
 - **Cost spikes:** what costs at least 5x the average, on four levels: projects, conversations, prompts and calls.
 - **The top 25 projects, conversations and prompts.** Each opens down to its calls.
 - **Check this number,** on a call: each token count, its list price, the sum, and the raw line in the trace.

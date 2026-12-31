@@ -242,7 +242,22 @@ addEventListener('popstate', () => {
 })
 let shown = ''
 const pick = s => smooth(() => { previous.length = 0; select(s) })
-const when = (place, words) => { const b = el('button', 'when', words); b.type = 'button'; b.setAttribute('aria-expanded', String(opened === place)); b.title = 'Choose a time'; b.onclick = () => { opened = opened === place ? '' : place; show() }; return b }
+const when = (place, words) => {
+  const b = el('button', 'when', words)
+  b.type = 'button'
+  b.setAttribute('aria-expanded', String(opened === place))
+  b.title = 'Choose a time'
+  b.onclick = () => {
+    opened = opened === place ? '' : place
+    // Keep the open spike, its trace and the scroll position while inspecting the time range.
+    if (place === 'bar' && app.querySelector('.details')) {
+      b.setAttribute('aria-expanded', String(opened === place))
+      timebar.querySelector('.strip')?.remove()
+      if (opened) timebar.append(strip(ever, slice, pick, follow))
+    } else show()
+  }
+  return b
+}
 // The way back, beside every chosen time.
 const reset = () => { if (!slice) return null; const b = el('button', 'reset', 'Back to all time'); b.type = 'button'; b.onclick = () => pick(null); return b }
 const period = () => slice ? named(slice) : 'All time'
@@ -255,6 +270,7 @@ const follow = s => {
 // A time in which this tool made no calls.
 const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${id === 'codex' ? 'Codex' : 'Claude Code'} calls in this time.` + (other ? ` ${other.name} cost ${usd(costIn(other, slice))}.` : '')) }
 const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > document.querySelector('.appbar').offsetHeight }
+addEventListener('resize', away)
 addEventListener('scroll', away, { passive: true })
 smoothClicks(() => away())
 function placeTime(id, total) {

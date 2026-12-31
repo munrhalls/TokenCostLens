@@ -40,12 +40,23 @@ const room = edges => Math.round((Math.min(1440, document.documentElement.client
 // opt: W, H, bg, top (id => rank or null), at (open id), foot (extra svg under the axis), pick(id)
 export const columns = (cols, line, opt) => {
   let H = opt.H
-  const { W, bg = '#fff', hue } = opt, step = W / cols.length, wide = Math.min(48, Math.max(1, step - (step > 5 ? 2 : step > 3 ? .8 : .3)))
+  const { bg = '#fff', hue } = opt
+  let W, step, wide
   const max = Math.max(line * 1.15, ...cols.map(c => c[0])), y = v => H - v / max * H, mid = i => (i + .5) * step
   const live = cols.flatMap((c, i) => c[1] != null ? [i] : []); let over = null
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('viewBox', `0 -30 ${W} ${H + 74}`)
-  svg.size = h => { H = h; svg.setAttribute('viewBox', `0 -30 ${W} ${H + 74}`) }
+  const size = width => {
+    W = width
+    step = W / cols.length
+    wide = Math.min(48, Math.max(1, step - (step > 5 ? 2 : step > 3 ? .8 : .3)))
+    svg.setAttribute('viewBox', `0 -30 ${W} ${H + 74}`)
+  }
+  size(opt.W)
+  svg.size = h => { H = h; size(W) }
+  new ResizeObserver(([entry]) => {
+    const width = Math.round(entry.contentRect.width * 1.2)
+    if (width && width !== W) { size(width); draw() }
+  }).observe(svg)
   svg.setAttribute('role', 'img'); svg.style.scrollMarginTop = '68px'; svg.setAttribute('aria-label', opt.label)
   if (live.length) svg.classList.add('click')
   const draw = () => {
@@ -61,7 +72,7 @@ export const columns = (cols, line, opt) => {
       g.forEach((m, j) => { s += halo(bg, txt(centre + (j - (g.length - 1) / 2) * 20, m.y, String(opt.top(cols[m.i][1])), 'middle', 700, best(cols[m.i]) ? RED : '#191919')) }) }
     for (const i of new Set([over ?? at, at])) if (i >= 0 && i != null && (i === over || over == null)) { const t = usd(cols[i][0]); s += halo(bg, txt(inside(mid(i), t, W), y(cols[i][0]) - 8, t, 'middle', 700, i === over ? '#191919' : tone(cols[i]))) }
     if (at >= 0 && opt.mark) s += `<path d="M${mid(at)} ${H + 5} l7 11 h-14 z" fill="${tone(cols[at])}"/>`
-    svg.innerHTML = s + (opt.foot?.(step, H) ?? '')
+    svg.innerHTML = s + (opt.foot?.(step, H, W) ?? '')
   }
   // The column under the pointer wins; above the columns, the tallest within a few pixels.
   const near = e => { const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, high = (e.clientY - b.top) / b.height * (H + 74) - 30; const d = i => Math.abs(mid(i) - x); if (!live.length) return null
@@ -77,7 +88,7 @@ export const columns = (cols, line, opt) => {
 // Without spikes every column opens: the item it stands for, or the most expensive of several.
 const spectrum = (l, tool, pick) => columns(l.spikes.length ? l.cols : l.cols.map(([cost, , x]) => [cost, l.shown.indexOf(x)]), l.line, {
   W: room(42), H: 260, hue: HUE[tool], mark: true, top: r => l.spikes.length && r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
-  foot: (step, H) => l.days.filter(([b, t], i, a) => b * step < room(42) - 72 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
+  foot: (step, H, W) => l.days.filter(([b, t], i, a) => b * step < W - 72 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
 })
 
 const PART = ['read from cache', 'written to cache', 'written to cache', 'written to cache', 'of input outside the cache', 'of output', 'of input outside the cache']
@@ -176,9 +187,9 @@ export function talkView(data, tool, start, close) {
   let at = start
   const chart = columns(calls.map(c => [c.cost, c.index]), line, {
     W: room(82), H: 120, bg: '#f5f5f5', hue, at: start.index, top: podium(calls, line), pick: i => go(calls[i]), label: `${many(calls.length, 'call')} in order, ${many(spikes.length, 'spike')}`,
-    foot: (step, H) => {
+    foot: (step, H, W) => {
       const own = at.prompt.calls, a = own[0].index * step, b = (own.at(-1).index + 1) * step, s = `This prompt: ${many(own.length, 'call')}, ${usd(at.prompt.cost)}`
-      return `<path d="M${a + .5} ${H + 6} v6 H${Math.max(a + 2, b - 1)} v-6" fill="none" stroke="${hue}" stroke-width="1.5"/>` + txt(inside((a + b) / 2, s, room(82)), H + 34, s, 'middle')
+      return `<path d="M${a + .5} ${H + 6} v6 H${Math.max(a + 2, b - 1)} v-6" fill="none" stroke="${hue}" stroke-width="1.5"/>` + txt(inside((a + b) / 2, s, W), H + 34, s, 'middle')
     },
   })
   const prior = () => spikes.findLast(c => c.index < at.index), after = () => spikes.find(c => c.index > at.index)
@@ -325,7 +336,7 @@ function sorts(l, tool, open, close) {
     const top = l.spikes.filter(x => x.kind === kind).slice(0, 5), inside = el('div', 'inside', el('p', '', count > top.length ? `The ${top.length} biggest` : count > 1 ? `All ${count}, biggest first` : 'The only one'),
       el('ul', 'names', ...top.map(x => { const a = spikeLine(l, x, tool); a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); open(l.spikes.indexOf(x), a, a.closest('.kind')) }; return el('li', '', a) })))
     b.type = 'button'
-    bar.style.width = 300 * cost / l.sorts[0][2] + 'px'
+    bar.style.width = `calc(min(300px, 100% - 200px) * ${cost / l.sorts[0][2]})`
     b.ariaExpanded = 'false'
     inside.hidden = true
     all.push({ b, inside })

@@ -146,7 +146,7 @@ function sumOf(c, tool) {
   TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], field[i], i), n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(dollars[i]))) })
   if (c.searches) table.append(row('td', named('Web searches', c.fields.searches ?? 'web_search_requests'), n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(dollars[5])))
   table.append(row('td', 'Cost of this call', '', '', money(cost)))
-  if (unit.quota) table.append(row('td', 'In quota units', '', `× ${c.per.toFixed(3)} per $1`, usd(c.cost)))
+  if (unit.quota) table.append(row('td', 'In quota units', '', `× ${(unit.codex?.per ?? c.per).toFixed(3)} per $1`, usd(c.cost)))
   const [name, url] = PRICE_PAGE[tool], source = el('a', '', name)
   source.href = url
   source.target = '_blank'

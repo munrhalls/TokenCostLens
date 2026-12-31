@@ -1,4 +1,4 @@
-// The unit of the amounts on the Costs page: dollars, or quota units for Claude Code. No page access when it is loaded.
+// The unit of the amounts on the Costs page: dollars, or quota units. No page access when it is loaded.
 // One quota unit is 1% of the 5-hour window. A trace says when that window was used up: its dollars up to then are 100 units.
 // An amount takes the median of the 3 limit hits closest to it in time, because the limits change.
 // SPREAD held 11 of 12 limit hits, each left out in turn, and 95% of 97 meter readings of one Claude Pro account, November and December 2026.
@@ -8,7 +8,7 @@ const WINDOW = 5 * 3600000, NEAR = 3
 export const WEIGHT = { chat: 1, print: 1.5, agent: 1 }
 // Without enough hits of your own: the middle of the meter readings of that Pro account, 23 to 31 December 2026.
 const PRO = 1.98
-export const unit = { quota: false }
+export const unit = { quota: false, codex: null }
 
 const median = l => { const s = [...l].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2 }
 
@@ -27,6 +27,37 @@ export function quotaOf(side, found, plan) {
   const pro = plan === 'claude_pro'
   if (hits.length < (pro ? NEAR : 1)) return pro ? { hits: [], at: () => PRO } : null
   return { hits, at: (time, without) => median(hits.filter(h => h !== without).sort((a, b) => Math.abs(a.time - time) - Math.abs(b.time - time)).slice(0, NEAR).map(h => h.per)) }
+}
+
+// A Codex meter belongs to the account, even when many threads record it.
+// Work across all files before filtering by project or time. Reset times drift by seconds.
+export function codexQuota(side, readings) {
+  if (!readings[0]?.plan || new Set(readings.map(r => r.plan)).size !== 1) return null
+  const windows = []
+  for (const r of readings.sort((a, b) => a.reset - b.reset)) {
+    if (!windows.length || r.reset - windows.at(-1).reset > 60000)
+      windows.push({ reset: r.reset, first: r, last: r })
+    const w = windows.at(-1)
+    if (r.time < w.first.time) w.first = r
+    if (r.time > w.last.time) w.last = r
+  }
+
+  // build() already removes duplicate calls. Use each interval once, including calls with no prompt.
+  const calls = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]).filter(c => c.time).sort((a, b) => a.time - b.time)
+  const samples = []
+  let i = 0, end = 0
+  for (const { first, last } of windows) {
+    const rise = last.used - first.used
+    if (rise < 10 || first.time < end || last.time <= first.time) continue
+    while (i < calls.length && calls[i].time <= first.time) i++
+    let cost = 0
+    while (i < calls.length && calls[i].time <= last.time) cost += calls[i++].cost
+    end = last.time
+    if (cost > 0 && Number.isFinite(rise / cost)) samples.push({ first, last, rise, cost, per: rise / cost })
+  }
+  if (samples.length < 3) return null
+  const rates = samples.map(s => s.per)
+  return { samples, per: median(rates), low: Math.min(...rates), high: Math.max(...rates) }
 }
 
 // Puts the amounts of every Claude Code call in quota units, or back in the very dollars they had.
@@ -49,8 +80,14 @@ export const dollars = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleStrin
 export const number = v => { const d = v >= 100 || !v ? 0 : v >= 10 ? 1 : 2; return v > 0 && v < .005 ? '<0.01' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) }
 // Quota amounts stand between two invisible marks, so that their ranges can take their place without drawing the page again.
 const MARK = '\u2063', AMOUNT = /\u2063([\d,.]+) units\u2063/g
-export const usd = v => unit.quota ? `${MARK}${number(v)} units${MARK}` : dollars(v)
-export const ranged = s => s.replace(AMOUNT, (_, x) => { const v = Number(x.replaceAll(',', '')); return !v ? '0' : `${number(v * (1 - SPREAD))}–${number(v * (1 + SPREAD))}` })
+// Codex uses a single rate, so its calls, rankings and dollar amounts can stay untouched.
+export const usd = v => unit.quota ? `${MARK}${number(v * (unit.codex?.per ?? 1))} units${MARK}` : dollars(v)
+export const ranged = s => s.replace(AMOUNT, (_, x) => {
+  const v = Number(x.replaceAll(',', ''))
+  if (!v) return '0'
+  const q = unit.codex
+  return q ? `${number(v * q.low / q.per)}–${number(v * q.high / q.per)}` : `${number(v * (1 - SPREAD))}–${number(v * (1 + SPREAD))}`
+})
 
 // Shows the range of every amount on the page, and returns how to go back.
 export function showRanges() {

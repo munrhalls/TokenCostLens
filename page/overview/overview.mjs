@@ -1,11 +1,11 @@
 import { priceNews } from '/costs.mjs'
 import { built, overview, peakDay, peakHour } from '/page/overview/data.mjs'
-import { explain } from '/page/overview/explainer.mjs'
+import { explain, explainCodex } from '/page/overview/explainer.mjs'
 import { gaps } from '/page/overview/gaps.mjs'
 import { bring, smooth, smoothClicks } from '/page/overview/smooth.mjs'
 import { showQuota, unitBar, unitSwitch } from '/page/overview/quota.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
-import { convert, dollars, quotaOf, unit } from '/page/overview/unit.mjs'
+import { codexQuota, convert, dollars, quotaOf, unit } from '/page/overview/unit.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
@@ -243,10 +243,16 @@ addEventListener('popstate', () => {
   if (parts().join('/') === shown) smooth(() => { turn(time); show() }); else turn(time)
 })
 let shown = ''
-// Dollars until you choose quota units. They are for Claude Code, when its traces or the plan give something to go by.
-let plan = '', quota = null, quotaOn = false
-const bar = unitBar(() => setUnit(false), () => explain(quota, built(records).claude))
-const setUnit = on => { if (on !== quotaOn) smooth(() => { quotaOn = on; show() }) }
+// Each tab starts in dollars and remembers its own choice.
+let plan = ''
+const quota = { claude: null, codex: null }, quotaOn = { claude: false, codex: false }
+const bar = unitBar(() => setUnit(false), () => unit.codex
+  ? explainCodex(unit.codex, built(records).codex)
+  : explain(quota.claude, built(records).claude))
+const setUnit = on => {
+  const id = chosen()
+  if (on !== quotaOn[id]) smooth(() => { quotaOn[id] = on; show() })
+}
 const comparison = () => chosen() === 'codex'
   ? ever.map(t => t.id === 'claude' ? { ...t, color: '#8592c4', labelColor: '#4f5c94' } : t)
   : ever
@@ -323,11 +329,13 @@ const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
 function show() {
   shown = parts().join('/')
   document.documentElement.toggleAttribute('data-sliced', !!slice)
-  const id = chosen(), canQuota = id === 'claude' && !!quota
-  // The amounts of the calls change with the unit, so everything on the page adds up in it.
-  if (unit.quota !== (canQuota && quotaOn)) {
-    unit.quota = !unit.quota
-    convert(built(records).claude, unit.quota ? quota : null)
+  const id = chosen(), canQuota = !!quota[id]
+  const wasClaude = unit.quota && !unit.codex
+  unit.quota = canQuota && quotaOn[id]
+  unit.codex = unit.quota && id === 'codex' ? quota.codex : null
+  const useClaude = unit.quota && id === 'claude'
+  if (wasClaude !== useClaude) {
+    convert(built(records).claude, useClaude ? quota.claude : null)
     sides = overview(records, slice)
   }
   bar.hidden = !unit.quota
@@ -396,7 +404,8 @@ async function load() {
   if (!complete) throw Error('stopped early')
   progress = ''
   const all = overview(records)
-  quota = quotaOf(built(records).claude, records.flatMap(r => r.hits ?? []), plan)
+  quota.codex = codexQuota(built(records).codex, records.flatMap(r => r.readings ?? []))
+  quota.claude = quotaOf(built(records).claude, records.flatMap(r => r.hits ?? []), plan)
   ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
   update()
 }

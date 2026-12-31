@@ -241,6 +241,9 @@ addEventListener('popstate', () => {
   if (parts().join('/') === shown) smooth(() => { turn(time); show() }); else turn(time)
 })
 let shown = ''
+const comparison = () => chosen() === 'codex'
+  ? ever.map(t => t.id === 'claude' ? { ...t, color: '#8592c4', labelColor: '#4f5c94' } : t)
+  : ever
 const pick = s => smooth(() => { previous.length = 0; select(s) })
 const when = (place, words) => {
   const b = el('button', 'when', words)
@@ -253,7 +256,7 @@ const when = (place, words) => {
     if (place === 'bar' && app.querySelector('.details')) {
       b.setAttribute('aria-expanded', String(opened === place))
       timebar.querySelector('.strip')?.remove()
-      if (opened) timebar.append(strip(ever, slice, pick, follow))
+      if (opened) timebar.append(strip(comparison(), slice, pick, follow))
     } else show()
   }
   return b
@@ -303,8 +306,8 @@ function placeTime(id, total) {
     if (hour && (!day || hour.from < day.from || hour.to > day.to || Math.abs(hour.cost - day.cost) > 1e-10)) add('Most expensive 60 minutes', hour)
   }
   if (timeline && timeline.childElementCount === 1) timeline.remove()
-  if (opened === 'band') band.after(strip(ever, slice, pick, follow))
-  timebar.replaceChildren(el('div', 'line', when('bar', slice ? 'Only ' + period() : period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(ever, slice, pick, follow)] : []))
+  if (opened === 'band') band.after(strip(comparison(), slice, pick, follow))
+  timebar.replaceChildren(el('div', 'line', when('bar', slice ? 'Only ' + period() : period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(comparison(), slice, pick, follow)] : []))
   away()
 }
 // The address: #tool, or #tool/level and #tool/level/number for the cost spikes behind it.

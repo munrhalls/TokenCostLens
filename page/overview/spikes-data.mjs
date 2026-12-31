@@ -1,12 +1,13 @@
 // Finds the cost spikes at four levels. A spike costs at least 5x the average of its level.
 // Every level holds the same calls, so every level adds up to the same total. No page access here.
+import { usd } from './unit.mjs'
+
 export const TIMES = 5
 const COLUMNS = 160 // few enough for columns that are easy to see and click
 const LEVELS = ['Projects', 'Conversations', 'Prompts', 'Calls']
 
 const n = v => v.toLocaleString('en-US')
 const many = (v, word) => `${n(v)} ${word}${v === 1 ? '' : 's'}`
-const usd = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const cost = list => list.reduce((t, x) => t + x.cost, 0)
 const biggest = list => list.reduce((a, b) => b.cost > a.cost ? b : a)
 const middle = list => { const l = [...list].sort((a, b) => a - b), i = l.length >> 1; return l.length % 2 ? l[i] : (l[i - 1] + l[i]) / 2 }
@@ -126,7 +127,7 @@ export function spikesOf(talks, split) {
     for (const x of shown.slice(0, 5)) x.kind ??= KIND[level](x)
     return {
       shown, level, one: level.slice(0, -1).toLowerCase(), word: level.toLowerCase(), all: list.length, line: line[level], spikes, cost: cost(spikes), ...columns(list, spikes),
-      sorts: [...sorts.values()].sort((a, b) => b[2] - a[2]), typical: spikes.length ? typical(level, spikes) : [],
+      sorts: [...sorts.values()].sort((a, b) => b[2] - a[2]), get typical() { return spikes.length ? typical(level, spikes) : [] },
       kinds: x => kindsOf(x ? x.calls : spikes.flatMap(s => s.calls)), facts: x => facts(level, x, line),
     }
   })

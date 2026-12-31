@@ -77,7 +77,7 @@ export function smoothClicks(after) {
   document.addEventListener('click', e => {
     if (passing || !able() || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
     const on = e.target.closest('button, a, [role=button], svg.click')
-    if (!on || on.closest('dialog, [aria-haspopup=dialog]')) return
+    if (!on || on.closest('dialog, [aria-haspopup=dialog], [data-hold]')) return
     if (on.matches('a[href]') && on.href.split('#')[0] !== location.href.split('#')[0]) return
     e.preventDefault()
     e.stopImmediatePropagation()

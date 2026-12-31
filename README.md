@@ -68,7 +68,7 @@ So this version shows only what the traces hold, and lists the incomplete parts 
 
 ![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/local.svg)
 
-It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/sessions` and `~/.codex/archived_sessions`, and Codex's conversation names in `~/.codex/session_index.jsonl`, or the folders under `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. It writes no files and has no account and no telemetry. Links to the price pages and to GitHub go online when you click them.
+It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/sessions` and `~/.codex/archived_sessions`, Codex's conversation names in `~/.codex/session_index.jsonl`, and the name of your Claude plan in `~/.claude.json`, or the folders under `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. It writes no files and has no account and no telemetry. Links to the price pages and to GitHub go online when you click them.
 
 ## What it shows
 

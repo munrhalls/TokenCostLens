@@ -48,10 +48,13 @@ function gapsOf(tool, { noCall, noPrice, noPrompt, damaged }, talks, built) {
 
 // `slice` { from, to } keeps the calls made in that time. Sums and re-writes are worked out before, so a cut changes no call's cost.
 let known = null, sides = null
+export function built(records) {
+  if (known?.records !== records || known.count !== records.length) { sides = build(records); known = { records, count: records.length } }
+  return sides
+}
 export function overview(records, slice) {
   const inside = c => !slice || (c.time >= slice.from && c.time < slice.to)
-  if (known?.records !== records || known.count !== records.length) { sides = build(records); known = { records, count: records.length } }
-  return Object.fromEntries(Object.entries(sides).map(([tool, s]) => {
+  return Object.fromEntries(Object.entries(built(records)).map(([tool, s]) => {
     const split = calls => {
       const all = {}
       for (const c of calls) { const m = all[c.model] ??= Object.fromEntries(KINDS.map(k => [k, 0])), d = kinds(c, tool); for (const k of KINDS) m[k] += d[k] }

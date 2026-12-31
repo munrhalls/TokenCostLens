@@ -296,3 +296,21 @@ html[data-tool] {
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pull { 50% { transform: translateX(calc(14px * var(--way, 1))); } }
+
+/* Dollars or quota units */
+.units { display: inline-grid; grid-auto-flow: column; margin-left: 12px; padding: 2px; border: 1px solid #c4c2be; border-radius: 99px; vertical-align: middle; }
+.units button { font: inherit; line-height: 20px; padding: 2px 12px; border: 0; border-radius: 99px; color: var(--ink); background: none; cursor: pointer; white-space: nowrap; }
+.units button:hover { background: var(--soft); }
+.units button[aria-pressed=true] { color: #fff; background: var(--ink); }
+.unitbar { view-transition-name: unitbar; position: fixed; z-index: 3; bottom: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 20px; border-radius: 99px; color: #fff; background: #000; box-shadow: 0 8px 32px #0005; white-space: nowrap; font-size: 15px; }
+.unitbar[hidden] { display: none; }
+html[data-tool]:has(.unitbar:not([hidden])) main { padding-bottom: 88px; }
+.unitbar b { margin-right: 12px; font-weight: 500; }
+.unitbar .pill { color: #fff; background: #000; border-color: #8c8c8c; user-select: none; touch-action: none; }
+.unitbar .pill:hover, .unitbar .pill[aria-pressed=true] { color: #000; background: #fff; }
+@media (width < 900px) { .unitbar { display: none; } }
+.quota table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.quota th, .quota td { padding: 4px 0; border-bottom: 1px solid var(--rim); font-weight: 400; text-align: right; }
+.quota th { color: #555; }
+.quota tr:last-child td { font-weight: 400; }
+.quota :is(th, td):first-child { text-align: left; }

@@ -4,9 +4,10 @@ import { isCut, wholePrompt } from '../../read-claude.mjs'
 
 import { explainLine } from './explain.mjs'
 import { bring, hold } from './smooth.mjs'
+import { unit, usd } from './unit.mjs'
 
 export const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e }
-export const usd = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export { usd }
 export const pct = (v, t) => { const p = 100 * v / t; return v > 0 && p < .05 ? '<0.1%' : v > 0 ? (p > 99.95 ? '100' : p.toFixed(1)) + '%' : '0%' }
 const n = v => v.toLocaleString('en-US')
 const many = (v, word) => `${n(v)} ${word}${v === 1 ? '' : 's'}`
@@ -136,14 +137,16 @@ export function traceLine(file, line, fields, title = 'The line in the trace', e
 function sumOf(c, tool) {
   // A trace can hold a count under another name than usual.
   const field = TOKENS.map((k, i) => c.fields[k] ?? FIELD[tool][i])
+  const { cost, dollars } = c.spent ?? c
   const money = v => '$' + v.toFixed(6), row = (tag, ...cells) => el('tr', '', ...cells.map(x => el(tag, '', x)))
   // Codex counts what came from the cache inside input_tokens, so the number in the trace is the bigger one.
   const cached = tool === 'codex' ? c.tokens.cacheRead + c.tokens.cacheWrite5m : 0
   const named = (name, field, i) => el('span', '', name, el('small', '', i === 3 && cached ? `${field}: ${n(c.tokens.input + cached)}, less ${n(cached)} cached` : field))
   const table = el('table', '', row('th', 'Kind, and its name in the trace', 'Tokens', 'Price per million', 'Cost'))
-  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], field[i], i), n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(c.dollars[i]))) })
-  if (c.searches) table.append(row('td', named('Web searches', c.fields.searches ?? 'web_search_requests'), n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(c.dollars[5])))
-  table.append(row('td', 'Cost of this call', '', '', money(c.cost)))
+  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], field[i], i), n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(dollars[i]))) })
+  if (c.searches) table.append(row('td', named('Web searches', c.fields.searches ?? 'web_search_requests'), n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(dollars[5])))
+  table.append(row('td', 'Cost of this call', '', '', money(cost)))
+  if (unit.quota) table.append(row('td', 'In quota units', '', `× ${c.per.toFixed(3)} per $1`, usd(c.cost)))
   const [name, url] = PRICE_PAGE[tool], source = el('a', '', name)
   source.href = url
   source.target = '_blank'
@@ -152,8 +155,8 @@ function sumOf(c, tool) {
   // Each count beside its text in the line, in the order they stand there.
   const included = i => c.tokens[TOKENS[i]] || (i === 3 && cached && c.rates[i] != null)
   const explain = codes => {
-    const counts = codes.flatMap(code => { const i = field.findIndex((f, i) => included(i) && code.startsWith(`"${f}"`)); return i < 0 ? [] : [{ kind: TOKENS[i], code, tokens: c.tokens[TOKENS[i]], rate: c.rates[i], cost: c.dollars[i] }] })
-    explainLine({ tool, cached, counts, searches: c.searches ? { code: `"${c.fields.searches ?? 'web_search_requests'}":${c.searches}`, count: c.searches, cost: c.dollars[5] } : null, cost: c.cost })
+    const counts = codes.flatMap(code => { const i = field.findIndex((f, i) => included(i) && code.startsWith(`"${f}"`)); return i < 0 ? [] : [{ kind: TOKENS[i], code, tokens: c.tokens[TOKENS[i]], rate: c.rates[i], cost: dollars[i] }] })
+    explainLine({ tool, cached, counts, searches: c.searches ? { code: `"${c.fields.searches ?? 'web_search_requests'}":${c.searches}`, count: c.searches, cost: dollars[5] } : null, cost })
   }
   return el('div', 'check', title, meaning, table, facts([['Price', el('span', '', source, `, ${c.model}, read ${c.priceRead}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)]]),
     ...traceLine(c.file, c.line, field.filter((f, i) => included(i)), undefined, explain))

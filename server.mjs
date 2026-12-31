@@ -30,7 +30,7 @@ const PAGE = {
   '/page/overview/overview.mjs': ['page/overview/overview.mjs', 'text/javascript'], '/page/overview/data.mjs': ['page/overview/data.mjs', 'text/javascript'],
   '/page/overview/spikes.mjs': ['page/overview/spikes.mjs', 'text/javascript'], '/page/overview/spikes-data.mjs': ['page/overview/spikes-data.mjs', 'text/javascript'],
   '/page/overview/time.mjs': ['page/overview/time.mjs', 'text/javascript'], '/page/overview/time.css': ['page/overview/time.css', 'text/css'],
-  '/page/overview/quota.mjs': ['page/overview/quota.mjs', 'text/javascript'],
+  '/page/overview/quota.mjs': ['page/overview/quota.mjs', 'text/javascript'], '/page/overview/unit.mjs': ['page/overview/unit.mjs', 'text/javascript'],
   '/page/overview/clock.svg': ['page/overview/clock.svg', 'image/svg+xml'], '/page/overview/grip.svg': ['page/overview/grip.svg', 'image/svg+xml'],
   '/page/overview/smooth.mjs': ['page/overview/smooth.mjs', 'text/javascript'],
   '/page/overview/dialog.mjs': ['page/overview/dialog.mjs', 'text/javascript'], '/page/overview/explain.mjs': ['page/overview/explain.mjs', 'text/javascript'],
@@ -47,6 +47,14 @@ const PAGE = {
 function folders() {
   const claude = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), codex = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
   return { claude: [path.join(claude, 'projects')], codex: [path.join(codex, 'sessions'), path.join(codex, 'archived_sessions')] }
+}
+
+// The kind of Claude plan, such as claude_pro. Nothing else in this file is kept or sent to the page.
+function claudePlan() {
+  try {
+    const type = JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), '.claude.json'), 'utf8')).oauthAccount?.organizationType
+    return typeof type === 'string' ? type : ''
+  } catch { return '' }
 }
 
 // Codex keeps its conversation names in one file next to the traces. The last line for an id is its current name.
@@ -106,7 +114,7 @@ export function readTraces(send, end) {
 
 function sendTraces(res) {
   res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-ndjson; charset=utf-8' })
-  res.on('close', readTraces(o => res.write(o + '\n'), () => res.end(JSON.stringify({ done: true, folders: folders() }) + '\n')))
+  res.on('close', readTraces(o => res.write(o + '\n'), () => res.end(JSON.stringify({ done: true, folders: folders(), plan: claudePlan() }) + '\n')))
 }
 
 function sendLine(res, query, refuse) {

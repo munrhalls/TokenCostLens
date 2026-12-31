@@ -1,7 +1,7 @@
 /* The Costs page. Three sizes on the first screen: total 56, titles 36, everything else 24. */
 @font-face { font-family: Jost; src: url(../jost-bold.woff2) format('woff2'); font-weight: 700; size-adjust: 108%; }
-:root { --band: #a8431c; --band-mute: #fbe3d8; }
-[data-tool=codex] { --band: #222a5e; --band-mute: #d9dbe8; }
+:root { --band: #a8431c; --band-hover: #8a3514; --band-mute: #fbe3d8; }
+[data-tool=codex] { --band: #222a5e; --band-hover: #151b43; --band-mute: #d9dbe8; }
 html { scroll-padding-top: 76px; }
 body { padding-top: 76px; }
 main { max-width: 1120px; padding: 0 24px 60px; box-sizing: border-box; }

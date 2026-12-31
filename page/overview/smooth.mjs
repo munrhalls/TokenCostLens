@@ -2,7 +2,7 @@
 // a part that is there before and after slides, a new part unrolls, a removed one fades. See clean.css.
 // Where the browser can't, or the person asked for less motion, the page changes at once.
 const page = () => document.querySelector('#app')
-const able = () => document.startViewTransition && document.documentElement.dataset.tool === 'claude' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+const able = () => document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches
 let active = false, waiting = [], wish = null, last = 0, settled = () => {}
 
 // Text that is still being read belongs to the same change.
@@ -62,7 +62,7 @@ export function smooth(change, clicked = null) {
       if (around) name(around, true)
     } finally { active = false; waiting = []; wish = null }
   }
-  if (!able() || window.event?.type === 'keydown') return document.documentElement.dataset.tool === 'claude' ? run() : change()
+  if (!able() || window.event?.type === 'keydown') return run()
   const around = surroundings(clicked), turn = ++last
   name(around)
   const move = document.startViewTransition(() => run(around))

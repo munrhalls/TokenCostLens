@@ -35,7 +35,7 @@ export function strip(tools, slice, pick, follow, history = tools) {
   // The time the amounts belong to: what the pointer is on, or else what is chosen.
   const say = s => {
     what.textContent = s ? named(s) : 'All time'
-    amounts.replaceChildren(...tools.map(t => { const e = el('span', '', `${t.name} ${usd(costIn(t, s))}`); e.style.color = t.color; return e }))
+    amounts.replaceChildren(...tools.map(t => { const e = el('span', '', `${t.name} ${usd(costIn(t, s))}`); e.style.color = t.labelColor ?? t.color; return e }))
   }
 
   function row(name, edges, chosen, label, change) {

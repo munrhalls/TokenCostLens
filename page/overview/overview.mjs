@@ -5,7 +5,7 @@ import { gaps } from '/page/overview/gaps.mjs'
 import { bring, smooth, smoothClicks } from '/page/overview/smooth.mjs'
 import { showQuota, unitBar, unitSwitch } from '/page/overview/quota.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
-import { codexQuota, convert, dollars, quotaOf, unit } from '/page/overview/unit.mjs'
+import { clearRanges, codexQuota, convert, dollars, quotaOf, unit } from '/page/overview/unit.mjs'
 import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
@@ -327,6 +327,7 @@ const parts = () => location.hash.slice(1).split('/')
 const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
 
 function show() {
+  clearRanges()
   shown = parts().join('/')
   document.documentElement.toggleAttribute('data-sliced', !!slice)
   const id = chosen(), canQuota = !!quota[id]

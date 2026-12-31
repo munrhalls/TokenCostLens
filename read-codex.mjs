@@ -3,6 +3,7 @@ import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from '
 
 export function readCodex(text, file) {
   const readings = [], calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()
+  const promptTurns = [], firstPrompt = new Map()
   let before = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0, session = ''
 
   eachLine(text, damaged, (d, line) => {
@@ -27,7 +28,13 @@ export function readCodex(text, file) {
       before.push({ line, text: 'Tool result: ' + (tools.get(p.call_id) ?? 'tool'), size: sizeOf(p.output) })
     if (p.type === 'item_completed' && p.item.type === 'UserMessage') {
       const s = textOf(p.item.content).trim()
-      if (s) prompts.push({ line, text: cut(s), from })
+      if (s) {
+        if (from === 'you' && p.turn_id) {
+          promptTurns[prompts.length] = p.turn_id
+          if (!firstPrompt.has(p.turn_id)) firstPrompt.set(p.turn_id, prompts.length)
+        }
+        prompts.push({ line, text: cut(s), from })
+      }
     }
     // What a subagent is asked to do. Codex stores it encrypted: then there is a prompt, but no text.
     if (p.type === 'agent_message' && subagent && p.recipient !== '/root') {
@@ -60,7 +67,14 @@ export function readCodex(text, file) {
     }
   })
   // After the last line, because Codex can write a turn's settings after its first call.
-  for (const c of calls.values()) c.effort = efforts.get(c.settings) ?? ''
+  for (const c of calls.values()) {
+    c.effort = efforts.get(c.settings) ?? ''
+    // Compaction can precede the new prompt. Never charge the previous turn
+    // when the trace identifies a different turn and root.
+    const prior = promptTurns[c.prompt]
+    if (prior && c.settings && prior !== c.settings && prior !== c.turn)
+      c.prompt = firstPrompt.get(c.settings) ?? firstPrompt.get(c.turn) ?? -1
+  }
   if (unread) damaged.push({ line: unread, reason: `Codex ${version || 'of an unknown version'} wrote token counts here in a form this app can’t read` })
   return { tool: 'codex', ...(readings.length ? { readings } : {}), file, session, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
 }

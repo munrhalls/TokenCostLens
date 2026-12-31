@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isDeepStrictEqual } from 'node:util'
 import { overview } from '../../page/overview/data.mjs'
 import { call, prompt, trace } from './trace.mjs'
 
 // Codex can write usage before the first user message of a turn, or compact in a turn of its own.
 for (const next of ['b', 'c']) {
   const scenario = next === 'b' ? 'before a same-turn prompt' : 'in a turn without a prompt'
-  test('Codex keeps all costs when compacting ' + scenario, async t => {
+  test('Codex keeps all costs when compacting ' + scenario, () => {
     const usage = output_tokens => ({ input_tokens: 0, output_tokens })
     const record = trace([
       prompt('a', 'Earlier'), call('a', 'one', usage(1000)),
@@ -19,14 +18,7 @@ for (const next of ['b', 'c']) {
     assert.equal(side.total, 0.24)
     assert.deepEqual(record.calls.map(c => c.turn), ['a', 'b', next])
     const rows = side.prompts.map(p => [p.name, p.cost])
-    // Only the observed misattribution is pending. Missing rows or changed amounts must fail.
-    const known = next === 'b'
-      ? [['Earlier', 0.20], ['Earlier', 0.04]]
-      : [['Later', 0.12], ['Earlier', 0.08], ['Earlier', 0.04]]
-    await t.test('Each prompt gets only its own turn', t => {
-      if (isDeepStrictEqual(rows, known)) t.todo('Compaction still uses the previous prompt')
-      assert.deepEqual(rows, [['Later', next === 'b' ? 0.20 : 0.12], ['Earlier', 0.04]])
-    })
+    assert.deepEqual(rows, [['Later', next === 'b' ? 0.20 : 0.12], ['Earlier', 0.04]])
   })
 }
 

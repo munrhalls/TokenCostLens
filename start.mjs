@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The command. It uses only old syntax before the version check, so that an old Node can still say what is wrong.
 import { spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 function stop(why) {
   console.error(why)
@@ -34,6 +35,7 @@ tcl is short for tokencostlens: both names do the same.
   --json           print the costs as one JSON object
   --no-open        don't open the browser
   --port <n>       set the port
+  --version        print the version
   --help           print this help
 
 It reads the traces in ~/.claude/projects, ~/.codex/sessions and
@@ -51,19 +53,29 @@ let port = 0, open = true, json = false, help = false, quota = false, command = 
 const PARTS = { today: 'day', week: 'week', month: 'month' }
 let part = ''
 const PRINTS = ['last', 'chat', 'today', 'week', 'month', 'all']
+const COMMANDS = ['open', 'simple', ...PRINTS], OPTIONS = ['--quota', '--json', '--no-open', '--port', '--version', '--help']
+const wrong = why => { console.error(why + '\nSee tcl --help.'); process.exit(2) }
+// How many letters to change, add or leave out to get from one word to the other.
+const apart = (a, b) => {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) row = row.reduce((next, up, j) => [...next, j ? Math.min(up + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : i], [])
+  return row[b.length]
+}
+const meant = (arg, words) => { const [best] = words.map(w => [apart(arg, w), w]).sort((a, b) => a[0] - b[0]); return best[0] <= 2 ? ' Did you mean ' + best[1] + '?' : '' }
 while (args.length) {
   const arg = args.shift()
   if (arg === '--no-open') open = false
   else if (arg === '--json') json = true
-  else if (arg === '--help' || arg === '-h') help = true
+  else if (arg === '--help' || arg === '-h' || arg === 'help' && !command) help = true
+  else if (arg === '--version' || arg === '-v') { console.log(JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')).version); process.exit() }
   else if (arg === '--quota') quota = true
-  else if (!command && (arg === 'open' || arg === 'simple' || PRINTS.includes(arg))) command = arg
+  else if (!command && COMMANDS.includes(arg)) command = arg
   else if (command === 'simple' && !part && Object.hasOwn(PARTS, arg)) part = arg
   else if (arg === '--port' && /^\d+$/.test(args[0]) && args[0] < 65536) port = Number(args.shift())
-  else {
-    console.error((arg === '--port' ? '--port needs a number from 0 to 65535.' : (arg[0] === '-' ? 'Unknown option: ' : 'Unknown command: ') + arg + '.') + '\n\n' + HELP)
-    process.exit(2)
-  }
+  else if (arg === '--port') wrong('--port needs a number from 0 to 65535.')
+  else if (arg[0] === '-') wrong('Unknown option: ' + arg + '.' + meant(arg, OPTIONS))
+  else if (command && COMMANDS.includes(arg)) wrong('One command at a time: ' + (part || command) + ' or ' + arg + '.')
+  else wrong('Unknown command: ' + arg + '.' + meant(arg, command === 'simple' ? Object.keys(PARTS) : COMMANDS))
 }
 
 const prints = PRINTS.includes(command)

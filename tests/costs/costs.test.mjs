@@ -38,12 +38,13 @@ test('Every total equals the sum of its parts.', async () => {
       same(s.found, s.total + s.incomplete.total, 'found')
       assert.ok(s.calls.every(c => c.prompt.text.trim() && c.cost != null), 'a call in Costs has no prompt or no price')
     }
-    // What --json prints has the same totals.
+    // What --json prints has the same totals, with the calls without a readable prompt in them, as in tcl all.
     const printed = summary(x)
     for (const k of ['claude', 'codex']) {
-      for (const f of ['found', 'total']) assert.equal(printed[k][f], x[k][f])
-      assert.equal(printed[k].incomplete.total, x[k].incomplete.total)
-      for (const f of ['projects', 'conversations']) assert.deepEqual(printed[k][f].map(y => y.total), x[k][f].slice(0, 5).map(y => y.total))
+      assert.equal(printed[k].found, x[k].found)
+      same(printed[k].total, add(everyCall(x[k]), c => c.cost), 'printed total')
+      same(printed[k].total + printed[k].incomplete.total, printed[k].found, 'printed found')
+      assert.deepEqual(printed[k].conversations.map(y => y.total), x[k].conversations.slice(0, 5).map(y => y.total))
     }
     // Claude Code: a jump costs more than the call before it, and --json names the most expensive call of a conversation.
     assert.ok(x.claude.jumps.every(c => c.cost > c.before.cost), 'a jump that costs less than the call before')

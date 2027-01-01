@@ -102,6 +102,7 @@ function column(kind, d) {
     el('div', 'line top2', pick, el('div', 'steps', older, newer, p.back > 1 ? button('step', '»', 'Back to ' + named(period(kind, now, 0)).toLowerCase(), () => go(kind, 0)) : null)),
     box('Total cost', [named(p), dollars(a.cost)], [until, missing ?? dollars(b.cost)], b && change(a.cost, b.cost), draw(m => m.cost), axis()),
     box('Cost per prompt', [named(p), a.each == null ? '–' : dollars(a.each), many(a.prompts, 'prompt')], [until, missing ?? (b.each == null ? '–' : dollars(b.each)), b && many(b.prompts, 'prompt')], b && change(a.each, b.each), draw(m => m.each), axis()))
+  e.classList.toggle('now', kind === 'day' && !p.back)
   e.classList.toggle('far', p.back > 1)
   e.classList.toggle('on', chosen === kind)
   e.onclick = () => { chosen = kind; show() }

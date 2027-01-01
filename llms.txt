@@ -17,4 +17,5 @@
 - Not for: your bill (amounts are API list price × recorded tokens), exact shares of a usage limit, the weekly limit, or why a call cost what it did.
 - How the numbers are worked out: https://tokencostlens.com/how
 - Source: https://github.com/munrhalls/TokenCostLens
+- How it is built: https://github.com/munrhalls/TokenCostLens/blob/main/docs/ARCHITECTURE.md
 - npm: https://www.npmjs.com/package/tokencostlens

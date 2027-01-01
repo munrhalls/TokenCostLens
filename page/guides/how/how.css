@@ -143,4 +143,4 @@ details ul { margin-top: 16px; }
   .box { text-align: center; }
   .two { grid-template-columns: 1fr; gap: 24px; }
 }
-@media (max-width: 400px) { .brand span { display: none; } .brand b { font-size: 20px; } }
+@media (max-width: 400px) { .brand span { display: none; } .brand b { font-size: 20px; } .switch a { box-sizing: border-box; min-width: 0; padding-inline: 14px; } }

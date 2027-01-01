@@ -37,3 +37,4 @@ section { margin-top: 48px; padding-top: 48px; border-top: 1px solid var(--line)
   #menu { margin-left: 0; }
   h1 { font-size: 30px; }
 }
+@media (max-width: 400px) { .brand span { display: none; } .brand b { font-size: 20px; } }

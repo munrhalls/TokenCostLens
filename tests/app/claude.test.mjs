@@ -165,6 +165,6 @@ test('A wrong option or a port in use stops the app with the reason.', async t =
     const [code] = await once(app, 'close')
     return [code, why.split('\n')[0]]
   }
-  assert.deepEqual(await start('--jsn'), [2, 'Unknown option: --jsn.'])
+  assert.deepEqual(await start('--jsn'), [2, 'Unknown option: --jsn. Did you mean --json?'])
   assert.deepEqual(await start('--port', String(port)), [1, `Port ${port} is in use. Leave out --port to get a free one.`])
 })

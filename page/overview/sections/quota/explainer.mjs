@@ -5,7 +5,7 @@ import { el, pct } from '../../elements/dom.mjs'
 import { dollars, number } from '../../../../costs/units/amounts.mjs'
 import { everyCall } from '../../../../costs/costs.mjs'
 import { ROW, spelled, TOOLS } from '../../../../costs/words.mjs'
-import { MEASURED, NEEDS, perOf, spentOf, SPREAD, WEIGHT } from '../../../../costs/units/quota.mjs'
+import { MEASURED, NEEDS, perOf, SPREAD, WEIGHT } from '../../../../costs/units/quota.mjs'
 
 const NAMES = { chat: 'Chat', print: 'claude -p', agent: 'Subagents' }
 const INK = TOOLS.claude.color, KINDS = [...ROW.claude, 'Web searches']
@@ -56,7 +56,7 @@ function spectrum(middle) {
 
 // side: Claude Code from build().
 export function explain({ hits, at }, side) {
-  const calls = everyCall(side), cost = c => spentOf(c).cost, middle = at(Date.now()), last = hits.at(-1), own = hits.length > 0
+  const calls = everyCall(side), cost = c => c.cost, middle = at(Date.now()), last = hits.at(-1), own = hits.length > 0
   const total = calls.reduce((t, c) => t + cost(c), 0), by = k => calls.reduce((t, c) => (c.by ?? 'chat') === k ? t + cost(c) : t, 0)
   const pers = hits.map(h => h.per), low = Math.min(...pers), high = Math.max(...pers), steps = []
   const step = (title, ...inside) => steps.push(el('section', 'step', el('h3', '', el('span', '', String(steps.length + 1)), title), ...inside))
@@ -86,7 +86,7 @@ export function explain({ hits, at }, side) {
 
   const top = calls.reduce((a, c) => !a || cost(c) > cost(a) ? c : a, null)
   if (top) {
-    const from = spentOf(top), per = perOf(at, top), units = from.cost * per
+    const from = top, per = perOf(at, top), units = from.cost * per
     step('Your most expensive call, worked out',
       chain([dollars(from.cost), 'tokens × list price'], '×', [number(per), `units for $1 of ${NAMES[top.by ?? 'chat'].replace('Chat', 'chat')}, ${day(top.time ?? 0)}`], '=', [`${number(units)} units`, `between ${range(units).replace('–', ' and ')}`, true]),
       fold('See what it is made of', table(['Kind', 'Dollars', 'Units'], from.dollars.map((v, i) => [KINDS[i], v]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, dollars(v), number(v * per)]))))
@@ -130,7 +130,7 @@ export function explainCodex(quota, side) {
     el('p', '', 'The median sets the estimate for every call, even when you filter by time. Press and hold the range button to see each amount at the lowest and highest rates observed.'),
     fold('See the readings and dollars', table(['First reading', 'Last reading', 'Meter', 'List price', 'Units per $1'],
       [...samples].reverse().map(s => [moment(s.first.time), moment(s.last.time), `${s.first.used}% → ${s.last.used}%`, dollars(s.cost), number(s.per)]))))
-  const top = everyCall(side).reduce((a, b) => spentOf(b).cost > spentOf(a).cost ? b : a), spent = spentOf(top)
+  const top = everyCall(side).reduce((a, b) => b.cost > a.cost ? b : a), spent = top
   const kinds = ['Cache read', 'Cache write (30 min)', 'Cache write (12 hours)', 'Input', 'Output', 'Web searches']
   step('Your most expensive call, worked out',
     chain([dollars(spent.cost), 'tokens × list price'], '×', [number(per), 'median units per $1'], '=', [`${number(spent.cost * per)} units`, `observed rates give ${number(spent.cost * low)}–${number(spent.cost * high)}`, true]),

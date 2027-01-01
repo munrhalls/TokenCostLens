@@ -95,7 +95,7 @@ function side(records, tool) {
     const firstText = r.prompts.find(p => p.text)?.text ?? ''
     const conversation = {
       id, file, cwd: r.cwd, title: (r.title || firstText.trim().split('\n')[0].slice(0, 80)).replace(/\s+/g, ' ').trim() || 'Conversation without a title',
-      session: r.session, total: 0, calls: [], copies: 0, noCall: 0, noPrompt: [], noPrice: [], damaged: r.damaged.length,
+      session: r.session, total: 0, calls: [], copies: 0, noPrompt: [], noPrice: [], damaged: r.damaged.length,
     }
     // The call before, kept apart for a subagent whose lines stand in the same file.
     const last = [null, null]
@@ -124,8 +124,7 @@ function side(records, tool) {
     // Its total may also hold the calls this app has no price for: `unpriced` says how many there are.
     // With copied calls that total may include the earlier conversation too, so it isn't used.
     if (r.own && !conversation.copies && r.own.cost - all > 1e-6) {
-      conversation.noCall = r.own.cost - all
-      incomplete.noCall.push({ file, line: r.own.line, cost: conversation.noCall, own: r.own.cost, title: conversation.title, cwd: r.cwd, time: r.end, unpriced: unpriced.get(r.session) ?? 0 })
+      incomplete.noCall.push({ file, line: r.own.line, cost: r.own.cost - all, own: r.own.cost, title: conversation.title, cwd: r.cwd, time: r.end, unpriced: unpriced.get(r.session) ?? 0 })
     }
     incomplete.noPrompt.push(...conversation.noPrompt)
     incomplete.noPrice.push(...conversation.noPrice)

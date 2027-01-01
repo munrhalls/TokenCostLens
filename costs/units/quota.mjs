@@ -1,5 +1,5 @@
 // Turns dollars into quota units, from the limits found in the traces.
-import { everyCall } from '../costs.mjs'
+import { everyCall, sum } from '../costs.mjs'
 import { median } from '../words.mjs'
 
 // One quota unit is 1% of the 5-hour window. A trace says when that window was used up: its dollars up to then are 100 units.
@@ -31,7 +31,7 @@ export function quotaOf(side, found, plan) {
     // Every call after the limit is refused as well: only the first refusal of a window counts.
     if (hits.some(x => Math.abs(x.reset - h.reset) < 1800000)) continue
     const inside = calls.filter(c => c.time > h.reset - WINDOW && c.time <= h.time), by = { chat: 0, print: 0, agent: 0 }
-    for (const c of inside) by[c.by ?? 'chat'] += spentOf(c).cost
+    for (const c of inside) by[c.by ?? 'chat'] += c.cost
     const weighed = Object.keys(by).reduce((t, k) => t + by[k] * WEIGHT[k], 0)
     if (weighed > 0) hits.push({ ...h, by, weighed, per: 100 / weighed })
   }
@@ -71,18 +71,16 @@ export function codexQuota(side, readings) {
   return { low: least / per, high: most / per, at: () => per, samples, per, least, most }
 }
 
-// Puts the amounts of every call of a tool in quota units, or back in the very dollars they had.
-export function convert(side, quota) {
+// One tool's side of build() with every amount in quota units. A copy: `side` keeps its dollars, and each copied call holds them in `spent`.
+// Without `jumps`, which compare dollars.
+export function convert({ jumps, ...side }, quota) {
   const known = new Map(), at = time => { const hour = Math.floor(time / 3600000); if (!known.has(hour)) known.set(hour, quota.at(time)); return known.get(hour) }
-  for (const c of new Set(everyCall(side))) {
-    const from = c.spent ??= { cost: c.cost, dollars: c.dollars }
-    c.per = quota ? perOf(at, c) : null
-    c.cost = quota ? from.cost * c.per : from.cost
-    c.dollars = quota ? from.dollars.map(v => v * c.per) : from.dollars
-  }
-  for (const x of side.incomplete.noCall) {
-    const from = x.spent ??= { cost: x.cost, own: x.own }, per = quota ? at(x.time ?? 0) : 1
-    x.cost = from.cost * per
-    x.own = from.own * per
-  }
+  // Calls and conversations stand in several lists: each is copied once, so they stay the same ones everywhere.
+  const once = copy => { const all = new Map(); return x => { if (!all.has(x)) all.set(x, copy(x)); return all.get(x) } }
+  const call = once(c => { const per = perOf(at, c); return { ...c, spent: { cost: c.cost, dollars: c.dollars }, per, cost: c.cost * per, dollars: c.dollars.map(v => v * per) } })
+  const conversation = once(c => { const calls = c.calls.map(call); return { ...c, calls, noPrompt: c.noPrompt.map(call), total: sum(calls, x => x.cost) } })
+  const projects = side.projects.map(p => { const conversations = p.conversations.map(conversation); return { ...p, conversations, total: sum(conversations, c => c.total) } })
+  const noCall = side.incomplete.noCall.map(x => { const per = at(x.time ?? 0); return { ...x, cost: x.cost * per, own: x.own * per } }), noPrompt = side.incomplete.noPrompt.map(call)
+  const calls = side.calls.map(call), total = sum(calls, c => c.cost), missing = sum(noCall, x => x.cost) + sum(noPrompt, c => c.cost)
+  return { ...side, found: total + missing, total, projects, conversations: side.conversations.map(conversation), priced: side.priced.map(conversation), calls, incomplete: { ...side.incomplete, total: missing, noCall, noPrompt } }
 }

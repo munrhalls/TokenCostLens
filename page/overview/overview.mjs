@@ -1,7 +1,7 @@
 // The Costs page: one screen per tool. Holds what is chosen, loads the traces and draws the page.
 // Data: { total, start, end, unpriced?, split, effort, projects, conversations, prompts }. A split is dollars by model, then by kind of cost; effort is a split per level.
 import { clearRanges, dollars, unit, usd } from '/costs/units/amounts.mjs'
-import { priceNews } from '/costs/costs.mjs'
+import { everyCall, priceNews } from '/costs/costs.mjs'
 import { built, overview, peakDay, peakHour, TOP } from '/costs/overview/data.mjs'
 import { TOOLS as NAMED } from '/costs/words.mjs'
 import { codexQuota, convert, quotaOf } from '/costs/units/quota.mjs'
@@ -36,7 +36,10 @@ const previous = []
 // Every chosen time is a step in the browser's history, kept in the entry itself, so Back, Forward and Reload bring it back.
 const same = (a, b) => a?.from === b?.from && a?.to === b?.to
 const note = how => history[how + 'State']({ time: slice, previous: [...previous] }, '')
-const turn = s => { slice = s; sides = overview(records, slice) }
+// Both tools as they are shown: in dollars, or the chosen one in quota units.
+let inUnits = null
+const shownSides = () => inUnits ?? built(records)
+const turn = s => { slice = s; sides = overview(records, slice, shownSides()) }
 const select = s => { const other = !same(s, slice); turn(s); if (other) note('push'); show() }
 function recall() {
   const { time = null, previous: before = [] } = history.state ?? {}
@@ -154,8 +157,9 @@ function show() {
   const id = chosen(), canQuota = !!quota[id]
   const use = quotaOn[id] ? quota[id] : null
   if (use !== unit.quota) {
-    for (const k of Object.keys(NAMED)) convert(built(records)[k], k === id ? use : null)
-    sides = overview(records, slice)
+    inUnits = use && { ...built(records), [id]: convert(built(records)[id], use) }
+    sides = overview(records, slice, shownSides())
+    ever = ever.map(t => ({ ...t, calls: everyCall(shownSides()[t.id]) }))
   }
   Object.assign(unit, { quota: use, tool: id })
   bar.hidden = !unit.quota
@@ -202,7 +206,7 @@ function show() {
 async function load() {
   const update = () => {
     newest = newestTool(records)
-    sides = overview(records, slice)
+    sides = overview(records, slice, shownSides())
     show()
   }
   const end = await readAll(now => {

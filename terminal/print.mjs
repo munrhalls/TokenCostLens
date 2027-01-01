@@ -67,9 +67,9 @@ async function current(name) {
   return unanswered
 }
 
-// How the amounts of each tool are written, and why a tool has no quota units.
+// How the amounts of each tool are written, why a tool has no quota units, and the `sides` in those units.
 function units(records, sides, quota) {
-  const plain = { of: dollars, range: () => '' }, how = { claude: plain, codex: plain, why: {} }
+  const plain = { of: dollars, range: () => '' }, how = { claude: plain, codex: plain, why: {}, sides }
   if (!quota) return how
   const found = {
     claude: [quotaOf(sides.claude, records.flatMap(r => r.hits ?? []), claudePlan()), 'No quota units for Claude Code yet: no 5-hour limit hit in your traces.'],
@@ -77,7 +77,7 @@ function units(records, sides, quota) {
   }
   for (const [tool, [units, why]] of Object.entries(found)) {
     if (!units) { how.why[tool] = why; continue }
-    convert(sides[tool], units)
+    how.sides = { ...how.sides, [tool]: convert(sides[tool], units) }
     how[tool] = { quota, of: v => number(v) + (number(v) === '1.00' ? ' unit' : ' units'), range: v => v ? `(${number(v * units.low)}–${number(v * units.high)})` : '' }
   }
   return how
@@ -92,7 +92,7 @@ export const NO_CALLS = noCall => 'with no calls in the traces' + (noCall.some(x
 const lost = (noCall, how, slice) => { const cost = sum(noCall, x => x.cost); return cost > 0 && `Not counted: ${slice ? 'up to ' : ''}${how.of(cost)} ${NO_CALLS(noCall)}.` }
 
 export function period(name, records, now, quota) {
-  const slice = sliceOf(name, now), sides = built(records), how = units(records, sides, quota), all = overview(records, slice)
+  const slice = sliceOf(name, now), how = units(records, built(records), quota), { sides } = how, all = overview(records, slice, sides)
   const used = Object.keys(TOOLS).filter(t => all[t].calls.length || all[t].unpriced), room = used.length > 1 ? 3 : 6
   // All time starts at the first call, also when no call has a price.
   const from = slice?.from ?? used.flatMap(t => [all[t].start, ...sides[t].incomplete.noPrice.map(c => c.time ?? Infinity)]).reduce((a, b) => Math.min(a, b), now), year = new Date(from).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }
@@ -113,7 +113,7 @@ export function period(name, records, now, quota) {
 }
 
 export function conversation(name, records, { r, sure, skipped }, now, quota) {
-  const tool = r.tool, sides = built(records), how = units(records, sides, quota), h = how[tool], session = r.session || nameOf(r)
+  const tool = r.tool, how = units(records, built(records), quota), { sides } = how, h = how[tool], session = r.session || nameOf(r)
   const { files, every, main, asked, waiting: newest, done } = promptsOf(sides[tool], session, r.file), cost = l => sum(l, c => c.cost)
   const waiting = name === 'last' && newest, calls = name === 'chat' ? every : done
   if (!calls?.length) return [waiting ? 'The first prompt of this conversation isn’t answered yet.' : 'No answered prompt in this conversation.']

@@ -41,9 +41,10 @@ export function built(records) {
   if (known?.records !== records || known.count !== records.length) { sides = build(records); known = { records, count: records.length } }
   return sides
 }
-export function overview(records, slice) {
+// `shown`: the sides to draw, when they are not the dollars of build() but quota units.
+export function overview(records, slice, shown = built(records)) {
   const inside = c => within(slice, c.time)
-  return Object.fromEntries(Object.entries(built(records)).map(([tool, s]) => {
+  return Object.fromEntries(Object.entries(shown).map(([tool, s]) => {
     const split = calls => {
       const all = {}
       for (const c of calls) { const m = all[c.model] ??= Object.fromEntries(KINDS.map(k => [k, 0])), d = kinds(c, tool); for (const k of KINDS) m[k] += d[k] }

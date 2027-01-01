@@ -170,6 +170,6 @@ The tests run on GitHub's Linux, Windows and macOS machines, on Node 22 and the 
 
 ## License
 
-[MIT](LICENSE). The font Jost is under the [SIL Open Font License](page/OFL.txt).
+[MIT](LICENSE). The font Jost is under the [SIL Open Font License](page/look/font/OFL.txt).
 
 TokenCostLens is an independent project. It is not made or endorsed by Anthropic or OpenAI.

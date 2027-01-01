@@ -3,7 +3,7 @@
 {
   "name": "tokencostlens",
   "compatibility_date": "2026-12-28",
-  "build": { "command": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('site','dist',{recursive:true});for(const f of ['page/logo.svg','page/icon.svg','page/local.svg','page/how.html','page/how.css','page/how.js','page/about.html','page/about.css','page/about.js','page/jost.woff2','page/OFL.txt','docs/screenshot.png','llms.txt'])fs.copyFileSync(f,'dist/'+f.split('/').pop())\"" },
+  "build": { "command": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('site','dist',{recursive:true});for(const f of ['page/look/images/logo.svg','page/look/images/icon.svg','page/look/images/local.svg','page/guides/how/how.html','page/guides/how/how.css','page/guides/how/how.js','page/guides/about/about.html','page/guides/about/about.css','page/guides/about/about.js','page/look/font/jost.woff2','page/look/font/OFL.txt','docs/screenshot.png','llms.txt'])fs.copyFileSync(f,'dist/'+f.split('/').pop())\"" },
   "assets": { "directory": "./dist" },
   "workers_dev": false,
   "preview_urls": false,

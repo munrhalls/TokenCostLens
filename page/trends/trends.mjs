@@ -1,12 +1,14 @@
 // The Trends page: this day, week and month next to the ones before, and what the chosen one is made of.
-import { dollars } from '/costs/amounts.mjs'
-import { built, overview } from '/costs/data.mjs'
-import { measure, parts, period, samePoint, typed } from '/costs/trends-data.mjs'
-import { LEVELS, TOOLS } from '/page/overview/charts.mjs'
-import { el, many, n, pct, titled } from '/page/overview/dom.mjs'
+import { built, overview } from '/costs/overview/data.mjs'
+import { measure, parts, period, samePoint, typed } from '/costs/trends/trends-data.mjs'
+import { dollars } from '/costs/units/amounts.mjs'
+import { many, TOOLS as NAMED } from '/costs/words.mjs'
+import { el, pct, titled } from '/page/overview/elements/dom.mjs'
+import { LEVELS, TOOLS } from '/page/overview/sections/totals/charts.mjs'
+import { newestTool, readAll } from '/page/traces.mjs'
 
 const KINDS = ['day', 'week', 'month']
-const app = document.querySelector('#app'), now = Date.now(), NAMES = { claude: 'Claude Code', codex: 'Codex' }
+const app = document.querySelector('#app'), now = Date.now()
 const back = { day: 0, week: 0, month: 0 }
 let sides = null, records = [], chosen = null, newest = 'claude', progress = 'Reading your traces'
 
@@ -166,16 +168,16 @@ const meaning = [
   ['What it is made of', 'The pies show how the cost was shared out; both are equally big, whatever the total. The bars share one scale, so a bar twice as long is twice the cost, now or before.'],
   ['Amounts', 'API list price, as on the Costs page. Calls not priced: their model has no published price, so no amount here has them.'],
 ]
-const head = id => titled(`${NAMES[id]}: more or less than before?`, meaning, 'h1')
+const head = id => titled(`${NAMED[id].name}: more or less than before?`, meaning, 'h1')
 let intro = null
 function show() {
   const hash = location.hash.slice(1).split('/')[0], id = TOOLS[hash] ? hash : newest, s = sides?.[id]
   document.documentElement.dataset.tool = id
-  document.title = `Simple · ${NAMES[id]} · TokenCostLens`
+  document.title = `Simple · ${NAMED[id].name} · TokenCostLens`
   for (const a of document.querySelectorAll('.switch a')) a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   for (const a of document.querySelectorAll('#menu [data-page]')) a.href = a.dataset.page + '#' + id
   if (intro?.id !== id) intro = { id, parts: head(id) }
-  if (progress || !s?.calls.length) return app.replaceChildren(...intro.parts, el('p', 'wait', progress || `No ${NAMES[id]} calls found in your traces.`))
+  if (progress || !s?.calls.length) return app.replaceChildren(...intro.parts, el('p', 'wait', progress || `No ${NAMED[id].name} calls found in your traces.`))
   const calls = s.calls.filter(c => c.time), prompts = typed(s.calls)
   const d = { start: s.start, at: (from, to) => measure(id, calls, prompts, from, to) }
   // A day without calls has nothing to take apart, so the page starts with the first period that has some.
@@ -188,20 +190,13 @@ function show() {
 }
 
 async function load() {
-  const reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader()
-  let tail = '', files = 0, complete = false
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) break
-    const lines = (tail + value).split('\n')
-    tail = lines.pop()
-    for (const line of lines) { const r = JSON.parse(line); if (r.done) complete = true; else if ('files' in r) files = r.files; else records.push(r) }
+  const read = await readAll(({ records, files }) => {
     const at = app.querySelector('.wait')
     if (at) at.textContent = `Reading your traces: ${records.length} of ${files}`
-  }
-  if (!complete) throw Error('stopped early')
+  })
+  records = read.records
   sides = overview(records)
-  newest = sides.codex.end > sides.claude.end ? 'codex' : 'claude'
+  newest = newestTool(records)
   progress = ''
   show()
 }

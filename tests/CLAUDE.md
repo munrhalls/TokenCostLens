@@ -1,14 +1,14 @@
 # Tests
 
 The folders are those of the app: changed `costs/`, run `tests/costs/`. `tools/` holds helpers, no tests.
-`npm test` runs all (about 30 s, almost all of it `page/browser`). One folder: `node --test "tests/costs/*.test.mjs"`. All of Codex: `node --test "tests/**/codex.test.mjs"`.
+`npm test` runs all (about 30 s, almost all of it `page/browser`). One folder: `node --test "tests/costs/**/*.test.mjs"`. All of Codex: `node --test "tests/**/codex.test.mjs"`.
 
 | Changed | Run | It protects |
 |---|---|---|
 | `read/` | `read/`; for Codex also `costs/` | which lines are prompts; Codex's own forms; damaged lines listed |
 | `costs/`, a price, `.github/read-prices.mjs` | `costs/` | tokens x list price; every total = its parts; no call twice; a new price never changes an earlier call; effort, spikes, quota units and time |
-| `page/` | `page/`, `costs/quota` | amounts as shown, clicks, nothing sent out |
-| `server.mjs`, `start.mjs`, `json.mjs`, `print.mjs`, `read/traces.mjs`, `costs/prices.mjs` | `app/` | only this computer can open the app; `--json` and its privacy; each print's amounts; an unreadable or half-read log, or old prices, never look fine |
+| `page/` | `page/`, `costs/units/quota` | amounts as shown, clicks, nothing sent out |
+| `server.mjs`, `start.mjs`, `terminal/`, `read/traces.mjs`, `costs/prices.mjs` | `app/` | only this computer can open the app; `--json` and its privacy; each print's amounts; an unreadable or half-read log, or old prices, never look fine |
 | `read/read-claude.mjs`, a price, or a new version of Claude Code | `npm run check-logs` | the app against Claude Code's own totals, on your own logs. Prints counts only; not on GitHub |
 
 - Expected amounts are typed in by hand or summed in the test, never taken from the app's own sums.

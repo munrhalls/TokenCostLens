@@ -83,3 +83,16 @@ export function readTraces(send, end, pick = files => files) {
   for (let i = Math.min(4, wanted.length); i > 0; i--) start()
   return stop
 }
+
+// Every record at once. `progress` gets the number of files before the first one.
+export const collect = (progress, pick) => new Promise(done => {
+  const records = []
+  readTraces(line => { const r = JSON.parse(line); if (r.files === undefined) records.push(r); else progress(r.files) }, () => done(records), pick)
+})
+
+export const nameOf = f => path.basename(f.file, '.jsonl')
+// A subagent has a file of its own, in a folder with the name of its conversation.
+export const talkOf = f => { const parts = f.file.split(/[\\/]/), i = parts.lastIndexOf('subagents'); return i > 0 ? parts[i - 1] : nameOf(f) }
+// For `pick`. A call made since `from` is only in files changed since then, and so is every copy of it. Their conversations are read whole.
+// A minute more, because the clock of the files may be a little behind.
+export const changedSince = from => files => { const talks = new Set(files.filter(f => f.time >= from - 60000).map(talkOf)); return files.filter(f => talks.has(talkOf(f))) }

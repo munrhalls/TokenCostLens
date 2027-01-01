@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { sliceOf } from '../../print.mjs'
+import { sliceOf } from '../../terminal/print.mjs'
 import { openChrome, startApp } from '../tools/app.mjs'
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url)), now = Date.now(), MIN = 60000, DAY = 24 * 60 * MIN

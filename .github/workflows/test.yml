@@ -1,9 +1,14 @@
+# Linux and Windows. test-mac.yml and publish.yml run the same steps through workflow_call.
 name: test
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
+    inputs:
+      os:
+        type: string
 
 permissions:
   contents: read
@@ -13,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.os || '["ubuntu-latest", "windows-latest"]') }}
         node: ['22', 'lts/*']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30

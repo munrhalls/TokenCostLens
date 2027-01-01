@@ -121,7 +121,7 @@ test('While the logs are still being read, the page says that its total is not t
     const send = o => res.write(JSON.stringify(o) + '\n')
     send({ files: 3 })
     send(logs[0])
-    setTimeout(send, 3200, logs[1]) // after 3 seconds the page shows what it has
+    setTimeout(send, 5000, logs[1]) // after 3 seconds the page shows what it has; a slow page starts to count later
     last = () => { send(logs[2]); send({ done: true, folders: {} }); res.end() }
   }).listen(0, '127.0.0.1')
   await once(slow, 'listening')

@@ -1,28 +1,44 @@
 # TokenCostLens
 
-**See where your Claude Code and Codex CLI usage went, in dollars or in quota units, and open any amount down to the prompt behind it.**
+[![npm version](https://img.shields.io/npm/v/tokencostlens)](https://www.npmjs.com/package/tokencostlens)
+[![Tests](https://github.com/munrhalls/TokenCostLens/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/munrhalls/TokenCostLens/actions/workflows/test.yml)
+[![MIT license](https://img.shields.io/npm/l/tokencostlens)](LICENSE)
 
-It shows Claude Code cost, Codex CLI cost, token usage and the estimated share of your 5-hour limit, read from the traces on your computer. It opens as a page in your browser, or prints in the terminal.
-
-![The Costs page for Claude Code in dollars: the total at API list price, the split between models, and what went to cache reads, output and cache writes](docs/screenshot.png)
-
-The same page in quota units, where 1 unit is 1% of your 5-hour window:
-
-![The same Costs page in quota units: the total, each model and each kind of token as a share of the 5-hour window, with buttons to see the ranges and how it is measured](docs/quota.png)
-
-The screenshots are made from invented traces.
-
-## Start
+**See where your Claude Code and Codex CLI usage went, in dollars or as a share of your 5-hour limit, and open any amount down to the prompt behind it.**
 
 ```bash
 npx tokencostlens
 ```
 
-It needs Node 22 or later. It opens a page in your browser. Ctrl+C stops it.
+It opens a page in your browser. It needs Node 22 or later, no account and no setup. Ctrl+C stops it.
 
-## Costs in the terminal
+![The Costs page for Claude Code: the total at API list price, the split between models, what went to cache reads, output and cache writes, and the cost of each thinking effort](docs/screenshot.png)
 
-One command prints a cost and exits, without a browser:
+[Watch the 40-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [How it is built](docs/ARCHITECTURE.md)
+
+All pictures and amounts here are made from invented conversations.
+
+## What it answers
+
+| Your question | On the page | In the terminal |
+|---|---|---|
+| What did my last prompt cost? | | `npx tokencostlens last` |
+| What did this conversation cost? | **Top 25 conversations** | `npx tokencostlens chat` |
+| What did today, this week or this month cost? | The time button: today, the last 7 days, or the days you pick | `npx tokencostlens today`, `week`, `month` |
+| How much of my 5-hour limit was that? | Switch to **Quota units** | add `--quota` |
+| Which project or prompt cost the most? | **Top 25** lists | |
+| Which model, cache or thinking effort took the most? | The charts at the top | |
+| Where do my costs spike, and what caused it? | **Cost spikes** | |
+
+Claude Code and Codex each have their own side, with the same views.
+
+**Cost spikes** finds the few things that cost at least 5x the average. Each one opens in its conversation, with the prompt and the pause before it.
+
+![Cost spikes: 3 of 51 conversations cost 68% of the total. The same total is split on four levels, projects, conversations, prompts and calls, with the biggest spikes named next to each](docs/spikes.png)
+
+## In the terminal
+
+These commands print and exit, without a browser:
 
 ```text
 $ npx tokencostlens today
@@ -36,70 +52,37 @@ Codex                            $3.10
   pond                           $3.10  ████████████████████
 ```
 
-(Invented amounts.)
-
-| Command | What it prints |
+| Command | Cost of |
 |---|---|
-| `npx tokencostlens last` | cost of the last answered prompt |
-| `npx tokencostlens chat` | cost of the current conversation |
-| `npx tokencostlens today` | Claude Code and Codex costs since midnight |
-| `npx tokencostlens week` | costs since Monday |
-| `npx tokencostlens month` | costs since the 1st |
-| `npx tokencostlens all` | all costs in your traces |
+| `npx tokencostlens last` | the last answered prompt, its subagents included |
+| `npx tokencostlens chat` | the current conversation |
+| `npx tokencostlens today` | everything since midnight |
+| `npx tokencostlens week` | everything since Monday |
+| `npx tokencostlens month` | everything since the 1st |
+| `npx tokencostlens all` | everything in your traces |
 
-Add `--quota` to any of them for quota units with their range instead of dollars: `npx tokencostlens today --quota`. `npx tokencostlens open` opens the page set to today.
+`--quota` prints quota units instead of dollars, `--json` prints data, and `--help` lists the rest. After `npm install -g tokencostlens` the short name works too: `tcl today`. Inside Claude Code, type `! npx -y tokencostlens last`.
 
-After `npm install -g tokencostlens` the short name works too: `tcl today`, `tcl last`.
+## Check any number
 
-Options: `--no-open` doesn't open the browser, `--port <number>` sets the port, `--json` prints the costs and exits, `--help` lists everything.
+Both tools keep a log of every call on your computer, called a trace here. A cost is the tokens in that log × the public API price. Click a call, then **Check this number**, to see the whole sum and the line it came from:
 
-## Questions
+![One call worked out: 180,853 tokens read from cache at $0.20 per million, 4,450 written at $8.00, 4 of input at $4.00 and 873 of output at $20.00 add up to $0.089247, with a link to Anthropic’s price list](docs/check.png)
 
-### How do I see today's Claude Code cost in the terminal?
+- **It is not your bill.** On a subscription, it is what the same tokens would cost at API list price.
+- **Each call keeps the price of its own time.** Prices are checked daily. Calls before 27 December 2026 use the prices of that day.
+- **Gaps are shown, not hidden.** Calls missing from a trace, calls without a public price and damaged lines are not in the total. **Incomplete traces** lists each one with its reason.
+- **Two things the traces can’t give:** the tokens of a single file or tool result, and Codex’s own cost total to compare with. Codex’s web searches are not in its total.
 
-Run `npx tokencostlens today`. It prints the total since midnight for Claude Code and for Codex CLI, with the projects that cost the most. `week`, `month` and `all` do the same for longer.
+[How it works](https://tokencostlens.com/how) goes through one call step by step.
 
-### What did my last prompt cost?
+## Share of your 5-hour limit
 
-Run `npx tokencostlens last`. It prints the cost of the last answered prompt, its subagents included, split into output, cache writes, cache reads and input. `npx tokencostlens chat` does it for the whole conversation. Inside Claude Code, type `! npx -y tokencostlens last`.
+A subscription runs out of quota, not dollars. Switch the page to quota units, where **1 unit = 1% of your 5-hour window**:
 
-### What did one Claude Code conversation cost?
+![The same Costs page in quota units: the total, each model and each kind of token as a share of the 5-hour window, with buttons to see the ranges and how it is measured](docs/quota.png)
 
-For the current one, run `npx tokencostlens chat`. For any other, click it under Top 25 conversations, or click its project and then its column: it shows the total at API list price, its subagents included, and every call in order with the prompt behind it. **Check this number** on a call shows each token count, its price and the line in the trace.
-
-### What did Codex CLI cost?
-
-The Codex switch shows the total at API list price for the Codex traces on your computer, with the same lists.
-
-### How much of my 5-hour limit did a conversation use?
-
-Switch from **Dollars** to **Quota units** at the top right of the Costs page. Every project, conversation, prompt and call then shows its estimated share of the limit, for Claude Code and for Codex. In the terminal: `npx tokencostlens chat --quota`. [How it is estimated](#quota-units).
-
-### Which prompt cost the most?
-
-The Costs page lists the top 25 prompts, each with all the calls it took. Click one to see those calls.
-
-### Where do my costs spike?
-
-The Costs page has a Cost spikes section: the projects, conversations, prompts and calls that cost at least 5x the average of their level. Each spike opens in its conversation, with the prompt before it, the pause before it and what its cost is made of.
-
-### What does thinking effort cost?
-
-The Costs page splits the total by the thinking effort recorded for each call, and by model within each level.
-
-### Is it my bill?
-
-No. It is API list price × the recorded tokens, also for calls covered by a subscription. On a subscription, quota units show the same use as a share of your 5-hour limit.
-
-### Does anything leave the computer?
-
-No. The app sends nothing out. All it downloads is the public price list, and it also works without internet. A coding agent that runs `--json` or a print sends what it reads to its provider.
-
-## Quota units
-
-**1 quota unit = 1% of your 5-hour window.** A subscription runs out of quota, not dollars, so the Costs page can show every amount in either. Dollars are the default.
-
-The traces hold no quota for a single call. The app works out how many units $1 used, from your own traces, and multiplies:
+**It is an estimate with a range.** The traces hold no quota for a single call, so the app works out from them how many units $1 used:
 
 | | Claude Code | Codex CLI |
 |---|---|---|
@@ -108,68 +91,38 @@ The traces hold no quota for a single call. The app works out how many units $1 
 | **Rate for an amount** | The median of the 3 moments closest in time. `claude -p` counts 1.5 times | The median of your windows |
 | **Range** | ±55% | From your lowest window to your highest |
 
-- **It is an estimate.** Hold **Hold to see ranges** to see the least and the most for every amount. **How it’s measured** works it out step by step with your own numbers.
-- The ±55% was tested on one Claude Pro account. It held 11 of 12 moments the limit was reached.
-- Use outside these traces, such as claude.ai or another computer, counts toward your limit but can’t be seen here.
-- The weekly limit is not covered.
-
-## For coding agents
-
-Every command below prints and exits, asks nothing and needs no browser, key or account. `-y` skips npm's install question.
-
-| To answer | Run |
-|---|---|
-| What did the last prompt cost? | `npx -y tokencostlens last` |
-| What did this conversation cost? | `npx -y tokencostlens chat` |
-| What did today, this week or this month cost? | `npx -y tokencostlens today`, `week` or `month` |
-| How much of the 5-hour limit was that? | add `--quota` |
-| The totals as data | `npx -y tokencostlens --json` |
-
-`--json` prints one JSON object. For each tool it has the totals of all time, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost, in dollars.
-
-`--json`, `today`, `week`, `month` and `all` hold project names, but no prompt text, conversation titles or full paths. `last` shows the start of the prompt, `chat` the title. An agent that runs them sends what it reads to its provider. The same facts for agents: [llms.txt](https://tokencostlens.com/llms.txt).
-
-## Built on a real first version
-
-I built [the first version](https://github.com/munrhalls/TokenCostLens-Archived) on 20-27 December 2026. It taught me what the traces can and can't support, and that this decides what is viable:
-
-- **They support dollars at list price.** The traces hold token counts for each call. Counts × published prices can be checked by anyone, down to the line.
-- **They don't support an exact share of your limit.** I measured 1% of Claude Code's 5-hour limit on one model for one evening: it was worth between $0.37 and $0.73 at list price, depending on the kind of token. So quota units are an estimate, and each has a range.
-- **They have gaps.** Claude Code's own total can hold costs that have no call in the trace.
-
-So this version shows only what the traces hold, and lists the incomplete parts in a section of their own.
+The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these traces, such as claude.ai or another computer, can’t be seen. The weekly limit is not covered. **How it’s measured** on the page works it out with your own numbers.
 
 ## It stays on your computer
 
 ![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/look/images/local.svg)
 
-It reads the traces both tools already keep: `~/.claude/projects`, `~/.codex/sessions` and `~/.codex/archived_sessions`, Codex's conversation names in `~/.codex/session_index.jsonl`, and the name of your Claude plan in `~/.claude.json`, or the folders under `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. It writes no files and has no account and no telemetry. Links to the price pages and to GitHub go online when you click them.
+No account, no telemetry, and it writes no files. All it downloads is the public price list, and it also works without internet.
 
-## What it shows
+<details>
+<summary>Every file it reads</summary>
 
-- **Claude Code and Codex, each on its own side:** the total, split by model, by cache and output, and by thinking effort.
-- **Dollars or quota units:** one switch for the whole page, `--quota` in the terminal.
-- **Costs in the terminal:** the last prompt, the current conversation, today, this week, this month or all.
-- **Cost spikes:** what costs at least 5x the average, on four levels: projects, conversations, prompts and calls.
-- **The top 25 projects, conversations and prompts.** Each opens down to its calls.
-- **Check this number,** on a call: each token count, its list price, the sum, and the raw line in the trace.
-- **Incomplete traces:** what the total leaves out, and why: calls missing from the trace, calls without a public price, and damaged lines. Calls without a readable prompt are listed too, but their cost is in the total. Each opens down to its line in the trace.
+| File or folder | For |
+|---|---|
+| `~/.claude/projects` | Claude Code traces |
+| `~/.codex/sessions`, `~/.codex/archived_sessions` | Codex traces |
+| `~/.codex/session_index.jsonl` | Codex conversation names |
+| `~/.claude.json` | only the name of your Claude plan, for quota units |
 
-## Limits
+If `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is set, it reads there instead.
 
-- The dollars are API list price × recorded tokens. They are not your bill.
-- Quota units are an estimate with a range, for the 5-hour window only.
-- Each call keeps the list price of its own time. Prices are checked daily, and a new price only counts for calls after it. Calls before 27 December 2026 use the prices of that day.
-- The traces don't record the tokens of one file or tool result, or why a call cost what it did.
-- Codex’s web searches are not in its total.
-- Codex writes no cost total to compare with, and its prompts to subagents are encrypted.
+</details>
 
-The page **How it works** shows one call worked through, and what is and isn’t in the total.
+## For coding agents
 
-The tests run on GitHub's Linux, Windows and macOS machines, on Node 22 and the newest LTS. The browser test runs in Chrome, Firefox and WebKit (Safari's engine), and on Windows also in Edge.
+Every command in the terminal table asks nothing and needs no browser, key or account. Add `-y` to skip npm’s install question: `npx -y tokencostlens today`. `npx -y tokencostlens --json` prints one JSON object: for each tool the totals of all time, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost, in dollars.
 
-## License
+An agent sends what it reads to its provider. `last` shows the start of the prompt and `chat` the conversation’s title. The others hold project names, but no prompts, titles or full paths. The same facts for agents: [llms.txt](https://tokencostlens.com/llms.txt).
 
-[MIT](LICENSE). The font Jost is under the [SIL Open Font License](page/look/font/OFL.txt).
+## More
 
-TokenCostLens is an independent project. It is not made or endorsed by Anthropic or OpenAI.
+- [How it is built](docs/ARCHITECTURE.md): the path of a number, the design decisions and what the tests protect
+- [Contributing](CONTRIBUTING.md): report a wrong number, run it from source
+- [Releases](https://github.com/munrhalls/TokenCostLens/releases): what changed
+
+[MIT license](LICENSE). The font Jost is under the [SIL Open Font License](page/look/font/OFL.txt). TokenCostLens is an independent project, not made or endorsed by Anthropic or OpenAI.

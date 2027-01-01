@@ -101,4 +101,4 @@ Traces hold private prompts and code, and any website open in the same browser c
 | Does a broken log look fine? | Damaged, cut-off and unreadable traces must be listed |
 | Does the published package start? | It is packed, installed and started |
 
-All of this runs for every pull request on Linux, Windows and macOS, on Node 22 and the newest LTS. Invented logs can't show that a tool changed its real format, so `npm run check-logs` compares the app with Claude Code's own totals on the logs of the computer it runs on. It prints counts only.
+All of this runs for every pull request on Linux, Windows and macOS, on Node 22 and the newest LTS. macOS has its own workflow, because GitHub sometimes has no free Mac. Invented logs can't show that a tool changed its real format, so `npm run check-logs` compares the app with Claude Code's and Codex's own totals on the logs of the computer it runs on. It prints counts only.

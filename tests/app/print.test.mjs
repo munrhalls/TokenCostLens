@@ -186,7 +186,7 @@ test('tcl open: the page starts on today, and another choice stays after a reloa
   const total = async s => { await page.locator('.intro .total', { hasText: s }).waitFor({ timeout: 10000 }) }
   await page.goto(url + 'costs?time=today')
   await total('$2.00')
-  await page.locator('.quick button', { hasText: 'All time' }).first().click({ timeout: 5000 }).catch(async () => { await page.locator('.range button, .timebar button').first().click(); await page.locator('.quick button', { hasText: 'All time' }).first().click() })
+  await page.locator('.quick button', { hasText: 'All time' }).first().click()
   await total('$3.00')
   await page.reload()
   await total('$3.00')

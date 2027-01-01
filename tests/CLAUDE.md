@@ -9,7 +9,7 @@ The folders are those of the app: changed `costs/`, run `tests/costs/`. `tools/`
 | `costs/`, a price, `.github/read-prices.mjs` | `costs/` | tokens x list price; every total = its parts; no call twice; a new price never changes an earlier call; effort, spikes, quota units and time; a day, week or month compared with the same stretch before |
 | `page/` | `page/`, `costs/units/quota` | amounts as shown, clicks, nothing sent out |
 | `server.mjs`, `start.mjs`, `terminal/`, `read/traces.mjs`, `costs/prices.mjs` | `app/` | only this computer can open the app; `--json` and its privacy; each print's amounts, `tcl simple` next to the period before; an unreadable or half-read log, or old prices, never look fine |
-| `read/read-claude.mjs`, a price, or a new version of Claude Code | `npm run check-logs` | the app against Claude Code's own totals, on your own logs. Prints counts only; not on GitHub |
+| `read/read-claude.mjs`, `read/read-codex.mjs`, a price, or a new version of either tool | `npm run check-logs` | the app against both tools' own totals, on your own logs. Prints counts only; not on GitHub |
 
 - Expected amounts are typed in by hand or summed in the test, never taken from the app's own sums.
 - Prices come from the official pages, with the date read. A new Claude model needs a line in `CLAUDE` in `costs/costs.test.mjs`.

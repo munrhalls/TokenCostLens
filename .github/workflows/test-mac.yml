@@ -1,0 +1,16 @@
+# The tests on a Mac, apart from the others: when GitHub has no free Mac, only this one turns red.
+name: test-mac
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    uses: ./.github/workflows/test.yml
+    with:
+      os: '["macos-latest"]'

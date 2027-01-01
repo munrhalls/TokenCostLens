@@ -1,12 +1,12 @@
 // The Simple page as text: tcl simple, and tcl simple today, week or month. Every amount comes from the code behind that page.
 import { pricedCalls } from '../costs/costs.mjs'
-import { built, isReview } from '../costs/overview/data.mjs'
+import { built, unpricedWords } from '../costs/overview/data.mjs'
 import { before, compare, difference, hour, label, made, measure, named, parts, period, short, typed } from '../costs/trends/trends-data.mjs'
 import { dollars, pct } from '../costs/units/amounts.mjs'
 import { many, n, TOOLS } from '../costs/words.mjs'
 import { refresh } from '../costs/prices.mjs'
 import { changedSince } from '../read/traces.mjs'
-import { barOf, bold, CODE, cut, day, dim, notes, paint, read, ruler } from './print.mjs'
+import { barOf, bold, CODE, cut, day, dim, NO_CALLS, notes, paint, read, ruler } from './print.mjs'
 
 const KINDS = ['day', 'week', 'month'], NAME = 23, sum = l => l.reduce((a, b) => a + b, 0)
 const money = v => v == null ? '–' : dollars(v)
@@ -55,11 +55,13 @@ export function simple(kind, records, now) {
   const kinds = kind ? [kind] : KINDS, sides = sidesOf(records).map(s => ({ ...s, all: kinds.map(k => compare(k, now, 0, s.d)) }))
   const used = sides.filter(s => s.all.some(c => c.a.calls || c.b?.calls)), p = period(kind ?? 'day', now, 0), from = Math.min(...kinds.map(k => period(k, now, 0).from))
   const title = bold(kind ? `${named(p)} vs ${before(p, now)}` : 'More or less than before?') + dim(`  ${day(now)}. ${ruler([DOLLARS])}`)
-  if (!used.length) return [title, `No Claude Code or Codex costs since ${day(period(kinds.at(-1), now, 1).from)}.`]
-  const last = notes(used.flatMap(({ tool, incomplete: i }) => {
-    const unpriced = i.noPrice.filter(c => c.time >= from), gone = sum(i.noCall.filter(x => x.time >= from).map(x => x.cost)), where = `${TOOLS[tool].name} since ${day(from)}`
-    return [unpriced.length && `Not priced: ${many(unpriced.length, unpriced.every(c => isReview(c.model)) ? 'reviewer call' : 'call')}, ${where}.`, gone > 0 && `Not counted: up to ${dollars(gone)} with no calls in the traces, ${where}.`]
-  }).concat(!kind && 'What it is made of: add today, week or month, as in tcl simple week.'))
+  // Without any cost, the sentence that says so covers the period before too, and so do these notes.
+  const since = used.length ? from : period(kinds.at(-1), now, 1).from
+  const last = notes(sides.flatMap(({ tool, incomplete: i }) => {
+    const unpriced = i.noPrice.filter(c => c.time >= since), noCall = i.noCall.filter(x => x.time >= since), gone = sum(noCall.map(x => x.cost)), where = `${TOOLS[tool].name} since ${day(since)}`
+    return [unpriced.length && `Not priced: ${unpricedWords(unpriced)}, ${where}.`, gone > 0 && `Not counted: up to ${dollars(gone)} ${NO_CALLS(noCall)}, ${where}.`]
+  }).concat(!kind && used.length && 'What it is made of: add today, week or month, as in tcl simple week.'))
+  if (!used.length) return [title, `No Claude Code or Codex costs since ${day(since)}.`, ...(last.length ? ['', ...last] : [])]
   return [title, ...used.flatMap(s => kind ? detail(s, s.all[0]) : overview(s, s.all, now)), ...(last.length ? ['', ...last] : [])]
 }
 

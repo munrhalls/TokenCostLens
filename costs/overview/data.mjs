@@ -7,7 +7,9 @@ import { folderName, lastPart, many } from '../words.mjs'
 const KINDS = Object.keys(NAMES)
 export const TOP = 25 // how many a list holds
 // Codex's own reviewer of approvals. OpenAI lists no price for it.
-export const isReview = model => model === 'codex-auto-review'
+const isReview = model => model === 'codex-auto-review'
+// Calls without a price, counted in words.
+export const unpricedWords = calls => many(calls.length, calls.every(c => isReview(c.model)) ? 'reviewer call' : 'call')
 // `to` is not in the slice any more. null is all time.
 export const within = (slice, t) => !slice || (t >= slice.from && t < slice.to)
 const oneLine = s => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
@@ -20,11 +22,11 @@ function gapsOf(tool, { noCall, noPrice, noPrompt, damaged }, talks, built) {
   const most = (l, f) => l.reduce((a, b) => f(b) > f(a) ? b : a), models = [...new Set(noPrice.map(c => c.model || 'calls without a model name'))]
   return [
     noCall.length && { kind: 'noCall', number: noCall.length, one: 'conversation', cost: sum(noCall, x => x.cost), counted: false,
-      items: noCall.map(x => ({ name: oneLine(x.title) || x.title, small: folderName(x.cwd), cost: x.cost, own: x.own, file: x.file, line: x.line })) },
+      items: noCall.map(x => ({ name: oneLine(x.title) || x.title, small: folderName(x.cwd) + (x.unpriced ? ` · may include ${many(x.unpriced, 'call')} without a price` : ''), cost: x.cost, own: x.own, file: x.file, line: x.line })) },
     noPrice.length && { kind: 'noPrice', number: noPrice.length, one: 'call', count: tokens(noPrice), counted: false, models, reviews: models.every(isReview),
       items: [...group(noPrice, c => c.session)].map(([session, l]) => {
-        const talk = bySession.get(session), top = most(l, c => tokens([c]))
-        return { name: talk?.name ?? 'Conversation without a title', small: (talk ? talk.project + ' · ' : '') + many(l.length, 'call'), calls: l.length, count: tokens(l), tokens: Object.fromEntries(TOKENS.map(k => [k, sum(l, c => c.tokens[k])])), file: top.file, line: top.line }
+        const top = most(l, c => tokens([c])), main = l.find(c => c.prompt?.from === 'you') ?? l[0], talk = bySession.get(session) ?? { name: oneLine(main.title) || main.title, project: folderName(main.cwd) }
+        return { name: talk.name, small: `${talk.project} · ${many(l.length, 'call')}`, calls: l.length, count: tokens(l), tokens: Object.fromEntries(TOKENS.map(k => [k, sum(l, c => c.tokens[k])])), file: top.file, line: top.line }
       }).sort((a, b) => b.count - a.count) },
     noPrompt.length && { kind: 'noPrompt', number: noPrompt.length, one: 'call', cost: sum(noPrompt, c => c.cost), counted: true,
       items: [...group(noPrompt, c => talkOf.get(c))].map(([t, l]) => ({ name: t.name, small: `${t.project} · ${many(l.length, 'call')}`, cost: sum(l, c => c.cost), call: built.get(most(l, c => c.cost)) })).sort((a, b) => b.cost - a.cost) },
@@ -72,7 +74,7 @@ export function overview(records, slice) {
       // Dollars by thinking effort, then by model. '' holds the calls whose trace doesn't name one.
       effort: Object.fromEntries([...group(calls, c => c.effort)].map(([level, l]) => [level, split(l)])),
       start: times.reduce((a, b) => Math.min(a, b), Infinity), end: times.reduce((a, b) => Math.max(a, b), 0),
-      unpriced: unpriced.length && many(unpriced.length, unpriced.every(c => isReview(c.model)) ? 'reviewer call' : 'call') + ' not priced',
+      unpriced: unpriced.length && unpricedWords(unpriced) + ' not priced',
       projects: top([...group(talks, t => t.cwd).values()].map(l => item(l[0].project, many(l.length, 'conversation'), l.flatMap(t => t.calls), { project: spikes.projects.find(p => p.cwd === l[0].cwd) })), TOP),
       conversations: top(talks.map(t => item(t.name, `${t.project} · ${many(t.turns.length, 'turn')} · ${many(t.calls.length, 'call')}`, t.calls, at(t.calls))), TOP),
       prompts: top(prompts, TOP),

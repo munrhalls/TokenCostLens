@@ -118,6 +118,27 @@ test('last skips a prompt still running and counts subagents; chat counts all; a
   assert.match(outside.stdout, /This is the newest conversation/)
 })
 
+test('A call without a price is never passed over: last shows its prompt, and every print says it is not priced.', t => {
+  const home = logs(t), at = now - 40 * MIN, env = { CLAUDE_CODE_SESSION_ID: 'talk' }
+  const free = (time, id, stop) => { const c = call(time, id, 1, stop); return { ...c, message: { ...c.message, model: 'an-unknown-model' } } }
+  const old = [prompt(at, 'Before'), call(at + MIN, 'a', 1)], newest = prompt(at + 5 * MIN, 'Plant')
+  const saved = (...lines) => save(home, 'claude/projects/a/talk.jsonl', ...lines)
+  saved(...old, newest, free(at + 6 * MIN, 'b'))
+  assert.match(tcl(home, 'last', env).stdout, /^No price yet {2}“Plant”\n[^]*\n1 call not priced\.\n/)
+  saved(...old, newest, free(at + 6 * MIN, 'b', 'tool_use'), call(at + 7 * MIN, 'c', 2))
+  assert.match(tcl(home, 'last', env).stdout, /^\$2\.00 {2}“Plant”\n[^]*\n1 call not priced\.\n/)
+  saved(...old, newest, free(at + 6 * MIN, 'b', 'tool_use'))
+  assert.match(tcl(home, 'last', env).stdout, /^\$1\.00 {2}“Before”\n[^]*A newer prompt isn’t finished\.\n/)
+  // Nothing but such a call, and Claude Code's own total of $5, which may hold it.
+  saved(newest, free(at + 6 * MIN, 'b'), { type: 'cost-state', timestamp: iso(at + 7 * MIN), totalCostUSD: 5 })
+  const chat = tcl(home, 'chat', env).stdout, all = tcl(home, 'all').stdout
+  assert.match(chat, /^No price yet {2}Plant\nClaude Code, garden, 1 prompt, since /)
+  assert.match(chat, /\n1 call not priced\.\nNot counted: \$5\.00 with no calls in the traces, or no price\.\n/)
+  assert.match(all, /^All time {2}[A-Z][a-z]{2} \d/)
+  assert.doesNotMatch(all, /Invalid/)
+  assert.match(tcl(home, 'simple').stdout, /No Claude Code or Codex costs since [^]*\nNot priced: 1 call, Claude Code since /)
+})
+
 test('last in Codex: the answer is over when Codex says so.', t => {
   const home = logs(t), id = '01a2b3c4-0000-7000-8000-000000000001', line = (min, type, payload) => ({ timestamp: iso(now + (min - 30) * MIN), type, payload })
   const turn = (min, n, over) => [

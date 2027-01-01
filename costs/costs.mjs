@@ -75,11 +75,14 @@ export function build(records) {
 function side(records, tool) {
   const seen = new Set(), ids = new Set(), conversations = [], priced = [], jumps = [], incomplete = { total: 0, noCall: [], noPrompt: [], noPrice: [], damaged: [] }
   // What the calls of a conversation cost with those of its subagents, each call once: Claude Code's own total covers both.
-  const whole = new Map(), counted = new Set()
+  const whole = new Map(), counted = new Set(), unpriced = new Map()
   for (const r of records) if (r.tool === tool && r.session) for (const c of r.calls) {
     const key = r.session + ' ' + (c.key ?? r.file + ' ' + c.line)
-    if (!counted.has(key)) whole.set(r.session, (whole.get(r.session) ?? 0) + (price(c).cost ?? 0))
+    if (counted.has(key)) continue
     counted.add(key)
+    const { cost } = price(c)
+    if (cost == null) unpriced.set(r.session, (unpriced.get(r.session) ?? 0) + 1)
+    else whole.set(r.session, (whole.get(r.session) ?? 0) + cost)
   }
   const starters = new Map(records.filter(r => r.tool === tool && r.session && lastPart(r.file) === r.session + '.jsonl').map(r => [r.session, r]))
   for (const r of records) {
@@ -110,17 +113,19 @@ function side(records, tool) {
       const key = raw.key ?? file + ' ' + raw.line
       if (seen.has(key)) { conversation.copies++; return }
       seen.add(key)
-      if (call.cost == null) return void conversation.noPrice.push(call)
+      // With its name: a conversation with no priced call is in no other list.
+      if (call.cost == null) return void conversation.noPrice.push(Object.assign(call, { title: conversation.title, cwd: r.cwd }))
       if (!call.prompt) return void conversation.noPrompt.push(call)
       conversation.calls.push(call)
       if (before?.cost != null && call.cost > before.cost) jumps.push(call)
     })
     conversation.total = sum(conversation.calls, c => c.cost)
     // Claude Code also writes its own running total. What it has above the calls in the files has no call to open.
+    // Its total may also hold the calls this app has no price for: `unpriced` says how many there are.
     // With copied calls that total may include the earlier conversation too, so it isn't used.
     if (r.own && !conversation.copies && r.own.cost - all > 1e-6) {
       conversation.noCall = r.own.cost - all
-      incomplete.noCall.push({ file, line: r.own.line, cost: conversation.noCall, own: r.own.cost, title: conversation.title, cwd: r.cwd, time: r.end })
+      incomplete.noCall.push({ file, line: r.own.line, cost: conversation.noCall, own: r.own.cost, title: conversation.title, cwd: r.cwd, time: r.end, unpriced: unpriced.get(r.session) ?? 0 })
     }
     incomplete.noPrompt.push(...conversation.noPrompt)
     incomplete.noPrice.push(...conversation.noPrice)

@@ -25,6 +25,7 @@ All pictures and amounts here are made from invented conversations.
 | What did my last prompt cost? | | `npx tokencostlens last` |
 | What did this conversation cost? | **Top 25 conversations** | `npx tokencostlens chat` |
 | What did today, this week or this month cost? | The time button: today, the last 7 days, or the days you pick | `npx tokencostlens today`, `week`, `month` |
+| Am I spending more than yesterday, last week or last month, and on what? | **Simple** | `npx tokencostlens simple`, then `simple today`, `week` or `month` |
 | How much of my 5-hour limit was that? | Switch to **Quota units** | add `--quota` |
 | Which project or prompt cost the most? | **Top 25** lists | |
 | Which model, cache or thinking effort took the most? | The charts at the top | |
@@ -60,8 +61,10 @@ Codex                            $3.10
 | `npx tokencostlens week` | everything since Monday |
 | `npx tokencostlens month` | everything since the 1st |
 | `npx tokencostlens all` | everything in your traces |
+| `npx tokencostlens simple` | today, this week and this month, each next to the one before up to the same point, with the cost per prompt |
+| `npx tokencostlens simple week` | what that cost is made of, now and before: models, thinking effort, cache and output, and when. Also `simple today` and `simple month` |
 
-`--quota` prints quota units instead of dollars, `--json` prints data, and `--help` lists the rest. After `npm install -g tokencostlens` the short name works too: `tcl today`. Inside Claude Code, type `! npx -y tokencostlens last`.
+`--quota` prints quota units instead of dollars, except for `simple`, `--json` prints data, and `--help` lists the rest. After `npm install -g tokencostlens` the short name works too: `tcl today`. Inside Claude Code, type `! npx -y tokencostlens last`.
 
 ## Check any number
 
@@ -117,7 +120,7 @@ If `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is set, it reads there instead.
 
 Every command in the terminal table asks nothing and needs no browser, key or account. Add `-y` to skip npm’s install question: `npx -y tokencostlens today`. `npx -y tokencostlens --json` prints one JSON object: for each tool the totals of all time, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost, in dollars.
 
-An agent sends what it reads to its provider. `last` shows the start of the prompt and `chat` the conversation’s title. The others hold project names, but no prompts, titles or full paths. The same facts for agents: [llms.txt](https://tokencostlens.com/llms.txt).
+An agent sends what it reads to its provider. `last` shows the start of the prompt and `chat` the conversation’s title. `simple` holds only amounts. The others hold project names, but no prompts, titles or full paths. The same facts for agents: [llms.txt](https://tokencostlens.com/llms.txt).
 
 ## More
 

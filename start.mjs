@@ -23,7 +23,13 @@ tcl is short for tokencostlens: both names do the same.
   tcl month        costs since the 1st
   tcl all          all costs in your traces
 
-  --quota          add to any print: quota units with their range, not dollars
+  tcl simple       more or less than before? Today, this week and this month
+                   next to the ones before: cost, and cost per prompt
+  tcl simple week  what that cost is made of: models, thinking effort, cache
+                   and output, and when. Also: simple today, simple month
+
+  --quota          quota units with their range, not dollars. For last, chat,
+                   today, week, month and all
                      tcl today --quota
   --json           print the costs as one JSON object
   --no-open        don't open the browser
@@ -37,10 +43,13 @@ From ~/.claude.json it takes only the name of your plan, for quota units.
 It sends nothing. All it downloads is the public price list.
 --json has project names, no prompts, titles or full paths; an agent that
 runs it sends what it reads to its provider. The same goes for tcl today, week,
-month and all. tcl last shows the start of the prompt, tcl chat the title.`
+month and all. tcl last shows the start of the prompt, tcl chat the title,
+tcl simple only amounts.`
 
 const args = process.argv.slice(2)
 let port = 0, open = true, json = false, help = false, quota = false, command = ''
+const PARTS = { today: 'day', week: 'week', month: 'month' }
+let part = ''
 const PRINTS = ['last', 'chat', 'today', 'week', 'month', 'all']
 while (args.length) {
   const arg = args.shift()
@@ -48,7 +57,8 @@ while (args.length) {
   else if (arg === '--json') json = true
   else if (arg === '--help' || arg === '-h') help = true
   else if (arg === '--quota') quota = true
-  else if (!command && (arg === 'open' || PRINTS.includes(arg))) command = arg
+  else if (!command && (arg === 'open' || arg === 'simple' || PRINTS.includes(arg))) command = arg
+  else if (command === 'simple' && !part && Object.hasOwn(PARTS, arg)) part = arg
   else if (arg === '--port' && /^\d+$/.test(args[0]) && args[0] < 65536) port = Number(args.shift())
   else {
     console.error((arg === '--port' ? '--port needs a number from 0 to 65535.' : (arg[0] === '-' ? 'Unknown option: ' : 'Unknown command: ') + arg + '.') + '\n\n' + HELP)
@@ -65,6 +75,7 @@ if (!help && (quota && !prints || json && command)) {
 const failed = e => stop(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Leave out --port to get a free one.' : 'TokenCostLens could not start: ' + e.message)
 if (help) console.log(HELP)
 else if (json) import('./terminal/json.mjs').then(m => m.printJson()).catch(failed)
+else if (command === 'simple') import('./terminal/simple.mjs').then(m => m.print(PARTS[part])).catch(failed)
 else if (prints) import('./terminal/print.mjs').then(m => m.print(command, quota)).catch(failed)
 else import('./server.mjs').then(m => m.serve(port)).then(at => {
   const url = 'http://127.0.0.1:' + at + '/', costs = url + 'costs' + (command === 'open' ? '?time=today' : '')

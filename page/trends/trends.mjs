@@ -1,6 +1,6 @@
 // The Trends page: this day, week and month next to the ones before, and what the chosen one is made of.
 import { built, isReview, overview } from '/costs/overview/data.mjs'
-import { before, clock, compare, hour, label, made, measure, named, parts, period, say, short, span, typed } from '/costs/trends/trends-data.mjs'
+import { before, clock, compare, difference, hour, label, made, measure, named, parts, period, say, short, span, typed } from '/costs/trends/trends-data.mjs'
 import { dollars } from '/costs/units/amounts.mjs'
 import { many, TOOLS } from '/costs/words.mjs'
 import { el, pct, titled } from '/page/overview/elements/dom.mjs'
@@ -13,11 +13,7 @@ let sides = null, records = [], chosen = null, picked = null, newest = 'claude',
 
 const svg = (tag, at, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); e.append(...kids); return e }
 
-function change(a, b) {
-  if (a == null || b == null) return null
-  const d = a - b
-  return el('span', 'change', Math.abs(d) < .005 ? 'the same' : `${d > 0 ? '▲' : '▼'} ${dollars(Math.abs(d))} ${d > 0 ? 'more' : 'less'}`)
-}
+const change = (a, b) => { const words = difference(a, b); return words ? el('span', 'change', words) : null }
 
 const shape = (cls, d) => svg('path', { class: cls, d })
 // `lines`: { cls, values, dots? }, each with one value per place. A place without a value breaks the line.

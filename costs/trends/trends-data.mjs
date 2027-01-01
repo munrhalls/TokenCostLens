@@ -2,6 +2,7 @@
 import { sum, turnOf } from '../costs.mjs'
 import { claudeModels, codexFamilies, LEVELS, ROWS } from '../groups.mjs'
 import { kinds } from '../kinds.mjs'
+import { dollars } from '../units/amounts.mjs'
 
 // Calendar periods in local time; a week starts on Monday. `back` 0 is the one that is still running.
 function start(kind, now, back) {
@@ -82,6 +83,8 @@ export function compare(kind, now, back, { first, at }) {
   const full = first <= prev.from || (kind === 'day' && first < prev.to)
   return { p, prev, until, a: at(p.from, p.to), b: full ? at(prev.from, until) : null }
 }
+
+export const difference = (a, b) => a == null || b == null ? '' : Math.abs(a - b) < .005 ? 'the same' : `${a > b ? '▲' : '▼'} ${dollars(Math.abs(a - b))} ${a > b ? 'more' : 'less'}`
 
 // What two measured times are made of: rows with the amount now, `v`, and before, `was`. The biggest first; thinking levels keep their own order.
 export function made(id, a, b) {

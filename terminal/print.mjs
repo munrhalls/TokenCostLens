@@ -8,15 +8,15 @@ import { folderName, many, TOOLS } from '../costs/words.mjs'
 import { list as prices, refresh } from '../costs/prices.mjs'
 import { changedSince, claudePlan, collect, nameOf, talkOf } from '../read/traces.mjs'
 
-const CODE = { claude: '38;5;173', codex: '38;5;75' } // the colour of each tool in a terminal
+export const CODE = { claude: '38;5;173', codex: '38;5;75' } // the colour of each tool in a terminal
 const KINDS = [['Output', 'output'], ['Cache write', 'write'], ['Cache rewrite', 'exp5m', 'exp1h'], ['Cache read', 'read'], ['Input', 'input'], ['Re-sent input', 'resent'], ['Web search', 'search']]
 const NAME = 26, AMOUNT = 12
 const colour = !process.env.NO_COLOR && process.stdout.isTTY
-const paint = (code, s) => colour && s ? `\x1b[${code}m${s}\x1b[0m` : s, bold = s => paint(1, s), dim = s => paint(2, s)
+export const paint = (code, s) => colour && s ? `\x1b[${code}m${s}\x1b[0m` : s, bold = s => paint(1, s), dim = s => paint(2, s)
 // Names and prompts are other people's text: without control characters they can't steer the terminal.
 const clean = s => s.replace(/<[^>]+>/g, ' ').replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim()
-const cut = (s, n) => { const all = [...clean(s)]; return all.length > n ? all.slice(0, n - 1).join('').trimEnd() + '…' : all.join('') }
-const day = (t, more) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...more })
+export const cut = (s, n) => { const all = [...clean(s)]; return all.length > n ? all.slice(0, n - 1).join('').trimEnd() + '…' : all.join('') }
+export const day = (t, more) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...more })
 const row = (name, amount, rest = '') => (name.padEnd(NAME) + amount.padStart(AMOUNT) + (rest && '  ' + rest)).trimEnd()
 
 // The same days as on the page: `to` is not in it any more.
@@ -25,7 +25,7 @@ export function sliceOf(period, now) {
   return period === 'all' ? null : { from: period === 'today' ? at(m, n) : period === 'week' ? at(m, n - (d.getDay() + 6) % 7) : at(m, 1), to: at(m, n + 1) }
 }
 
-async function read(pick) {
+export async function read(pick) {
   const show = process.stderr.isTTY, records = await collect(files => { if (show && files > 300) process.stderr.write('Reading ' + many(files, 'trace') + '…') }, pick)
   if (show) process.stderr.write('\r\x1b[K')
   return records
@@ -63,9 +63,9 @@ function units(records, sides, quota) {
 }
 
 // A share of the total, 20 blocks for all of it.
-const barOf = (code, share) => paint(code, share < .025 ? '▏' : '█'.repeat(Math.round(share * 20)))
-const ruler = used => [used.some(h => h.quota) && '1 unit = 1% of a 5-hour window', used.some(h => !h.quota) && 'API list price, not your bill'].filter(Boolean).join('. ')
-const notes = lines => lines.concat(prices.fresh ? [] : 'Offline: prices of ' + day(prices.checked) + '.').filter(Boolean).map(dim)
+export const barOf = (code, share) => paint(code, share < .025 ? '▏' : '█'.repeat(Math.round(share * 20)))
+export const ruler = used => [used.some(h => h.quota) && '1 unit = 1% of a 5-hour window', used.some(h => !h.quota) && 'API list price, not your bill'].filter(Boolean).join('. ')
+export const notes = lines => lines.concat(prices.fresh ? [] : 'Offline: prices of ' + day(prices.checked) + '.').filter(Boolean).map(dim)
 const lost = (cost, how, slice) => cost > 0 && `Not counted: ${slice ? 'up to ' : ''}${how.of(cost)} with no calls in the traces.`
 
 export function period(name, records, now, quota) {

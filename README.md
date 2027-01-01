@@ -35,7 +35,7 @@ Claude Code and Codex each have their own side, with the same views.
 
 **Simple** puts today, this week and this month next to the same stretch before, in total and per prompt:
 
-![The Simple page: today against yesterday, this week against last week and this month against December, each with its total cost and its cost per prompt, and what today is made of](docs/simple.png)
+![The Simple page: today against yesterday, this week against last week and this month against December, each up to the same point, with how much more the total and the cost per prompt are, and what today is made of](docs/simple.png)
 
 **Cost spikes** finds the few things that cost at least 5x the average. Each one opens in its conversation, with the prompt and the pause before it.
 
@@ -85,9 +85,9 @@ Both tools keep a log of every call on your computer, called a trace here. A cos
 
 ## Share of your 5-hour limit
 
-A subscription runs out of quota, not dollars. Switch the page to quota units, where **1 unit = 1% of your 5-hour window**:
+A subscription runs out of quota, not dollars. Switch the page to quota units, where **1 unit = 1% of your 5-hour window**. Hold a button to see every amount as a range:
 
-![The same Costs page in quota units: the total, each model and each kind of token as a share of the 5-hour window, with buttons to see the ranges and how it is measured](docs/quota.png)
+![The Costs page in quota units while “Hold to see ranges” is pressed: the total is 13.0–44.8 units, and each model and each kind of token has its own range](docs/quota.png)
 
 **It is an estimate with a range.** The traces hold no quota for a single call, so the app works out from them how many units $1 used:
 
@@ -105,6 +105,8 @@ The ±55% was tested on one Claude Pro account, where it held 11 of the 12 momen
 ![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/look/images/local.svg)
 
 No account, no telemetry, and it writes no files. All it downloads is the public price list, and it also works without internet.
+
+While the app runs, other programs and users on this computer can open its page too. Ctrl+C in the terminal stops it.
 
 <details>
 <summary>Every file it reads</summary>

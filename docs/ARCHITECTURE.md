@@ -5,7 +5,8 @@ A local Node program that reads the logs of Claude Code and Codex CLI, prices ev
 ## The path of a number
 
 ```mermaid
-flowchart LR
+%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 40}}}%%
+flowchart TB
   subgraph disk [Your disk]
     A[Claude Code traces]
     B[Codex traces]
@@ -23,6 +24,7 @@ flowchart LR
   C -->|records| S
   S -->|one JSON line per trace| P
   C -->|records| T
+  C ~~~ K
   K["costs/<br>prices and totals"] -.->|same code| P
   K -.->|same code| T
 ```
@@ -43,6 +45,7 @@ flowchart LR
 | [`page/`](../page) | draw and open amounts |
 | [`terminal/`](../terminal) | the prints and `--json` |
 | [`site/`](../site) | the website, [tokencostlens.com](https://tokencostlens.com/) |
+| [`stats/`](../stats) | the website's counts of visits and copied commands; the app sends nothing to it |
 | [`tests/`](../tests) | the same folders as the app; [which test protects what](../tests/CLAUDE.md) |
 
 ## Decisions, and what each one costs
@@ -89,6 +92,7 @@ Traces hold private prompts and code, and any website open in the same browser c
 | A website calls the local address | Refuses requests from other sites, and everything except `GET` |
 | A request asks for some other file | Serves a fixed list of app files, and lines only from traces it listed itself |
 | The page sends data out | The Content Security Policy allows connections only to the app itself |
+| Another program or user on this computer opens the page | Not blocked while the app runs. Ctrl+C stops it |
 
 ## What the tests protect
 

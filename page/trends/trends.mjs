@@ -171,7 +171,7 @@ let intro = null
 function show() {
   const hash = location.hash.slice(1).split('/')[0], id = TOOLS[hash] ? hash : newest, s = sides?.[id]
   document.documentElement.dataset.tool = id
-  document.title = `${NAMES[id]} trends · TokenCostLens`
+  document.title = `Simple · ${NAMES[id]} · TokenCostLens`
   for (const a of document.querySelectorAll('.switch a')) a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   for (const a of document.querySelectorAll('#menu [data-page]')) a.href = a.dataset.page + '#' + id
   if (intro?.id !== id) intro = { id, parts: head(id) }

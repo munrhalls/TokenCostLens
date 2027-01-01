@@ -1,3 +1,4 @@
+// What --json prints for Codex, and nothing private in it.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -5,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { list } from '../../costs/prices.mjs'
-import { call, jsonl, prompt } from './trace.mjs'
+import { call, jsonl, prompt } from '../tools/codex-trace.mjs'
 
 function priceChange(change) {
   // Synthetic, offline price change from $40 to $60 per million output tokens.

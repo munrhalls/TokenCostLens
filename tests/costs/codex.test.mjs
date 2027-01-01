@@ -1,7 +1,8 @@
+// What the Costs page adds up for Codex: compaction, helpers, and calls without a prompt or a price.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { overview } from '../../costs/data.mjs'
-import { call, prompt, trace } from './trace.mjs'
+import { call, prompt, trace } from '../tools/codex-trace.mjs'
 
 // Codex can write usage before the first user message of a turn, or compact in a turn of its own.
 for (const next of ['b', 'c']) {

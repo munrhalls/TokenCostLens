@@ -11,7 +11,7 @@ export async function startApp(t, fill, env) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-'))
   t.after(() => fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
   fill(home)
-  const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex'), ...env } })
+  const app = spawn(process.execPath, ['start.mjs', '--no-open'], { cwd: fileURLToPath(new URL('../..', import.meta.url)), env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(home, 'claude'), CODEX_HOME: path.join(home, 'codex'), ...env } })
   t.after(() => app.kill())
   let out = ''
   return new Promise((resolve, reject) => {

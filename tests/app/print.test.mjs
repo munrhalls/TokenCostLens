@@ -6,10 +6,10 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { sliceOf } from '../print.mjs'
-import { openChrome, startApp } from './app.mjs'
+import { sliceOf } from '../../print.mjs'
+import { openChrome, startApp } from '../tools/app.mjs'
 
-const REPO = fileURLToPath(new URL('..', import.meta.url)), now = Date.now(), MIN = 60000, DAY = 24 * 60 * MIN
+const REPO = fileURLToPath(new URL('../..', import.meta.url)), now = Date.now(), MIN = 60000, DAY = 24 * 60 * MIN
 const iso = t => new Date(t).toISOString()
 // Input costs $4 per million and output $20, so 250,000 input is $1.
 const prompt = (t, content, cwd = '/work/garden') => ({ type: 'user', timestamp: iso(t), cwd, message: { role: 'user', content } })

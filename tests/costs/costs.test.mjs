@@ -1,11 +1,11 @@
-// Shared cost checks use invented Claude and Codex traces. Codex edge cases live in codex.test.mjs.
+// Shared cost checks use invented Claude and Codex traces. Codex edge cases live in read/codex.test.mjs and codex.test.mjs.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
-import { build, price } from '../costs/costs.mjs'
-import { summary } from '../json.mjs'
-import { list as prices } from '../costs/prices.mjs'
-import { conversations, MODELS, read, readAll, textOf, write } from './invent.mjs'
+import { build, price } from '../../costs/costs.mjs'
+import { summary } from '../../json.mjs'
+import { list as prices } from '../../costs/prices.mjs'
+import { conversations, MODELS, read, readAll, textOf, write } from '../tools/invent.mjs'
 
 const RUNS = { numRuns: 500, seed: 20261230 }
 const add = (list, f = x => x) => list.reduce((t, x) => t + (f(x) ?? 0), 0)

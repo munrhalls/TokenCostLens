@@ -1,7 +1,8 @@
+// How a Codex trace is read: whose call it is, its counts, and what is damaged.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { build } from '../../costs/costs.mjs'
-import { call, prompt, trace } from './trace.mjs'
+import { call, prompt, trace } from '../tools/codex-trace.mjs'
 
 test('A resumed trace keeps the original project and user even if another session header follows.', () => {
   const record = trace([

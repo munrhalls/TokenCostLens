@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { openChrome, startApp } from './app.mjs'
+import { openChrome, startApp } from '../tools/app.mjs'
 
 // Dollars per million: input, written for 5 minutes, written for 1 hour, read from cache, output.
 const PRICE = { 'claude-opus-5-6': [4, 5, 8, .2, 20], 'claude-sonnet-5-6': [2, 2.5, 4, .1, 10], 'claude-haiku-4-5': [1, 1.25, 2, .1, 5], 'claude-fable-5-1': [10, 12.5, 20, .25, 50] }

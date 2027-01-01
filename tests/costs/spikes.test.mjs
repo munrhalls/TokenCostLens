@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
-import { overview } from '../costs/data.mjs'
-import { conversations, readAll } from './invent.mjs'
+import { overview } from '../../costs/data.mjs'
+import { conversations, readAll } from '../tools/invent.mjs'
 
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${why}: ${a} is not ${b}`)
 const sum = (list, f) => list.reduce((t, x) => t + f(x), 0)

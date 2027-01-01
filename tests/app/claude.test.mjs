@@ -9,9 +9,9 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { openChrome, startApp } from './app.mjs'
+import { openChrome, startApp } from '../tools/app.mjs'
 
-const REPO = fileURLToPath(new URL('..', import.meta.url)), OPUS = 'claude-opus-5-6'
+const REPO = fileURLToPath(new URL('../..', import.meta.url)), OPUS = 'claude-opus-5-6'
 // Input costs $4 per million and output $20, so 250,000 input is $1 and 100,000 output is $2.
 const prompt = (timestamp, content) => ({ type: 'user', timestamp, cwd: '/work/hidden/garden', message: { role: 'user', content } })
 const call = (timestamp, id, input, output) => ({ type: 'assistant', timestamp, cwd: '/work/hidden/garden', requestId: 'r' + id, message: { id, model: OPUS, content: [], usage: { input_tokens: input, output_tokens: output } } })

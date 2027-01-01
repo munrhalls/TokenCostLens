@@ -14,7 +14,7 @@ It opens a page in your browser. It needs Node 22 or later, no account and no se
 
 ![The Costs page for Claude Code: the total at API list price, the split between models, what went to cache reads, output and cache writes, and the cost of each thinking effort](docs/screenshot.png)
 
-[Watch the 40-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [How it is built](docs/ARCHITECTURE.md)
+[Watch the 46-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [How it is built](docs/ARCHITECTURE.md)
 
 All pictures and amounts here are made from invented conversations.
 

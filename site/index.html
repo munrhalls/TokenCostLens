@@ -132,7 +132,8 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
     --title: clamp(18px, min(6.6vw, 7.5svh), 32px);
     --gap: clamp(6px, calc((100svh - 340px) / 16), 24px);
     --shape: 1.626;
-    --fit: min(var(--col), calc((100svh - var(--head) - 1.2 * var(--title) - 2 * var(--gap) - var(--bars) - 8px) * var(--shape)));
+    --rail: 0px;
+    --fit: min(100vw, calc((100svh - var(--head) - 1.2 * var(--title) - 2 * var(--gap) - var(--bars) - 4px) * var(--shape) + var(--rail)));
   }
   .appbar, .appbar .col { height: var(--head); }
   .appbar .col { gap: 8px; }
@@ -144,7 +145,8 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   main { display: flex; flex-direction: column; }
   .intro { display: contents; }
   h1 { margin: var(--gap) 0; font-size: var(--title); text-align: center; text-wrap: balance; }
-  figure { order: 1; width: var(--fit); margin: 0 auto; }
+  /* Edge to edge. */
+  figure { order: 1; align-self: center; width: var(--fit); margin: 0 -16px; border-radius: 0; }
   .go { order: 2; margin-top: 24px; padding: 10px 28px; font-size: 20px; }
   .runs { order: 3; }
   #run { order: 4; margin-top: 48px; padding: 48px 0 72px; }
@@ -171,22 +173,37 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   video { aspect-ratio: 4 / 5; }
   figure:fullscreen video { width: min(100vw, calc((100vh - 92px) * .8)); }
 }
-/* A very small movie: play, full screen and the label, without the chapters. */
-@container (max-width: 260px) { figure:not(:fullscreen) #chapters { visibility: hidden; } figure:not(:fullscreen) #chapters button { display: none; } }
 /* On its side, with room for it: the title and the button stand beside the movie. */
 @media (min-width: 561px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
   :root {
-    --between: 24px;
-    --fit: min(calc(var(--col) - var(--between) - 196px), calc((100svh - var(--head) - var(--bars) - 12px) * 1.626));
-    --title: clamp(22px, calc((100vw - var(--side) - var(--between) - var(--fit)) / 7.5), 36px);
+    --head: 40px;
+    --between: 20px;
+    --fit: min(calc(var(--col) - var(--between) - 172px), calc((100svh - var(--head) - var(--bars) - 8px) * 1.626 + var(--rail)));
+    --words: calc(var(--col) - var(--between) - var(--fit));
+    --title: clamp(22px, calc(var(--words) / 7.5), 36px);
   }
   main { display: grid; grid-template-columns: minmax(0, 1fr) var(--fit); column-gap: var(--between); align-items: center; }
   .intro { display: block; padding: 0; }
   h1 { margin: 0; text-align: left; }
-  .go { box-sizing: border-box; width: 100%; margin: 16px 0 0; padding: 10px 0; text-align: center; font-size: clamp(14px, calc((100vw - var(--side) - var(--between) - var(--fit)) / 13), 20px); }
+  figure { margin: 0; border-radius: 10px; }
+  .go { box-sizing: border-box; width: 100%; margin: 16px 0 0; padding: 10px 0; text-align: center; font-size: clamp(14px, calc(var(--words) / 13), 20px); }
   .runs { margin-top: 8px; font-size: 14px; }
   #run { grid-column: 1 / -1; }
 }
+/* Where the height is what limits the movie, the controls stand beside it: all the height is the movie's, and the frame is wider. */
+@media (max-width: 560px) and (min-aspect-ratio: 7/10), (min-width: 561px) and (max-width: 1000px) and (max-height: 500px) and (min-aspect-ratio: 2/1) {
+  :root { --bars: 0px; --rail: 36px; --head: 36px; }
+  figure:not(:fullscreen) { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) var(--rail); }
+  figure:not(:fullscreen) video { grid-area: 1 / 1 / 3 / 2; }
+  figure:not(:fullscreen) .controls { grid-area: 1 / 2; flex-direction: column; gap: 4px; height: auto; min-height: 0; padding: 0; }
+  figure:not(:fullscreen) .made { grid-area: 2 / 2; justify-self: center; padding: 4px 0 10px; writing-mode: vertical-rl; }
+  figure:not(:fullscreen) :is(#play, #full) { flex: none; width: 36px; height: 36px; }
+  figure:not(:fullscreen) #chapters { flex-direction: column; gap: 2px; min-height: 0; }
+  figure:not(:fullscreen) #chapters button { min-height: 0; padding: 0 16px; }
+  figure:not(:fullscreen) #chapters i { width: 4px; height: 100%; background-size: 100% calc(var(--done, 0) * 100%); }
+}
+/* Too low for the chapters: play, full screen and the label stay. */
+@media (max-width: 560px) and (max-height: 300px) { figure:not(:fullscreen) #chapters button { display: none; } }
 /* The narrowest phones: the name and the two links, nothing round them. */
 @media (max-width: 380px) {
   .appbar img { display: none; }
@@ -195,6 +212,9 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   #menu a { padding: 8px 0; }
   .go { padding-inline: 20px; font-size: 18px; }
 }
+/* Tablets: smaller margins, and beside the movie the short title needs less room. */
+@media (hover: none) and (pointer: coarse) and (min-width: 701px) and (min-height: 501px) { :root { --side: 48px; } }
+@media (hover: none) and (pointer: coarse) and (min-width: 1001px) and (max-height: 859px) and (min-aspect-ratio: 5/4) { :root { --words: clamp(225px, 22vw, 280px); } }
 /* A tablet with the title above the movie: centred, like the button under it. */
 @media (hover: none) and (pointer: coarse) and (min-width: 701px) and (orientation: portrait), (hover: none) and (pointer: coarse) and (min-width: 1001px) and (min-height: 860px) {
   h1 { text-align: center; }

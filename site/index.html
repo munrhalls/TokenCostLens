@@ -132,8 +132,7 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
     --title: clamp(18px, min(6.6vw, 7.5svh), 32px);
     --gap: clamp(6px, calc((100svh - 340px) / 16), 24px);
     --shape: 1.626;
-    --rail: 0px;
-    --fit: min(100vw, calc((100svh - var(--head) - 1.2 * var(--title) - 2 * var(--gap) - var(--bars) - 4px) * var(--shape) + var(--rail)));
+    --fit: min(100vw, calc((100svh - var(--head) - 1.2 * var(--title) - 2 * var(--gap) - var(--bars) - 4px) * var(--shape)));
   }
   .appbar, .appbar .col { height: var(--head); }
   .appbar .col { gap: 8px; }
@@ -167,8 +166,8 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   #run svg.steps { display: none; }
   ol.steps, ol.steps + .stays { display: block; }
 }
-/* Upright: a tall cut of the same movie, filmed closer, so the app in it can be read. */
-@media (max-width: 700px) and (orientation: portrait) {
+/* Tall screens: a tall cut of the same movie, filmed closer, so the app in it can be read. Shorter ones keep the wide cut: both fill the width. */
+@media (max-width: 700px) and (max-aspect-ratio: 13/20) {
   :root { --shape: .8; }
   video { aspect-ratio: 4 / 5; }
   figure:fullscreen video { width: min(100vw, calc((100vh - 92px) * .8)); }
@@ -178,7 +177,7 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   :root {
     --head: 40px;
     --between: 20px;
-    --fit: min(calc(var(--col) - var(--between) - 172px), calc((100svh - var(--head) - var(--bars) - 8px) * 1.626 + var(--rail)));
+    --fit: min(calc(var(--col) - var(--between) - 172px), calc((100svh - var(--head) - var(--bars) - 8px) * 1.626));
     --words: calc(var(--col) - var(--between) - var(--fit));
     --title: clamp(22px, calc(var(--words) / 7.5), 36px);
   }
@@ -190,20 +189,6 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   .runs { margin-top: 8px; font-size: 14px; }
   #run { grid-column: 1 / -1; }
 }
-/* Where the height is what limits the movie, the controls stand beside it: all the height is the movie's, and the frame is wider. */
-@media (max-width: 560px) and (min-aspect-ratio: 7/10), (min-width: 561px) and (max-width: 1000px) and (max-height: 500px) and (min-aspect-ratio: 2/1) {
-  :root { --bars: 0px; --rail: 36px; --head: 36px; }
-  figure:not(:fullscreen) { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) var(--rail); }
-  figure:not(:fullscreen) video { grid-area: 1 / 1 / 3 / 2; }
-  figure:not(:fullscreen) .controls { grid-area: 1 / 2; flex-direction: column; gap: 4px; height: auto; min-height: 0; padding: 0; }
-  figure:not(:fullscreen) .made { grid-area: 2 / 2; justify-self: center; padding: 4px 0 10px; writing-mode: vertical-rl; }
-  figure:not(:fullscreen) :is(#play, #full) { flex: none; width: 36px; height: 36px; }
-  figure:not(:fullscreen) #chapters { flex-direction: column; gap: 2px; min-height: 0; }
-  figure:not(:fullscreen) #chapters button { min-height: 0; padding: 0 16px; }
-  figure:not(:fullscreen) #chapters i { width: 4px; height: 100%; background-size: 100% calc(var(--done, 0) * 100%); }
-}
-/* Too low for the chapters: play, full screen and the label stay. */
-@media (max-width: 560px) and (max-height: 300px) { figure:not(:fullscreen) #chapters button { display: none; } }
 /* The narrowest phones: the name and the two links, nothing round them. */
 @media (max-width: 380px) {
   .appbar img { display: none; }
@@ -305,8 +290,8 @@ const $ = id => document.getElementById(id), movie = $('movie'), play = $('play'
 // Seconds in the movie.
 const { end, chapters, timer } = {"end":46.25,"chapters":[["The question",0],["Total",2.5],["Cost over time",4.5],["The biggest day",10.5],["More or less",14.5],["Cost spikes",20],["Prompts",22.25],["Calls",25],["The cause",27.75],["Codex",32],["In the terminal",35],["Your turn",42.25]],"timer":{"show":20,"start":20,"stop":30,"hide":32}}
 // The host sends the movie only as a whole, and jumping needs parts of it. So the page loads all of it, then plays it from memory.
-// Upright phones get the tall cut. It has the same seconds, so turning the phone goes on where it was.
-const upright = matchMedia('(max-width: 700px) and (orientation: portrait)'), loaded = {}
+// Tall screens get the tall cut. It has the same seconds, so turning the phone goes on where it was.
+const upright = matchMedia('(max-width: 700px) and (max-aspect-ratio: 13/20)'), loaded = {}
 const load = async () => {
   const name = upright.matches ? 'movie-tall' : 'movie', at = movie.currentTime
   movie.poster = upright.matches ? 'poster-tall.jpg' : 'poster.jpg'

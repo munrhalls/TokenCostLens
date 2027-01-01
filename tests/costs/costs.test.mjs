@@ -127,6 +127,17 @@ test('Every Claude model has the price on Anthropic\'s page.', () => {
   }
 })
 
+// The models above stand in OpenAI's two other tables. This one is from its table of specialized models, read on 1 January 2027.
+test('A model in OpenAI\'s table of specialized models has the prices on its page.', () => {
+  const PAGE = { input: [40, 80], cacheWrite5m: [50, 100], cacheRead: [2, 4], output: [200, 300] } // up to 272,000 tokens, above it
+  const cost = tokens => price({ model: 'gpt-6.2-cyber', tokens: { input: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0, output: 0, ...tokens } }).cost
+  for (const [kind, [short, long]] of Object.entries(PAGE)) {
+    same(cost({ [kind]: 1e5 }), short / 10, kind)
+    if (kind !== 'output') same(cost({ [kind]: 1e6 }), long, kind + ', long prompt')
+  }
+  same(cost({ input: 1e6, output: 1e5 }), 80 + 30, 'output, long prompt')
+})
+
 // Copies the beginning of a conversation into a second, later file, as both tools do when a conversation is continued.
 // Nothing may be added, and the calls must stay in the earlier conversation.
 test('The same call in two files is counted once.', async () => {

@@ -79,7 +79,7 @@ test('A new price counts only for later calls, and the page says whether its pri
   const list = JSON.parse(fs.readFileSync(path.join(REPO, 'prices.json'), 'utf8'))
   list.checked = '2099-01-01T12:00:00.000Z'
   list.models[OPUS] = [{ read: '2026-12-01T12:00:00.000Z', rates: [.2, 5, 8, 4, 20] }, { read: '2026-12-04T12:00:00.000Z', rates: [.4, 10, 16, 8, 40] }]
-  const prices = http.createServer((req, res) => res.end(JSON.stringify(list))).listen(0, '127.0.0.1')
+  const asked = [], prices = http.createServer((req, res) => { asked.push(req); res.end(JSON.stringify(list)) }).listen(0, '127.0.0.1')
   await once(prices, 'listening')
   t.after(() => { prices.closeAllConnections(); prices.close() })
   const fill = home => save(path.join(home, 'claude'), 'talk', PLANT, ONE, TWO)
@@ -96,6 +96,10 @@ test('A new price counts only for later calls, and the page says whether its pri
   // The time slice starts as all time: from the first call to today.
   assert.equal(range, `All time, Dec 3${new Date().getFullYear() === 2026 ? '' : ', 2026'} – ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`)
   assert.match(checked, /^Prices checked .*last change Dec 4, 2026: claude-opus-5-6/)
+  // Getting the prices is all the app itself sends out: a plain download, with nothing about the user or the logs.
+  const PLAIN = ['host', 'connection', 'accept', 'accept-language', 'accept-encoding', 'sec-fetch-mode', 'user-agent']
+  assert.ok(asked.length)
+  for (const { method, url, headers } of asked) assert.deepEqual([method, url, headers['user-agent'], Object.keys(headers).filter(h => !PLAIN.includes(h))], ['GET', '/', 'node', []])
   const [before, , old] = await top(shipped)
   assert.equal(before, '$3.00')
   assert.match(old, /^Newer prices could not be loaded/)

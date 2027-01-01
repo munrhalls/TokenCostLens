@@ -30,6 +30,8 @@ const PAGE = {
   '/page/overview/talk.mjs': ['page/overview/talk.mjs', 'text/javascript'],
   '/page/overview/terms.mjs': ['page/overview/terms.mjs', 'text/javascript'],
   '/page/overview/time.mjs': ['page/overview/time.mjs', 'text/javascript'],
+  '/costs/trends-data.mjs': ['costs/trends-data.mjs', 'text/javascript'],
+  '/page/trends/trends.mjs': ['page/trends/trends.mjs', 'text/javascript'],
   '/page/page.mjs': ['page/page.mjs', 'text/javascript'],
   '/read/lines.mjs': ['read/lines.mjs', 'text/javascript'],
   '/': ['page/index.html', 'text/html'],
@@ -43,6 +45,8 @@ const PAGE = {
   '/page/overview/clean.css': ['page/overview/clean.css', 'text/css'],
   '/page/overview/spikes.css': ['page/overview/spikes.css', 'text/css'],
   '/page/jost-bold.woff2': ['page/jost-bold.woff2', 'font/woff2'],
+  // This day, week and month next to the ones before.
+  '/trends': ['page/trends/index.html', 'text/html'], '/page/trends/trends.css': ['page/trends/trends.css', 'text/css'],
   // How it works, also on the website.
   '/page/how.html': ['page/how.html', 'text/html'], '/page/how.css': ['page/how.css', 'text/css'], '/page/how.js': ['page/how.js', 'text/javascript'],
   // About, also on the website.

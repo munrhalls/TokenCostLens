@@ -1,0 +1,50 @@
+/* The Trends page. Uses the sizes, cards and colours of clean.css: total 32, titles 18, everything else 15. */
+@media (min-width: 900px) {
+html[data-tool] {
+  --tint: #f6dfd4;
+  &[data-tool=codex] { --tint: #dcdff0; }
+  main { padding-top: 12px; padding-bottom: 16px; }
+  main p { margin: 0; }
+  main button { font: inherit; cursor: pointer; }
+  .titled { justify-content: flex-start; margin-bottom: 12px; }
+  .titled h1 { margin: 0; font-weight: 700; letter-spacing: 0; }
+  .meaning { margin: 0 0 12px; }
+  .wait { margin-top: 8px; color: #555; }
+  .periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .period, .anatomy { box-sizing: border-box; min-width: 0; padding: 12px 16px; background: #fff; border: 1px solid var(--rim); border-radius: 8px; line-height: 20px; }
+  .period { cursor: pointer; }
+  .period:hover { border-color: #8c8c8c; }
+  .period.on { border-color: var(--band); box-shadow: 0 0 0 1px var(--band); }
+  .period .line, .anatomy .line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .pick { padding: 0; border: 0; background: none; color: inherit; font-size: 18px; line-height: 24px; font-weight: 700; }
+  .period .reset { padding: 0; border: 0; background: none; text-decoration: underline; }
+  .period .sum { font-size: 32px; line-height: 38px; font-weight: 500; color: var(--band); font-variant-numeric: tabular-nums; }
+  .change { font-weight: 700; white-space: nowrap; }
+  .period .line > span:last-child:not(.change), .count { color: #555; }
+  .period svg { display: block; width: 100%; margin-top: 8px; border-bottom: 1px solid #8c8c8c; }
+  .period rect.hit { fill: transparent; }
+  .period g:hover .hit { fill: #efeeec; }
+  .period .done { fill: #8c8c8c; }
+  .period .rest { fill: #d0d0d0; }
+  .period .on .done { fill: var(--band); }
+  .period .on .rest { fill: var(--tint); }
+  .period .line { white-space: nowrap; }
+  .period .each { margin-top: 12px; flex-wrap: wrap; row-gap: 0; }
+  /* A narrow card has no room for a long total and its change side by side. */
+  @media (width < 1200px) { .period .line:has(.sum) { display: block; } }
+  .each b { font-size: 18px; line-height: 24px; font-weight: 700; }
+  .axis { display: flex; justify-content: space-between; margin-top: 4px; color: #555; }
+  .anatomy { margin-top: 16px; }
+  .lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 8px; }
+  .lists h3 { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 15px; line-height: 20px; }
+  .lists small { font-size: 15px; font-weight: 400; color: #555; }
+  .part { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; gap: 4px; line-height: 22px; margin-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .alone .part { grid-template-columns: minmax(0, 1fr) auto; padding-right: 6px; }
+  .alone .part small { display: none; }
+  .part i { position: absolute; inset: 0 auto 0 0; background: var(--tint); border-radius: 2px; }
+  .part > :not(i) { position: relative; }
+  .part span { padding-left: 6px; }
+  .part b { font-weight: 500; }
+  .part small { text-align: right; }
+}
+}

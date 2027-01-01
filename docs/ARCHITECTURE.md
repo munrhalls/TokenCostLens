@@ -5,6 +5,7 @@ A local Node program that reads the logs of Claude Code and Codex CLI, prices ev
 ## The path of a number
 
 ```mermaid
+%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 40}}}%%
 flowchart TB
   subgraph disk [Your disk]
     A[Claude Code traces]
@@ -23,6 +24,7 @@ flowchart TB
   C -->|records| S
   S -->|one JSON line per trace| P
   C -->|records| T
+  C ~~~ K
   K["costs/<br>prices and totals"] -.->|same code| P
   K -.->|same code| T
 ```

@@ -1,9 +1,9 @@
 // Checks the thinking effort chart's amounts: each call counts once, at the level its own trace names.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { overview } from '../page/overview/data.mjs'
-import { readClaude } from '../read-claude.mjs'
-import { readCodex } from '../read-codex.mjs'
+import { overview } from '../costs/data.mjs'
+import { readClaude } from '../read/read-claude.mjs'
+import { readCodex } from '../read/read-codex.mjs'
 
 const text = lines => lines.map(l => JSON.stringify({ timestamp: '2026-12-01T09:00:00.000Z', ...l })).join('\n')
 const amounts = side => Object.fromEntries(Object.entries(side.effort).map(([level, models]) => [level,

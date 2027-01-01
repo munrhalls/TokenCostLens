@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { list } from '../../prices.mjs'
+import { list } from '../../costs/prices.mjs'
 import { call, jsonl, prompt } from './trace.mjs'
 
 function priceChange(change) {

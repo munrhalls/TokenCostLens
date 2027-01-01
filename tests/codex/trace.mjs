@@ -1,5 +1,5 @@
 // Invented Codex JSONL. The CLI and reader tests use the same event format.
-import { readCodex } from '../../read-codex.mjs'
+import { readCodex } from '../../read/read-codex.mjs'
 
 export const jsonl = rows => rows.map(row => JSON.stringify(row)).join('\n')
 export const trace = (rows, file = 'example.jsonl') => readCodex(jsonl(rows), file)

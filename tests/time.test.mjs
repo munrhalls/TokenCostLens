@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import * as fc from 'fast-check'
-import { overview, peakDay, peakHour } from '../page/overview/data.mjs'
+import { overview, peakDay, peakHour } from '../costs/data.mjs'
 import { openChrome, startApp } from './app.mjs'
 import { conversations, readAll } from './invent.mjs'
 

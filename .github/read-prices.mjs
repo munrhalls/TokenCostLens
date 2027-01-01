@@ -2,7 +2,7 @@
 // Anything unexpected on a page stops it with an error and the list stays as it is: GitHub then mails the owner.
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { valid } from '../prices.mjs'
+import { valid } from '../costs/prices.mjs'
 
 const PAGES = { claude: 'https://platform.claude.com/docs/en/about-claude/pricing.md', codex: 'https://developers.openai.com/api/docs/pricing.md' }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)

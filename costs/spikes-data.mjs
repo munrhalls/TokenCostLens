@@ -1,6 +1,6 @@
 // Finds the cost spikes at four levels. A spike costs at least 5x the average of its level.
 // Every level holds the same calls, so every level adds up to the same total. No page access here.
-import { usd } from './unit.mjs'
+import { usd } from './amounts.mjs'
 
 export const TIMES = 5
 const COLUMNS = 160 // few enough for columns that are easy to see and click

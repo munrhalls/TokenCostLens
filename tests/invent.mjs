@@ -1,7 +1,7 @@
 // Invents traces for the tests: random conversations, written out as the raw text both tools would write.
 import * as fc from 'fast-check'
-import { readClaude } from '../read-claude.mjs'
-import { readCodex } from '../read-codex.mjs'
+import { readClaude } from '../read/read-claude.mjs'
+import { readCodex } from '../read/read-codex.mjs'
 
 export const MODELS = {
   claude: ['claude-opus-5-6', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-4-5-20251101', 'claude-sonnet-4-6', 'claude-fable-5-1', 'an-unknown-model'],

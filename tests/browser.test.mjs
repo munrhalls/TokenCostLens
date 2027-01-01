@@ -6,8 +6,8 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
-import { price } from '../costs.mjs'
-import { cut } from '../read-claude.mjs'
+import { price } from '../costs/costs.mjs'
+import { cut } from '../read/lines.mjs'
 import { textOf, write } from './invent.mjs'
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))

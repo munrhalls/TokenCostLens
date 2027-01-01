@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { overview } from '../../page/overview/data.mjs'
+import { overview } from '../../costs/data.mjs'
 import { call, prompt, trace } from './trace.mjs'
 
 // Codex can write usage before the first user message of a turn, or compact in a turn of its own.

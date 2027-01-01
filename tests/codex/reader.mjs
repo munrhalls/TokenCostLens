@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { build } from '../../costs.mjs'
+import { build } from '../../costs/costs.mjs'
 import { call, prompt, trace } from './trace.mjs'
 
 test('A resumed trace keeps the original project and user even if another session header follows.', () => {

@@ -2,7 +2,8 @@
 // Every number on it is worked out from the traces of this computer, except where it says otherwise.
 import { openDialog } from './dialog.mjs'
 import { el, pct } from './dom.mjs'
-import { dollars, number, SPREAD, WEIGHT } from './unit.mjs'
+import { dollars, number } from '../../costs/amounts.mjs'
+import { SPREAD, WEIGHT } from '../../costs/quota.mjs'
 
 const NAMES = { chat: 'Chat', print: 'claude -p', agent: 'Subagents' }
 const KINDS = ['Cache read', 'Cache write, 5min', 'Cache write, 1h', 'Input', 'Output', 'Web searches']

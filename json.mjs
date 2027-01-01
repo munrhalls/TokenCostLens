@@ -1,8 +1,8 @@
 // What --json prints: a short form of what build() returns. No sums of its own.
 // No prompt text, no conversation titles, no full paths: an agent that reads this sends it to its provider.
-import { build } from './costs.mjs'
-import { list, refresh } from './prices.mjs'
-import { readTraces } from './server.mjs'
+import { build } from './costs/costs.mjs'
+import { list, refresh } from './costs/prices.mjs'
+import { readTraces } from './read/traces.mjs'
 
 export function summary({ claude, codex }) {
   const side = s => {

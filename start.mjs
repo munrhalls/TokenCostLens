@@ -64,8 +64,8 @@ if (!help && (quota && !prints || json && command)) {
 
 const failed = e => stop(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Leave out --port to get a free one.' : 'TokenCostLens could not start: ' + e.message)
 if (help) console.log(HELP)
-else if (json) import('./json.mjs').then(m => m.printJson()).catch(failed)
-else if (prints) import('./print.mjs').then(m => m.print(command, quota)).catch(failed)
+else if (json) import('./terminal/json.mjs').then(m => m.printJson()).catch(failed)
+else if (prints) import('./terminal/print.mjs').then(m => m.print(command, quota)).catch(failed)
 else import('./server.mjs').then(m => m.serve(port)).then(at => {
   const url = 'http://127.0.0.1:' + at + '/', costs = url + 'costs' + (command === 'open' ? '?time=today' : '')
   console.log('TokenCostLens: ' + costs)

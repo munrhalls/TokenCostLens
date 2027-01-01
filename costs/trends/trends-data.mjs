@@ -26,10 +26,12 @@ export function samePoint(p, now) {
 }
 
 // The prompts you typed, each at the time of its first call. Codex's reader counts them per call, because one of its turns can hold several.
+// `queued`: how many you sent while Claude worked, that this call is the first to answer.
 export function typed(calls) {
   const turns = new Map(), counted = []
   for (const c of calls) {
     if (c.typed !== undefined) { if (c.time) counted.push(...Array(c.typed).fill(c.time)); continue }
+    if (c.queued && c.time) counted.push(...Array(c.queued).fill(c.time))
     const key = turnOf(c)
     if (!key || !c.time) continue
     const t = turns.get(key) ?? { time: c.time, you: false }

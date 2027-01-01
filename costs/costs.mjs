@@ -102,7 +102,7 @@ function side(records, tool) {
       const call = {
         id: id + '/' + number, conversation: id, session: r.session || id, number, file, line: raw.line, model: raw.model, effort: raw.effort ?? '', by: raw.by, tokens: raw.tokens, fields: raw.fields ?? {}, cost: p.cost,
         prompt: prompt?.text ? prompt : null,
-        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, priceRead: p.read, stop: raw.stop, events: raw.events, results: raw.results, did: raw.did, before, typed: raw.typed, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
+        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, priceRead: p.read, stop: raw.stop, events: raw.events, results: raw.results, did: raw.did, before, typed: raw.typed, queued: raw.queued, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
       }
       last[at] = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h, input: raw.tokens.input,
         // Seconds the cache lives: a call that only reads keeps the life of the write before it.

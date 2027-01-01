@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
-import { readClaude, readOpenai, update } from '../.github/read-prices.mjs'
-import { build, price, priceNews } from '../costs/costs.mjs'
-import { list, refresh, valid } from '../costs/prices.mjs'
-import { conversations, MODELS, readAll } from './invent.mjs'
+import { readClaude, readOpenai, update } from '../../.github/read-prices.mjs'
+import { build, price, priceNews } from '../../costs/costs.mjs'
+import { list, refresh, valid } from '../../costs/prices.mjs'
+import { conversations, MODELS, readAll } from '../tools/invent.mjs'
 
 const NOW = '2027-02-03T14:17:00.000Z', at = Date.parse(NOW), OPUS = 'claude-opus-5-6'
 const shipped = structuredClone(list), fresh = () => structuredClone(shipped)

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { build } from '../costs/costs.mjs'
-import { codexQuota, convert, quotaOf } from '../costs/quota.mjs'
-import { call as codexCall, jsonl, prompt as codexPrompt, trace } from './codex/trace.mjs'
-import { readClaude } from '../read/read-claude.mjs'
-import { openChrome, startApp } from './app.mjs'
-import { textOf, write } from './invent.mjs'
+import { build } from '../../costs/costs.mjs'
+import { codexQuota, convert, quotaOf } from '../../costs/quota.mjs'
+import { call as codexCall, jsonl, prompt as codexPrompt, trace } from '../tools/codex-trace.mjs'
+import { readClaude } from '../../read/read-claude.mjs'
+import { openChrome, startApp } from '../tools/app.mjs'
+import { textOf, write } from '../tools/invent.mjs'
 
 const T = Date.parse('2026-12-01T10:00:00Z'), H = 3600000, iso = t => new Date(t).toISOString()
 const ask = t => ({ type: 'user', timestamp: iso(t), message: { content: 'Do it' }, promptSource: 'typed' })

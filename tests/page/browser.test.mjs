@@ -1,3 +1,4 @@
+// Clicks through the older screens in every browser, down to each call, and writes down every request.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -6,11 +7,11 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit } from 'playwright'
-import { price } from '../costs/costs.mjs'
-import { cut } from '../read/lines.mjs'
-import { textOf, write } from './invent.mjs'
+import { price } from '../../costs/costs.mjs'
+import { cut } from '../../read/lines.mjs'
+import { textOf, write } from '../tools/invent.mjs'
 
-const REPO = fileURLToPath(new URL('..', import.meta.url))
+const REPO = fileURLToPath(new URL('../..', import.meta.url))
 const call = (id, output, model) => ({ kind: 'call', id, model, read: 20000, write5m: 0, write1h: 0, input: 900, output, twice: false, fast: false, us: false, searches: 0 })
 
 const LONG = ', then count again'.repeat(300) + ' and stop'

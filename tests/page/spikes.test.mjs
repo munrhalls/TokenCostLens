@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { openChrome, startApp } from './app.mjs'
-import { textOf, write } from './invent.mjs'
+import { openChrome, startApp } from '../tools/app.mjs'
+import { textOf, write } from '../tools/invent.mjs'
 
 test('A kind of spike opens in place, a spike opens in view, and Close returns to it.', async t => {
   // 30 calls: one with a large output and one with a large cache write are the only spikes.

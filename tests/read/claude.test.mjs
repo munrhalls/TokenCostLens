@@ -2,7 +2,7 @@
 // The lines have the form Claude Code writes; only the words are invented.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readClaude } from '../read/read-claude.mjs'
+import { readClaude } from '../../read/read-claude.mjs'
 
 const trace = (...lines) => readClaude(lines.map(l => JSON.stringify(l)).join('\n'), '/a/one.jsonl')
 const user = (content, more) => ({ type: 'user', message: { role: 'user', content }, ...more })

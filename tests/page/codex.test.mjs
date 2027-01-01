@@ -1,9 +1,10 @@
+// Opens the Costs page on an invented Codex trace and clicks from a day down to one call.
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
-import { openChrome, startApp } from './app.mjs'
-import { call, jsonl, prompt } from './codex/trace.mjs'
+import { openChrome, startApp } from '../tools/app.mjs'
+import { call, jsonl, prompt } from '../tools/codex-trace.mjs'
 
 test('Codex opens the most expensive call in the selected day and shows its cache math and trace.', async t => {
   const usage = { input_tokens: 12000, cached_input_tokens: 8000, cache_write_input_tokens: 3000, output_tokens: 500 }

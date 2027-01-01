@@ -6,18 +6,21 @@ const sum = l => l.reduce((a, b) => a + b, 0)
 // `split`: dollars by model, then by kind of cost. `has` chooses the models.
 export const costOf = (split, has) => sum(Object.entries(split).filter(([k]) => has(k)).map(([, kinds]) => sum(Object.values(kinds))))
 
-// Up to three groups: Opus, Sonnet and Haiku, or the biggest two and the rest when there are more. `label` is the colour of the name beside the pie.
+// Up to three groups: Opus, Sonnet and Haiku, or the biggest two and the rest when there are more. A family without a name here is Other. `label` is the colour of the name beside the pie.
 export function claudeModels(split) {
   const all = [
     { name: 'Opus', color: TOOLS.claude.color, has: m => /opus/.test(m) },
     { name: 'Sonnet', color: '#54200b', has: m => /sonnet/.test(m) },
     { name: 'Haiku', color: '#dd8058', label: '#b4532c', has: m => /haiku/.test(m) },
-    { name: 'Fable', color: '#7a6a62', has: m => !/opus|sonnet|haiku/.test(m) },
+    { name: 'Fable', color: '#7a6a62', has: m => /fable/.test(m) },
+    { name: 'Mythos', color: '#4b5a5e', has: m => /mythos/.test(m) },
+    { name: 'Other', color: '#8c8c8c', has: m => !/opus|sonnet|haiku|fable|mythos/.test(m) },
   ]
   const used = all.map(m => [m, costOf(split, m.has)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([m]) => m)
-  if (!used.includes(all[3])) return all.slice(0, 3)
+  if (!used.some(m => all.indexOf(m) > 2)) return all.slice(0, 3)
   if (used.length < 4) return used
-  return [...used.slice(0, 2), { name: 'Other', color: '#dd8058', label: '#b4532c', has: m => !used[0].has(m) && !used[1].has(m) }]
+  const top = used.filter(m => m.name !== 'Other').slice(0, 2)
+  return [...top, { name: 'Other', color: '#dd8058', label: '#b4532c', has: m => !top.some(t => t.has(m)) }]
 }
 // gpt-6.3-astra is Astra, gpt-5.4 is GPT-5.4.
 export const codexName = model => {

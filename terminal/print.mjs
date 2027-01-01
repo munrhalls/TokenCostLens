@@ -54,11 +54,15 @@ async function current(name) {
   let files
   await read(all => { files = all.filter(f => talkOf(f) === nameOf(f)); return [] })
   let unanswered
-  for (const f of files) {
-    const [r] = await read(() => [f])
-    if (!r.calls.length || !r.prompts.some(p => p.from === 'you')) continue
-    if (name !== 'last' || promptsOf(built([r])[r.tool], r.session || nameOf(r), r.file).done) return { r, sure: false, skipped: !!unanswered }
-    unanswered ??= { r, sure: false }
+  // Each batch is twice the one before: scripts can leave hundreds of newer conversations, and every read has to start its workers.
+  for (let from = 0, size = 4; from < files.length; from += size, size *= 2) {
+    const batch = files.slice(from, from + size), records = new Map((await read(() => batch)).map(r => [r.file, r]))
+    for (const { file } of batch) {
+      const r = records.get(file)
+      if (!r.calls.length || !r.prompts.some(p => p.from === 'you')) continue
+      if (name !== 'last' || promptsOf(built([r])[r.tool], r.session || nameOf(r), r.file).done) return { r, sure: false, skipped: !!unanswered }
+      unanswered ??= { r, sure: false }
+    }
   }
   return unanswered
 }

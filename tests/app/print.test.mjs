@@ -116,6 +116,9 @@ test('last skips a prompt still running and counts subagents; chat counts all; a
   const outside = tcl(home, 'last')
   assert.match(outside.stdout, /^\$16\.00  “Elsewhere”/)
   assert.match(outside.stdout, /This is the newest conversation/)
+  // Newer ones that a script started, more than one batch of them, are passed over.
+  for (let i = 1; i < 8; i++) save(home, `claude/projects/a/script-${i}.jsonl`, { ...prompt(now + i, 'Scripted'), promptSource: 'sdk' }, call(now + i, 'script' + i, 32))
+  assert.equal(tcl(home, 'last').stdout, outside.stdout)
 })
 
 test('A call without a price is never passed over: last shows its prompt, and every print says it is not priced.', t => {

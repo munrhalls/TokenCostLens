@@ -1,6 +1,6 @@
 {
   "name": "tokencostlens",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "See what Claude Code and Codex CLI cost: today, this week, the last prompt or any conversation, in dollars or as a share of your 5-hour limit. In the terminal or the browser, on your computer only.",
   "keywords": [
     "claude-code",

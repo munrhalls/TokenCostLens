@@ -40,13 +40,13 @@ test('Pages without a change add nothing but the time of the check.', () => {
 
 // Random logs, then up to 4 price changes in a row, at random moments and also exactly at a call. After each change every call before it
 // must cost the same to the last digit, and every call after it must cost what a list with only the new prices says.
-test('No price change, however many, ever changes the cost of an earlier call.', t => {
+test('No price change, however many, ever changes the cost of an earlier call.', async t => {
   t.after(reset)
   const YEAR = 365 * 86400000, names = Object.keys(shipped.models).filter(n => [...MODELS.claude, ...MODELS.codex].some(m => m.startsWith(n)))
   const change = fc.record({ call: fc.nat(), late: fc.constantFrom(0, 1, 3600000), models: fc.subarray(names, { minLength: 1 }), by: fc.constantFrom(.5, .75, 1.25, 3), fast: fc.boolean() })
   const costs = records => { const x = build(records); return new Map([x.claude, x.codex].flatMap(s => [...s.calls, ...s.incomplete.noPrompt, ...s.incomplete.noPrice]).map(c => [c.id, c])) }
   let earlier = 0, later = 0
-  fc.assert(fc.property(conversations, fc.array(change, { minLength: 1, maxLength: 4 }), (talks, changes) => {
+  await fc.assert(fc.property(conversations, fc.array(change, { minLength: 1, maxLength: 4 }), (talks, changes) => {
     reset()
     const records = readAll(talks)
     for (const r of records) for (const c of r.calls) c.time += YEAR // the invented calls are from before the first list

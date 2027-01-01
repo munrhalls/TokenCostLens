@@ -7,8 +7,8 @@ import { conversations, readAll } from '../tools/invent.mjs'
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`)
 
-test('Any cuts through the time add up to the whole, and a call keeps its number, prompts, call before and cost.', () => {
-  fc.assert(fc.property(conversations, fc.array(fc.nat(1000), { minLength: 1, maxLength: 3 }), (list, cuts) => {
+test('Any cuts through the time add up to the whole, and a call keeps its number, prompts, call before and cost.', async () => {
+  await fc.assert(fc.property(conversations, fc.array(fc.nat(1000), { minLength: 1, maxLength: 3 }), (list, cuts) => {
     const records = readAll(list)
     for (const [tool, side] of Object.entries(overview(records))) {
       if (!side.calls.length) continue
@@ -41,9 +41,9 @@ test('No peaks from missing prices, missing times or a single burst', () => {
   assert.equal(peakDay(calls, { from: time, to: time + 3600000 }), null)
 })
 
-test('Rolling hour agrees with exhaustive search and opens the same total inside the range', () => {
+test('Rolling hour agrees with exhaustive search and opens the same total inside the range', async () => {
   const hour = 3600000, from = 100000000, to = from + 4 * hour
-  fc.assert(fc.property(fc.array(fc.record({ time: fc.integer({ min: from - hour, max: to + hour }), cost: fc.integer({ min: 1, max: 100 }) })), calls => {
+  await fc.assert(fc.property(fc.array(fc.record({ time: fc.integer({ min: from - hour, max: to + hour }), cost: fc.integer({ min: 1, max: 100 }) })), calls => {
     const active = calls.filter(c => c.time >= from && c.time < to)
     const best = peakHour(calls, { from, to }, to)
     const times = active.map(c => c.time)

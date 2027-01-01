@@ -8,8 +8,8 @@ import { conversations, readAll } from '../tools/invent.mjs'
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${why}: ${a} is not ${b}`)
 const sum = (list, f) => list.reduce((t, x) => t + f(x), 0)
 
-test('Every level adds up to the total, and exactly the items at 5x the average or more are spikes.', () => {
-  fc.assert(fc.property(conversations, list => {
+test('Every level adds up to the total, and exactly the items at 5x the average or more are spikes.', async () => {
+  await fc.assert(fc.property(conversations, list => {
     for (const side of Object.values(overview(readAll(list)))) {
       if (!side.total) continue
       const { total, levels } = side.spikes

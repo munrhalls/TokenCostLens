@@ -48,6 +48,17 @@ h1 { margin: 0; font-size: clamp(28px, calc(var(--col) / 21.6), var(--title)); f
 h1 em { white-space: nowrap; }
 .go { display: block; width: fit-content; margin: calc(var(--gap) / 2) auto 0; padding: 12px 36px; border-radius: 99px; background: #fff; color: #000; font-size: 24px; font-weight: 500; line-height: 1.3; text-decoration: none; }
 /* The movie's frame: the clock and where you are on top, play and progress at the bottom. */
+.send { display: none; border: 0; font-family: inherit; cursor: pointer; }
+.runs { display: none; margin: 12px 0 0; text-align: center; text-wrap: balance; color: #b4b4b4; }
+/* The drawing as a list, for phones. */
+ol.steps { display: none; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+ol.steps li { position: relative; padding: 0 0 28px 48px; counter-increment: step; }
+ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 99px; background: #fff; color: #000; text-align: center; line-height: 30px; font-weight: 500; }
+ol.steps li:not(:last-child)::after { content: ''; position: absolute; left: 14px; top: 36px; bottom: 6px; width: 2px; background: #666; }
+ol.steps b { display: block; font-size: 20px; line-height: 30px; font-weight: 500; }
+ol.steps span { color: #d4d4d4; }
+.stays { margin: 0; padding: 20px; border: 1px solid #333; border-radius: 10px; }
+ol.steps + .stays { display: none; }
 figure { container-type: inline-size; margin: 0; overflow: hidden; border-radius: 10px; background: #1f1f1f; }
 video { display: block; width: 100%; height: auto; aspect-ratio: 1008 / 620; cursor: pointer; }
 .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 48px; padding: 0 16px 0 10px; }
@@ -117,6 +128,69 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   .go { margin-top: 20px; padding: 9px 28px; font-size: 21px; }
   .cta code, .cta button { padding: 12px 14px; font-size: 16px; white-space: nowrap; }
   .cta button { width: 84px; padding-inline: 0; }
+  #run { margin-top: 48px; padding: 40px 0 72px; }
+  h2 { margin-bottom: 32px; }
+  #run svg.steps { display: none; }
+  ol.steps, ol.steps + .stays { display: block; }
+}
+/* Phones, upright: a tall cut of the same movie, filmed closer, so the app in it can be read. */
+@media (max-width: 700px) and (orientation: portrait) {
+  :root { --side: 32px; }
+  .appbar img { width: 36px; height: 36px; }
+  .appbar .col { flex-wrap: nowrap; gap: 8px; padding: 4px 0; }
+  .brand b { font-size: clamp(15px, 4.6vw, 20px); letter-spacing: .05em; }
+  .brand span { display: none; }
+  #menu a { padding: 5px 9px; white-space: nowrap; }
+  .intro { padding: 12px 0 16px; }
+  h1 { font-size: clamp(22px, 6.6vw, 30px); }
+  /* The title and the whole movie fit the first screen, the button follows. */
+  main { display: flex; flex-direction: column; }
+  .intro { display: contents; }
+  h1 { margin: 8px 0 12px; }
+  figure { order: 1; }
+  .go, .send { order: 2; }
+  .runs { order: 3; }
+  #run { order: 4; }
+  video { aspect-ratio: 4 / 5; }
+  .bar { height: 40px; }
+  figure:fullscreen video { width: min(100vw, calc((100vh - 92px) * .8)); }
+}
+@media (max-width: 350px) {
+  #menu { font-size: 12px; }
+  #menu a { padding: 5px 6px; }
+  .go { padding-inline: 20px; font-size: 19px; }
+}
+/* Phones on their side: the movie takes the height there is, the header is one slim row. */
+@media (min-width: 501px) and (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --side: 32px;
+    --words: clamp(170px, 27vw, 260px);
+    --between: 20px;
+    --movie: max(300px, calc((100svh - 44px - 72px - 8px) * 1.626));
+    --col: min(calc(100vw - var(--side)), calc(var(--words) + var(--between) + var(--movie)));
+  }
+  .appbar, .appbar .col { height: 44px; padding: 0; flex-wrap: nowrap; }
+  .appbar img { width: 32px; height: 32px; }
+  .brand b { font-size: 19px; }
+  .brand span { display: none; }
+  #menu { margin-left: auto; }
+  #menu a { padding: 3px 12px; }
+  main { display: grid; grid-template-columns: var(--words) minmax(0, 1fr); column-gap: var(--between); align-items: center; }
+  .intro { padding: 0; }
+  h1 { font-size: clamp(19px, calc(var(--words) / 9.2), 28px); }
+  h1 br { display: none; }
+  .go { box-sizing: border-box; width: 100%; margin: 16px 0 0; padding: 10px 0; text-align: center; font-size: 17px; }
+  figure { margin: 0; }
+  .bar { height: 32px; }
+  .controls { height: 40px; }
+  #timer { line-height: 26px; }
+  #run { grid-column: 1 / -1; margin-top: 40px; padding: 40px 0 72px; }
+}
+/* No mouse: a phone or a tablet, where the app can't run. The button sends the page to the computer instead. */
+@media (hover: none) and (pointer: coarse) {
+  a.go { display: none; }
+  button.go { display: block; }
+  .runs { display: block; }
 }
 </style>
 </head>
@@ -126,6 +200,8 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 <div class="intro">
 <h1>See your biggest token dollar costs <br>in Claude Code and Codex, <em>easily and fast</em></h1>
 <a class="go" href="#run">See your biggest costs</a>
+<button class="go send" type="button">Send it to my computer</button>
+<p class="runs">It runs on your computer: Mac, Windows or Linux.</p>
 </div>
 <figure data-paused>
 <div class="bar"><p id="timer" aria-hidden="true"></p><p id="caption"></p><p class="made">Example data</p></div>
@@ -177,6 +253,12 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
  <path transform="translate(818 230)" d="M34 96C12 96 0 81 0 65C0 50 12 38 28 37C32 16 50 2 73 2C97 2 116 19 118 41C136 42 148 53 148 69C148 85 136 96 118 96Z" fill="#111" stroke="#8c8c8c" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
  <g text-anchor="middle"><text x="880" y="366" font-size="22" font-weight="500" fill="#fff">Nothing is sent out</text><text x="880" y="398" font-size="17" fill="#d4d4d4">Works without internet:</text><text x="880" y="418" font-size="17" fill="#d4d4d4">once the page is open, turn</text><text x="880" y="438" font-size="17" fill="#d4d4d4">it off, reload and see.</text></g>
 </svg>
+<ol class="steps">
+<li><b>Downloads the app from npm</b><span>And the public price list.</span></li>
+<li><b>Reads your logs</b><span>Claude Code and Codex. Changes nothing in them.</span></li>
+<li><b>Shows your costs</b><span>In your browser.</span></li>
+</ol>
+<p class="stays"><b>Everything stays on your computer.</b> Nothing is sent out.</p>
 <div class="cta"><code>npx -y tokencostlens</code><button type="button" onclick="navigator.clipboard.writeText('npx -y tokencostlens').then(() => this.textContent = 'Copied')">Copy</button></div>
 <p class="note">Paste it in a terminal. It needs Node 22 or later.</p>
 <p class="note">Only want a number? <code>npx tokencostlens today</code> prints today’s cost in the terminal, <code>last</code> your last prompt’s.</p>
@@ -189,7 +271,17 @@ const $ = id => document.getElementById(id), movie = $('movie'), play = $('play'
 // Seconds in the movie.
 const { end, chapters, timer } = {"end":40,"chapters":[["The question",0],["Total",2.5],["Cost over time",4.5],["The biggest day",10.5],["Cost spikes",14.25],["Prompts",16.5],["Calls",19.25],["The cause",22],["Codex",26.25],["In the terminal",29.25],["Your turn",36]],"timer":{"show":14.25,"start":14.25,"stop":24.25,"hide":26.25}}
 // The host sends the movie only as a whole, and jumping needs parts of it. So the page loads all of it, then plays it from memory.
-fetch('movie.mp4').then(r => r.blob()).then(b => { movie.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); if (seen && !theirs) movie.play().catch(() => {}) })
+// Upright phones get the tall cut. It has the same seconds, so turning the phone goes on where it was.
+const upright = matchMedia('(max-width: 700px) and (orientation: portrait)'), loaded = {}
+const load = async () => {
+  const name = upright.matches ? 'movie-tall' : 'movie', at = movie.currentTime
+  movie.poster = upright.matches ? 'poster-tall.jpg' : 'poster.jpg'
+  const url = await (loaded[name] ??= fetch(name + '.mp4').then(r => r.blob()).then(b => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))))
+  if (name !== (upright.matches ? 'movie-tall' : 'movie') || movie.src === url) return
+  movie.src = url
+  movie.currentTime = at
+  if (seen && !theirs) movie.play().catch(() => {})
+}
 const marks = chapters.map(([name, from], i) => {
   const b = document.createElement('button')
   b.type = 'button'
@@ -223,8 +315,17 @@ full.hidden = !document.fullscreenEnabled && !movie.webkitEnterFullscreen
 full.onclick = movie.ondblclick = () => document.fullscreenElement ? document.exitFullscreen() : frame.requestFullscreen ? frame.requestFullscreen().catch(() => {}) : movie.webkitEnterFullscreen?.()
 document.onfullscreenchange = () => { full.ariaLabel = full.title = document.fullscreenElement ? 'Exit full screen' : 'Full screen' }
 let seen = false
+load()
+upright.onchange = load
 changed()
 new IntersectionObserver(([e]) => { seen = e.intersectionRatio >= .5; if (!theirs && movie.src) seen ? movie.play().catch(() => {}) : movie.pause() }, { threshold: [0, .5] }).observe(movie)
+// The phone's own share menu. Without one, the address is copied.
+document.querySelector('.send').onclick = async e => {
+  const b = e.currentTarget, url = 'https://tokencostlens.com/'
+  if (navigator.share) return navigator.share({ title: 'TokenCostLens', text: 'Open this on the computer:', url }).catch(() => {})
+  await navigator.clipboard.writeText(url)
+  b.textContent = 'Link copied'
+}
 </script>
 </body>
 </html>

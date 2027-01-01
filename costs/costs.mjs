@@ -1,6 +1,6 @@
 // Every price and every sum. Runs in the browser and in Node.
 import { list } from './prices.mjs'
-import { lastPart, NO_FOLDER } from './words.mjs'
+import { folderName, lastPart } from './words.mjs'
 
 export const PRICE_PAGE = {
   claude: ['Anthropic’s price list', 'https://platform.claude.com/docs/en/about-claude/pricing'],
@@ -138,7 +138,7 @@ function side(records, tool) {
   const folders = new Map()
   for (const c of conversations) folders.has(c.cwd) ? folders.get(c.cwd).push(c) : folders.set(c.cwd, [c])
   const projects = [...folders].map(([cwd, list]) => ({
-    name: cwd ? lastPart(cwd) ?? cwd : NO_FOLDER, cwd, total: sum(list, c => c.total), conversations: list,
+    name: folderName(cwd), cwd, total: sum(list, c => c.total), conversations: list,
   })).sort(most(p => p.total))
   const calls = conversations.flatMap(c => c.calls), total = sum(calls, c => c.cost)
   return { found: total + incomplete.total, total, projects, conversations, priced, calls, jumps, incomplete }

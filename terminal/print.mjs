@@ -4,7 +4,7 @@ import { built, overview } from '../costs/overview/data.mjs'
 import { kinds } from '../costs/kinds.mjs'
 import { codexQuota, convert, quotaOf } from '../costs/units/quota.mjs'
 import { dollars, number } from '../costs/units/amounts.mjs'
-import { lastPart, many, TOOLS } from '../costs/words.mjs'
+import { folderName, many, TOOLS } from '../costs/words.mjs'
 import { list as prices, refresh } from '../costs/prices.mjs'
 import { changedSince, claudePlan, collect, nameOf, talkOf } from '../read/traces.mjs'
 
@@ -101,7 +101,7 @@ export function conversation(name, records, { r, sure }, now, quota) {
   const first = name === 'chat' ? r.start : main(calls).find(c => c.prompt)?.prompt.time ?? calls[0].time, talk = files.find(f => f.file === r.file) ?? files[0], total = cost(calls)
   const text = name === 'chat' ? talk.title : `“${cut(main(calls).find(c => c.prompt)?.prompt.text ?? 'No text', 46)}”`
   const at = (day(first) === day(now) ? '' : day(first) + ', ') + new Date(first).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  const { name: label } = TOOLS[tool], code = CODE[tool], project = lastPart(r.cwd) ?? 'no folder'
+  const { name: label } = TOOLS[tool], code = CODE[tool], project = folderName(r.cwd, 'no folder')
   const parts = calls.map(c => kinds(c, tool)), split = KINDS.map(([label, ...keys]) => [label, sum(parts, d => sum(keys, k => d[k]))]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
   const range = h.range(total), unpriced = name === 'chat' ? sum(files, f => f.noPrice.length) : 0, own = sum(files, f => f.noCall)
   const out = [

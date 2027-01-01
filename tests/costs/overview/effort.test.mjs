@@ -1,4 +1,5 @@
 // Checks the thinking effort chart's amounts: each call counts once, at the level its own trace names.
+import { claudeModels } from '../../../costs/groups.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { overview } from '../../../costs/overview/data.mjs'
@@ -36,4 +37,11 @@ test('Codex: a call is at the effort of its own turn, and a subagent never takes
   assert.equal(+side.total.toFixed(6), 7.5)
   // The helper uses its own effort but adds $0.50 to the root prompt.
   assert.deepEqual(side.prompts.map(p => [p.name, p.cost]), [['Plant', 4.5], ['Water', 2], ['Harvest', 1]])
+})
+
+test('Every Claude family has its own name, and an unknown one is Other, once', () => {
+  const names = (...models) => claudeModels(Object.fromEntries(models.map((m, i) => [m, { output: 10 - i }]))).map(m => m.name)
+  assert.deepEqual(names('claude-mythos-5-2', 'claude-fable-5-2'), ['Mythos', 'Fable'])
+  assert.deepEqual(names('claude-saga-6'), ['Other'])
+  assert.deepEqual(names('claude-saga-6', 'claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'), ['Opus', 'Sonnet', 'Other'])
 })

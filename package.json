@@ -56,10 +56,13 @@
   "scripts": {
     "start": "node start.mjs",
     "test": "node --test --import ./tests/tools/no-internet.mjs \"tests/**/*.test.mjs\"",
+    "format": "prettier --write start.mjs server.mjs \"{read,costs,terminal,page,stats,.github}/**/*.{mjs,js}\"",
+    "check-format": "prettier --check start.mjs server.mjs \"{read,costs,terminal,page,stats,.github}/**/*.{mjs,js}\"",
     "check-logs": "node tests/check-logs.mjs"
   },
   "devDependencies": {
     "fast-check": "^5.0.1",
-    "playwright": "^1.66.1"
+    "playwright": "^1.66.1",
+    "prettier": "3.10.3"
   }
 }

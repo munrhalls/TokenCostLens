@@ -18,21 +18,22 @@ const hit = (t, reset, rateLimitType = 'five_hour') => ({ type: 'assistant', tim
 const read = (name, ...lines) => readClaude(lines.map(l => JSON.stringify(l)).join('\n'), `/x/${name}.jsonl`)
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9 * Math.abs(b), `${a} is not ${b}`)
 
-test('A used-up window is 100 units, claude -p counts 1.5 times, and dollars come back exactly', () => {
+test('A used-up window is 100 units, claude -p counts 1.5 times, totals follow, and the dollars stay as they were', () => {
   const records = [read('a', ask(T), call('1', T + 1000, 100000), call('2', T + 2000, 100000, 'sdk-cli'), hit(T + H, T + 4 * H), hit(T + 2 * H, T + 4 * H), hit(T + H, T + 90 * H, 'seven_day'), call('3', T + 3 * H, 100000)), read('agent-b', ask(T), call('4', T + 3 * H, 1000))]
-  const side = build(records).claude, hits = records.flatMap(r => r.hits), calls = side.priced.flatMap(c => c.calls), before = calls.map(c => [c.cost, ...c.dollars])
+  const side = build(records).claude, hits = records.flatMap(r => r.hits), before = structuredClone(side)
   assert.equal(hits.length, 2)
-  assert.deepEqual(calls.map(c => c.by).sort(), ['agent', 'chat', 'chat', 'print'])
+  assert.deepEqual(side.calls.map(c => c.by).sort(), ['agent', 'chat', 'chat', 'print'])
   const quota = quotaOf(side, hits, 'claude_max')
   assert.equal(quota.hits.length, 1) // the second refusal is the same window
-  convert(side, quota)
-  const units = id => calls.find(c => c.id === 'a/' + id).cost
-  near(units(1) + units(2), 100)
-  near(units(2), 1.5 * units(1))
-  near(units(3), units(1))
+  const shown = convert(side, quota), calls = shown.priced.flatMap(c => c.calls), add = (l, f) => l.reduce((a, x) => a + f(x), 0)
+  const of = id => calls.find(c => c.id === 'a/' + id).cost
+  near(of(1) + of(2), 100)
+  near(of(2), 1.5 * of(1))
+  near(of(3), of(1))
   for (const c of calls) near(c.dollars.reduce((a, b) => a + b), c.cost)
-  convert(side, null)
-  assert.deepEqual(calls.map(c => [c.cost, ...c.dollars]), before)
+  const units = add(calls, c => c.cost)
+  for (const total of [shown.total, shown.found, add(shown.projects, p => p.total), add(shown.conversations, c => c.total), add(shown.calls, c => c.cost)]) near(total, units)
+  assert.deepEqual(side, before)
 })
 
 test('One odd window does not move the middle, and without hits only Pro has a value', () => {

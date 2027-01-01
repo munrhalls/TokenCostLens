@@ -5,7 +5,8 @@ import { spelled } from '../../../../costs/words.mjs'
 import { openDialog } from '../../elements/dialog.mjs'
 import { button, el } from '../../elements/dom.mjs'
 
-const drawingFor = codex => `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. ${codex ? 'Account usage does not tell us how much quota each conversation used.' : 'These logs don’t show a reached limit yet, so there is no quota for each conversation.'}">
+const drawingFor =
+  codex => `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. ${codex ? 'Account usage does not tell us how much quota each conversation used.' : 'These logs don’t show a reached limit yet, so there is no quota for each conversation.'}">
 <defs><marker id="quota-tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
 <rect width="680" height="324" rx="8" fill="#000"/>
 <g stroke="#d4d4d4" stroke-width="2" stroke-linejoin="round" fill="#1a1a1a"><path d="M91 26h38l14 14v48H91z"/><path d="M129 26v14h14" fill="none"/></g>
@@ -26,13 +27,29 @@ export function showQuota(tool) {
   const codex = tool === 'codex'
   const drawing = el('div', 'drawing')
   drawing.innerHTML = drawingFor(codex)
-  openDialog('quota', 'Why no quota?', drawing,
-    el('p', '', codex ? `Codex records usage for the account. To estimate each conversation’s share, the app needs one plan and at least ${spelled(NEEDS.windows)} 5-hour windows where usage rose by ${NEEDS.rise} percentage points or more alongside priced calls. These traces don’t give that yet.` : 'The logs show your limit only at the moment you reach it. To estimate each conversation’s share, the app needs one 5-hour limit reached in these logs, or a Claude Pro plan. These logs don’t give that yet.'))
+  openDialog(
+    'quota',
+    'Why no quota?',
+    drawing,
+    el(
+      'p',
+      '',
+      codex
+        ? `Codex records usage for the account. To estimate each conversation’s share, the app needs one plan and at least ${spelled(NEEDS.windows)} 5-hour windows where usage rose by ${NEEDS.rise} percentage points or more alongside priced calls. These traces don’t give that yet.`
+        : 'The logs show your limit only at the moment you reach it. To estimate each conversation’s share, the app needs one 5-hour limit reached in these logs, or a Claude Pro plan. These logs don’t give that yet.',
+    ),
+  )
 }
 
 // Dollars or quota units, in the place of "Why no quota?" for those who can choose.
 export function unitSwitch(on, set) {
-  const choice = (name, quota) => { const b = el('button', '', name); b.type = 'button'; b.setAttribute('aria-pressed', String(on === quota)); b.onclick = () => set(quota); return b }
+  const choice = (name, quota) => {
+    const b = el('button', '', name)
+    b.type = 'button'
+    b.setAttribute('aria-pressed', String(on === quota))
+    b.onclick = () => set(quota)
+    return b
+  }
   const box = el('span', 'units', choice('Dollars', false), choice('Quota units', true))
   box.setAttribute('role', 'group')
   box.setAttribute('aria-label', 'Unit')
@@ -41,17 +58,37 @@ export function unitSwitch(on, set) {
 
 // Stays at the bottom while quota units are on: what one is, the ranges for as long as the button is held, and the way back.
 export function unitBar(leave, explain) {
-  const press = button('Hold to see ranges', null), how = button('How it’s measured', explain), bar = el('div', 'unitbar', el('b', '', '1 quota unit = 1% of your 5-hour window'), press, how, button('Back to dollars', leave))
+  const press = button('Hold to see ranges', null),
+    how = button('How it’s measured', explain),
+    bar = el('div', 'unitbar', el('b', '', '1 quota unit = 1% of your 5-hour window'), press, how, button('Back to dollars', leave))
   how.ariaHasPopup = 'dialog'
   press.dataset.hold = ''
   let back = null
-  const hold = () => { if (!back) { back = showRanges(); press.setAttribute('aria-pressed', 'true') } }
-  const release = () => { back?.(); back = null; press.setAttribute('aria-pressed', 'false') }
+  const hold = () => {
+    if (!back) {
+      back = showRanges()
+      press.setAttribute('aria-pressed', 'true')
+    }
+  }
+  const release = () => {
+    back?.()
+    back = null
+    press.setAttribute('aria-pressed', 'false')
+  }
   release()
-  press.onpointerdown = e => { if (e.button) return; press.setPointerCapture(e.pointerId); hold() }
+  press.onpointerdown = e => {
+    if (e.button) return
+    press.setPointerCapture(e.pointerId)
+    hold()
+  }
   press.onlostpointercapture = press.onblur = release
   press.oncontextmenu = e => e.preventDefault()
-  press.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hold() } }
+  press.onkeydown = e => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault()
+      hold()
+    }
+  }
   press.onkeyup = release
   bar.hidden = true
   document.body.append(bar)
@@ -60,8 +97,16 @@ export function unitBar(leave, explain) {
 
 // Shows the range of every amount on the page, and returns how to go back.
 function showRanges() {
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), changed = []
-  while (walk.nextNode()) { const node = walk.currentNode, was = node.data, now = ranged(was); if (now !== was) changed.push([node, was, now]) }
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT),
+    changed = []
+  while (walk.nextNode()) {
+    const node = walk.currentNode,
+      was = node.data,
+      now = ranged(was)
+    if (now !== was) changed.push([node, was, now])
+  }
   for (const [node, , now] of changed) node.data = now
-  return () => { for (const [node, was, now] of changed) if (node.data === now) node.data = was }
+  return () => {
+    for (const [node, was, now] of changed) if (node.data === now) node.data = was
+  }
 }

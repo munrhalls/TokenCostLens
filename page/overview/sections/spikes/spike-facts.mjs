@@ -7,18 +7,32 @@ const told = s => cut(clean(s), 120) || 'No text in the trace'
 
 // What stands beside a spike in the list of the biggest.
 export function factsOf({ word, lines: line }, x) {
-  const spikes = x.calls.filter(c => c.cost >= line.Calls), { talk } = x
-  const calls = ['Calls', `${n(x.calls.length)}, of which ${many(spikes.length, 'spike')}` + (spikes.length ? ', ' + usd(cost(spikes)) : '')]
+  const spikes = x.calls.filter(c => c.cost >= line.Calls),
+    { talk } = x
+  const calls = [
+    'Calls',
+    `${n(x.calls.length)}, of which ${many(spikes.length, 'spike')}` + (spikes.length ? ', ' + usd(cost(spikes)) : ''),
+  ]
   if (word === 'projects') {
-    const dark = x.talks.filter(t => t.cost >= line.Conversations), top = biggest(x.talks)
-    return [['Most expensive conversation', `${top.title}, ${usd(top.cost)}`], ['Conversations that are spikes', `${n(dark.length)} of ${n(x.talks.length)}, ${usd(cost(dark))}`]]
+    const dark = x.talks.filter(t => t.cost >= line.Conversations),
+      top = biggest(x.talks)
+    return [
+      ['Most expensive conversation', `${top.title}, ${usd(top.cost)}`],
+      ['Conversations that are spikes', `${n(dark.length)} of ${n(x.talks.length)}, ${usd(cost(dark))}`],
+    ]
   }
   const first = ['First prompt', told(talk.first.text)]
-  if (word === 'conversations') { const top = biggest(talk.prompts); return [first, ['Most expensive prompt', `${top.name}, ${usd(top.cost)}`], calls] }
-  const { prompt, prior, before } = x.open, later = prompt.index > 0
+  if (word === 'conversations') {
+    const top = biggest(talk.prompts)
+    return [first, ['Most expensive prompt', `${top.name}, ${usd(top.cost)}`], calls]
+  }
+  const { prompt, prior, before } = x.open,
+    later = prompt.index > 0
   if (word === 'prompts') return [...(later ? [first] : []), ['This prompt', told(prompt.text)], calls]
-  return [...(later ? [first, ['Prompt before it', told(prompt.text)]] : [first]),
-    ['Just before', before || (prior ? `Call ${n(prior.number)}, ${usd(prior.cost)}` : 'Nothing, this is the first call')]]
+  return [
+    ...(later ? [first, ['Prompt before it', told(prompt.text)]] : [first]),
+    ['Just before', before || (prior ? `Call ${n(prior.number)}, ${usd(prior.cost)}` : 'Nothing, this is the first call')],
+  ]
 }
 
 // What the spikes of a level have in common.

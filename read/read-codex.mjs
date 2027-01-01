@@ -2,12 +2,30 @@
 import { between, codexPrompt, count, cut, eachLine, oneLine, sizeOf, timeOf } from './lines.mjs'
 
 export function readCodex(text, file) {
-  const readings = [], calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()
-  const promptTurns = [], firstPrompt = new Map()
-  let before = [], unanswered = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0, session = ''
+  const readings = [],
+    calls = new Map(),
+    prompts = [],
+    damaged = [],
+    tools = new Map(),
+    efforts = new Map()
+  const promptTurns = [],
+    firstPrompt = new Map()
+  let before = [],
+    unanswered = [],
+    cwd = '',
+    start = null,
+    end = null,
+    from = 'you',
+    subagent = false,
+    version = '',
+    meta = false,
+    known = false,
+    unread = 0,
+    session = ''
 
   eachLine(text, damaged, (d, line) => {
-    const p = d.payload && typeof d.payload === 'object' ? d.payload : {}, time = timeOf(d)
+    const p = d.payload && typeof d.payload === 'object' ? d.payload : {},
+      time = timeOf(d)
     start ??= time
     end = Math.max(end, time) || null
     if (d.type === 'session_meta' && !meta) {
@@ -15,12 +33,20 @@ export function readCodex(text, file) {
       if (typeof p.cwd === 'string') cwd = p.cwd
       version = String(p.cli_version ?? '')
       subagent = p.thread_source === 'subagent' || !!p.source?.subagent
-      from = p.thread_source === 'guardian_review' ? 'tool' : subagent || p.originator === 'codex_exec' || (p.thread_source ?? 'user') !== 'user' ? 'agent' : 'you'
+      from =
+        p.thread_source === 'guardian_review'
+          ? 'tool'
+          : subagent || p.originator === 'codex_exec' || (p.thread_source ?? 'user') !== 'user'
+            ? 'agent'
+            : 'you'
     }
     // The settings of a turn. A subagent has turns of its own, so its effort is not that of the turn that started it.
     if (d.type === 'turn_context' && typeof p.effort === 'string') efforts.set(p.turn_id, p.effort)
     // The answer is complete.
-    if (p.type === 'task_complete') { const c = [...calls.values()].findLast(c => c.settings === p.turn_id); if (c) c.stop = 'end_turn' }
+    if (p.type === 'task_complete') {
+      const c = [...calls.values()].findLast(c => c.settings === p.turn_id)
+      if (c) c.stop = 'end_turn'
+    }
     if (d.type === 'compacted') before.push({ line, text: 'The conversation was compacted' })
     if (p.type === 'function_call' || p.type === 'custom_tool_call') {
       const input = p.arguments ?? p.input ?? ''
@@ -47,9 +73,16 @@ export function readCodex(text, file) {
     }
     // Account snapshots can repeat across threads. Keep only the five-hour Codex meter.
     if (d.type === 'event_msg' && p.type === 'token_count' && time) {
-      const r = p.rate_limits, m = r?.primary
-      if (r?.limit_id === 'codex' && m?.window_minutes === 300 && Number.isSafeInteger(m.resets_at)
-        && Number.isFinite(m.used_percent) && m.used_percent >= 0 && m.used_percent <= 100) {
+      const r = p.rate_limits,
+        m = r?.primary
+      if (
+        r?.limit_id === 'codex' &&
+        m?.window_minutes === 300 &&
+        Number.isSafeInteger(m.resets_at) &&
+        Number.isFinite(m.used_percent) &&
+        m.used_percent >= 0 &&
+        m.used_percent <= 100
+      ) {
         const reset = m.resets_at * 1000
         if (time <= reset && reset - time <= 301 * 60000)
           readings.push({ time, reset, used: m.used_percent, plan: typeof r.plan_type === 'string' ? r.plan_type : '' })
@@ -60,13 +93,36 @@ export function readCodex(text, file) {
     if (d.type === 'token_usage_record') {
       known = true
       session ||= String(p.session_id ?? '')
-      const u = p.usage, cacheRead = count(u.cached_input_tokens ?? 0), cacheWrite5m = count(u.cache_write_input_tokens ?? 0)
-      const tokens = { cacheRead, cacheWrite5m, cacheWrite1h: 0, input: count(count(u.input_tokens) - cacheRead - cacheWrite5m), output: count(u.output_tokens) }
-      const key = p.response_id ?? null, now = { key, line, model: typeof p.model === 'string' ? p.model : '', tokens, settings: p.turn_id, turn: p.root_turn_id ?? p.turn_id }, old = calls.get(key)
+      const u = p.usage,
+        cacheRead = count(u.cached_input_tokens ?? 0),
+        cacheWrite5m = count(u.cache_write_input_tokens ?? 0)
+      const tokens = {
+        cacheRead,
+        cacheWrite5m,
+        cacheWrite1h: 0,
+        input: count(count(u.input_tokens) - cacheRead - cacheWrite5m),
+        output: count(u.output_tokens),
+      }
+      const key = p.response_id ?? null,
+        now = {
+          key,
+          line,
+          model: typeof p.model === 'string' ? p.model : '',
+          tokens,
+          settings: p.turn_id,
+          turn: p.root_turn_id ?? p.turn_id,
+        },
+        old = calls.get(key)
       if (old) Object.assign(old, now)
       else {
         // `typed`: how many prompts of its turn this call is the first to answer. One turn can hold several, sent while Codex works.
-        calls.set(key ?? line, { ...now, time, prompt: prompts.length - 1, typed: unanswered.filter(t => t === p.turn_id).length, ...between(before) })
+        calls.set(key ?? line, {
+          ...now,
+          time,
+          prompt: prompts.length - 1,
+          typed: unanswered.filter(t => t === p.turn_id).length,
+          ...between(before),
+        })
         before = []
         unanswered = unanswered.filter(t => t !== p.turn_id)
       }
@@ -81,6 +137,23 @@ export function readCodex(text, file) {
     if (prior && c.settings && prior !== c.settings && prior !== c.turn)
       c.prompt = firstPrompt.get(c.settings) ?? firstPrompt.get(c.turn) ?? -1
   }
-  if (unread) damaged.push({ line: unread, reason: `Codex ${version || 'of an unknown version'} wrote token counts here in a form this app can’t read` })
-  return { tool: 'codex', ...(readings.length ? { readings } : {}), file, session, title: '', cwd, start, end, calls: [...calls.values()], prompts, own: null, damaged }
+  if (unread)
+    damaged.push({
+      line: unread,
+      reason: `Codex ${version || 'of an unknown version'} wrote token counts here in a form this app can’t read`,
+    })
+  return {
+    tool: 'codex',
+    ...(readings.length ? { readings } : {}),
+    file,
+    session,
+    title: '',
+    cwd,
+    start,
+    end,
+    calls: [...calls.values()],
+    prompts,
+    own: null,
+    damaged,
+  }
 }

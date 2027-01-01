@@ -1,17 +1,24 @@
 // Behind https://tokencostlens.com. The pages are static files and never reach this.
 // POST /e notes one event from the landing page: no cookie, no IP address. GET /stats shows the counts, behind a password.
 // The app itself sends nothing.
-const EVENTS = ['visit', 'copy', 'send'], DEVICES = ['computer', 'phone']
+const EVENTS = ['visit', 'copy', 'send'],
+  DEVICES = ['computer', 'phone']
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|python|curl|wget|axios|node/i
-const AI = /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com)$|^(chatgpt|openai|claude|perplexity|gemini|copilot|grok)$/
-const DAY = 86400000, BEGAN = '2027-01-01'
+const AI =
+  /(^|\.)(chatgpt\.com|openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com)$|^(chatgpt|openai|claude|perplexity|gemini|copilot|grok)$/
+const DAY = 86400000,
+  BEGAN = '2027-01-01'
 
 const note = async (request, env) => {
   const done = new Response(null, { status: 204 })
   if (request.headers.get('origin') !== new URL(request.url).origin || BOTS.test(request.headers.get('user-agent') ?? 'bot')) return done
   const [event, device, from = ''] = (await request.text()).slice(0, 200).split(' ')
   if (!EVENTS.includes(event) || !DEVICES.includes(device)) return done
-  const name = from.toLowerCase().replace(/^www\./, '').replace(/[^a-z0-9._-]/g, '').slice(0, 60)
+  const name = from
+    .toLowerCase()
+    .replace(/^www\./, '')
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, 60)
   const source = name && name !== 'tokencostlens.com' ? name : 'direct or unknown'
   env.EVENTS.writeDataPoint({ indexes: [event], blobs: [event, device, source] })
   return done
@@ -21,7 +28,9 @@ const note = async (request, env) => {
 const allowed = async (request, env) => {
   if (!env.STATS_PASSWORD) return false
   let given = ''
-  try { given = atob((request.headers.get('authorization') ?? '').replace(/^Basic /, '')) } catch {}
+  try {
+    given = atob((request.headers.get('authorization') ?? '').replace(/^Basic /, ''))
+  } catch {}
   const hash = text => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
   return crypto.subtle.timingSafeEqual(await hash(given.slice(given.indexOf(':') + 1)), await hash(env.STATS_PASSWORD))
 }
@@ -32,37 +41,54 @@ const json = async url => {
   return r.json()
 }
 // null: could not be read. Shown as such, never as 0.
-const orNull = promise => promise.catch(e => { console.error(e); return null })
+const orNull = promise =>
+  promise.catch(e => {
+    console.error(e)
+    return null
+  })
 
 const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt() + ';')
-const num = n => n == null ? '–' : n.toLocaleString('en')
+const num = n => (n == null ? '–' : n.toLocaleString('en'))
 
 const stats = async (request, env) => {
-  const asked = Number(new URL(request.url).searchParams.get('days')), days = [1, 7, 30].includes(asked) ? asked : 7
+  const asked = Number(new URL(request.url).searchParams.get('days')),
+    days = [1, 7, 30].includes(asked) ? asked : 7
   const today = new Date().toISOString().slice(0, 10)
   const list = Array.from({ length: days }, (_, i) => new Date(Date.parse(today) - i * DAY).toISOString().slice(0, 10))
   const first = list.at(-1)
   const [rows, npm, releases] = await Promise.all([
-    orNull(env.SQL.query({
-      query: "SELECT toStartOfDay(timestamp) AS day, blob1 AS event, blob2 AS device, blob3 AS source, COUNT(*) AS n FROM events.analyticsEngine.tokencostlens_site WHERE timestamp >= $first AND blob3 != 'own-test' GROUP BY day, event, device, source LIMIT 10000",
-      params: { first: first + 'T00:00:00Z' },
-    }).then(r => r.data.map(x => ({ ...x, n: Number(x.n), day: String(x.day).slice(0, 10) })))),
-    orNull(json(`https://api.npmjs.org/downloads/range/${first}:${today}/tokencostlens`).then(r => Object.fromEntries(r.downloads.map(d => [d.day, d.downloads])))),
+    orNull(
+      env.SQL.query({
+        query:
+          "SELECT toStartOfDay(timestamp) AS day, blob1 AS event, blob2 AS device, blob3 AS source, COUNT(*) AS n FROM events.analyticsEngine.tokencostlens_site WHERE timestamp >= $first AND blob3 != 'own-test' GROUP BY day, event, device, source LIMIT 10000",
+        params: { first: first + 'T00:00:00Z' },
+      }).then(r => r.data.map(x => ({ ...x, n: Number(x.n), day: String(x.day).slice(0, 10) }))),
+    ),
+    orNull(
+      json(`https://api.npmjs.org/downloads/range/${first}:${today}/tokencostlens`).then(r =>
+        Object.fromEntries(r.downloads.map(d => [d.day, d.downloads])),
+      ),
+    ),
     orNull(json('https://registry.npmjs.org/tokencostlens').then(r => Object.entries(r.time).filter(([v]) => /^\d+\.\d+\.\d+$/.test(v)))),
   ])
   const sum = test => rows && rows.filter(test).reduce((a, r) => a + r.n, 0)
   const on = (event, device) => r => r.event === event && (!device || r.device === device)
-  const visits = sum(on('visit')), computer = sum(on('visit', 'computer')), copies = sum(on('copy', 'computer')), sends = sum(on('send'))
-  const rate = computer ? Math.min(100, Math.round(copies / computer * 100)) + '%' : '–'
+  const visits = sum(on('visit')),
+    computer = sum(on('visit', 'computer')),
+    copies = sum(on('copy', 'computer')),
+    sends = sum(on('send'))
+  const rate = computer ? Math.min(100, Math.round((copies / computer) * 100)) + '%' : '–'
   const npmDays = npm && list.filter(d => npm[d] > 0 || (d in npm && d < list[1]))
   const downloads = npmDays?.length ? npmDays.reduce((a, d) => a + npm[d], 0) : null
 
   const sources = {}
   for (const r of rows ?? []) {
-    const s = sources[AI.test(r.source) ? 'AI assistants' : r.source] ??= { visit: 0, copy: 0, send: 0 }
+    const s = (sources[AI.test(r.source) ? 'AI assistants' : r.source] ??= { visit: 0, copy: 0, send: 0 })
     s[r.event] += r.n
   }
-  const top = Object.entries(sources).sort((a, b) => b[1].visit - a[1].visit).slice(0, 15)
+  const top = Object.entries(sources)
+    .sort((a, b) => b[1].visit - a[1].visit)
+    .slice(0, 15)
   const most = Math.max(1, ...top.map(([, s]) => s.visit))
   const card = (name, value, about) => `<div><b>${value}</b><span>${name}</span><small>${about}</small></div>`
 
@@ -82,13 +108,29 @@ th, td { text-align: right; padding: 7px 0 7px 16px; border-bottom: 1px solid #3
 .bar { width: 35% } .bar i { display: block; height: 10px; background: #8ab4f8; border-radius: 2px }
 .bad { background: #5a1f1f; padding: 10px 14px; border-radius: 6px }
 </style>
-<header><h1>TokenCostLens stats</h1><nav>${[[1, 'Today'], [7, '7 days'], [30, '30 days']].map(([d, t]) => `<a href="?days=${d}"${d === days ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav></header>
+<header><h1>TokenCostLens stats</h1><nav>${[
+    [1, 'Today'],
+    [7, '7 days'],
+    [30, '30 days'],
+  ]
+    .map(([d, t]) => `<a href="?days=${d}"${d === days ? ' aria-current="page"' : ''}>${t}</a>`)
+    .join('')}</nav></header>
 ${rows ? '' : '<p class="bad">The visit counts could not be read. Reload in a minute.</p>'}
 <div class="cards">${card('Try rate', rate, `copied the command, of ${num(computer)} computer visits`)}${card('Visits', num(visits), 'computers and phones')}${card('Copies', num(copies), `and ${num(sends)} sent from a phone`)}${card('npm downloads', num(downloads), 'includes bots and mirrors')}</div>
 <h2>Where from</h2>
-${top.length ? `<table><tr><th>Source<th class="bar"><th>Visits<th>Copied or sent</tr>${top.map(([name, s]) => `<tr><td>${esc(name)}<td class="bar"><i style="width:${s.visit / most * 100}%"></i><td>${num(s.visit)}<td>${num(s.copy + s.send)}</tr>`).join('')}</table>` : '<p class="note">No visits counted yet.</p>'}
+${top.length ? `<table><tr><th>Source<th class="bar"><th>Visits<th>Copied or sent</tr>${top.map(([name, s]) => `<tr><td>${esc(name)}<td class="bar"><i style="width:${(s.visit / most) * 100}%"></i><td>${num(s.visit)}<td>${num(s.copy + s.send)}</tr>`).join('')}</table>` : '<p class="note">No visits counted yet.</p>'}
 <h2>By day</h2>
-<table><tr><th>Day<th>Visits<th>Copies<th>npm downloads<th>Released</tr>${list.map(d => `<tr><td>${d}<td>${num(d < BEGAN ? null : sum(r => r.event === 'visit' && r.day === d))}<td>${num(d < BEGAN ? null : sum(r => r.event === 'copy' && r.day === d))}<td>${num(npmDays?.includes(d) ? npm[d] : null)}<td>${esc((releases ?? []).filter(([, t]) => t.startsWith(d)).map(([v]) => v).join(', '))}</tr>`).join('')}</table>
+<table><tr><th>Day<th>Visits<th>Copies<th>npm downloads<th>Released</tr>${list
+    .map(
+      d =>
+        `<tr><td>${d}<td>${num(d < BEGAN ? null : sum(r => r.event === 'visit' && r.day === d))}<td>${num(d < BEGAN ? null : sum(r => r.event === 'copy' && r.day === d))}<td>${num(npmDays?.includes(d) ? npm[d] : null)}<td>${esc(
+          (releases ?? [])
+            .filter(([, t]) => t.startsWith(d))
+            .map(([v]) => v)
+            .join(', '),
+        )}</tr>`,
+    )
+    .join('')}</table>
 <p class="note">Counting began on ${BEGAN}. Days are UTC. A visit shows up after a few minutes. npm reports a day or two late. Visits from this browser are not counted.</p>
 <script>localStorage.setItem('uncounted', '1')</script></html>`
 }
@@ -99,7 +141,11 @@ export default {
     if (pathname === '/e' && request.method === 'POST') return note(request, env)
     if (pathname !== '/stats') return new Response('Not found', { status: 404 })
     const headers = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }
-    if (!await allowed(request, env)) return new Response('Password needed', { status: 401, headers: { ...headers, 'www-authenticate': 'Basic realm="TokenCostLens stats"' } })
+    if (!(await allowed(request, env)))
+      return new Response('Password needed', {
+        status: 401,
+        headers: { ...headers, 'www-authenticate': 'Basic realm="TokenCostLens stats"' },
+      })
     return new Response(await stats(request, env), { headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } })
   },
 }

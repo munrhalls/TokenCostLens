@@ -6,7 +6,8 @@ if (inApp) document.documentElement.classList.add('app')
 const drawing = fetch('local.svg').then(r => r.text())
 addEventListener('DOMContentLoaded', () => {
   if (inApp) {
-    const [how] = document.querySelectorAll('#menu a'), costs = document.createElement('a')
+    const [how] = document.querySelectorAll('#menu a'),
+      costs = document.createElement('a')
     costs.textContent = 'Costs'
     how.before(costs)
     // The tool chosen on the page before stays chosen. Without one, the Costs page takes the newest.

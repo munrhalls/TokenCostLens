@@ -3,8 +3,12 @@
 // The app sends one line of JSON per trace, newest first. `progress` gets what has been read so far after every piece;
 // `late` says that it already takes more than 3 seconds. Gives the records with the last message: the folders and the plan.
 export async function readAll(progress) {
-  const reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader(), begin = performance.now(), records = []
-  let files = 0, tail = '', end = null
+  const reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader(),
+    begin = performance.now(),
+    records = []
+  let files = 0,
+    tail = '',
+    end = null
   for (;;) {
     const { value, done } = await reader.read()
     if (done) break
@@ -24,7 +28,7 @@ export async function readAll(progress) {
 
 // The tool that was used last.
 export function newestTool(records) {
-  const last = tool => records.reduce((t, r) => r.tool === tool && r.end > t ? r.end : t, 0)
+  const last = tool => records.reduce((t, r) => (r.tool === tool && r.end > t ? r.end : t), 0)
   return last('codex') > last('claude') ? 'codex' : 'claude'
 }
 

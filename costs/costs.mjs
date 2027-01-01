@@ -18,47 +18,80 @@ const rowOf = (name, time) => {
 }
 // Kept once made: every call asks for the date of its price, and making the text is slow.
 const dates = new Map()
-const date = time => dates.get(time) ?? dates.set(time, new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })).get(time)
+const date = time =>
+  dates.get(time) ??
+  dates.set(time, new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })).get(time)
 
 // What the app says about one tool's prices: when both pages were last checked, and the last time a known price changed.
 export function priceNews(tool) {
   const all = Object.entries(list.models).filter(([n]) => n.startsWith('claude') === (tool === 'claude'))
-  const times = all.flatMap(([, rows]) => rows.slice(1).map(r => r.read)).sort(), changed = times.at(-1)
-  return { fresh: list.fresh, checked: list.checked, since: all.map(([, rows]) => rows[0].read).sort()[0],
-    changed, models: changed ? all.filter(([, rows]) => rows.slice(1).some(r => r.read === changed)).map(([n]) => n) : [] }
+  const times = all.flatMap(([, rows]) => rows.slice(1).map(r => r.read)).sort(),
+    changed = times.at(-1)
+  return {
+    fresh: list.fresh,
+    checked: list.checked,
+    since: all.map(([, rows]) => rows[0].read).sort()[0],
+    changed,
+    models: changed ? all.filter(([, rows]) => rows.slice(1).some(r => r.read === changed)).map(([n]) => n) : [],
+  }
 }
 
 // Models before Claude 4.6 always use the standard price, wherever they run.
-const NO_US_PRICE = new Set(['claude-opus-4-5', 'claude-opus-4-1', 'claude-opus-4', 'claude-sonnet-4-5', 'claude-sonnet-4', 'claude-haiku-4-5'])
-export const SEARCH_FEE = .01
+const NO_US_PRICE = new Set([
+  'claude-opus-4-5',
+  'claude-opus-4-1',
+  'claude-opus-4',
+  'claude-sonnet-4-5',
+  'claude-sonnet-4',
+  'claude-haiku-4-5',
+])
+export const SEARCH_FEE = 0.01
 
 // The cost of one call: rates per million and dollars in the order of KINDS, then the web search fee.
 export function price({ model, tokens, speed, geo, searches = 0, time }) {
   const none = { cost: null, rates: null, dollars: null, notes: [] }
-  const name = model.replace(/-(\d{8}|\d{4}-\d\d-\d\d)$/, ''), counts = KINDS.map(k => tokens[k]), notes = []
+  const name = model.replace(/-(\d{8}|\d{4}-\d\d-\d\d)$/, ''),
+    counts = KINDS.map(k => tokens[k]),
+    notes = []
   const prompt = tokens.cacheRead + tokens.cacheWrite5m + tokens.cacheWrite1h + tokens.input
   const row = rowOf(name, time)
   if (!row) return none
   let { rates } = row
-  const times = f => { rates = rates.map((r, i) => r == null ? r : r * (Array.isArray(f) ? f[i] : f)) }
-  if (name === 'claude-haiku-5-5' && prompt > 100000) { times(5); notes.push('price for prompts over 100,000 tokens') }
+  const times = f => {
+    rates = rates.map((r, i) => (r == null ? r : r * (Array.isArray(f) ? f[i] : f)))
+  }
+  if (name === 'claude-haiku-5-5' && prompt > 100000) {
+    times(5)
+    notes.push('price for prompts over 100,000 tokens')
+  }
   if (prompt > 272000) {
     if (row.long === false) return none
-    if (row.long) { times([2, 2, 2, 2, 1.5]); notes.push('price for prompts over 272,000 tokens') }
+    if (row.long) {
+      times([2, 2, 2, 2, 1.5])
+      notes.push('price for prompts over 272,000 tokens')
+    }
   }
   if (speed === 'fast') {
     if (!row.fast) return none
-    times(2); notes.push('fast mode price')
+    times(2)
+    notes.push('fast mode price')
   }
-  if (geo === 'us' && !NO_US_PRICE.has(name)) { times(1.1); notes.push('US-only inference, list price × 1.1') }
+  if (geo === 'us' && !NO_US_PRICE.has(name)) {
+    times(1.1)
+    notes.push('US-only inference, list price × 1.1')
+  }
   if (rates.some((r, i) => r == null && counts[i])) return none
-  const dollars = [...counts.map((n, i) => n * (rates[i] ?? 0) / 1e6), searches * SEARCH_FEE]
+  const dollars = [...counts.map((n, i) => (n * (rates[i] ?? 0)) / 1e6), searches * SEARCH_FEE]
   return { cost: sum(dollars, v => v), rates, dollars, notes, read: date(row.read) }
 }
 
 export const sum = (list, f) => list.reduce((t, x) => t + f(x), 0)
 const most = f => (a, b) => f(b) - f(a)
-const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) }
+const hash = s => {
+  let h = 5381
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0
+  return h.toString(36)
+}
 
 // The calls of a conversation that have a cost, those without a readable prompt last. Of one tool: every call with a cost.
 export const pricedCalls = c => [...c.calls, ...c.noPrompt]
@@ -68,50 +101,113 @@ export const turnOf = c => c.turn || c.prompt || null
 
 export function build(records) {
   // Earliest first, then by file name: the order in which files arrive never changes a number.
-  const sorted = [...records].sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity) || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0))
+  const sorted = [...records].sort(
+    (a, b) => (a.start ?? Infinity) - (b.start ?? Infinity) || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0),
+  )
   return { claude: side(sorted, 'claude'), codex: side(sorted, 'codex') }
 }
 
 function side(records, tool) {
-  const seen = new Set(), ids = new Set(), conversations = [], priced = [], jumps = [], incomplete = { total: 0, noCall: [], noPrompt: [], noPrice: [], damaged: [] }
+  const seen = new Set(),
+    ids = new Set(),
+    conversations = [],
+    priced = [],
+    jumps = [],
+    incomplete = { total: 0, noCall: [], noPrompt: [], noPrice: [], damaged: [] }
   // What the calls of a conversation cost with those of its subagents, each call once: Claude Code's own total covers both.
-  const whole = new Map(), counted = new Set(), unpriced = new Map()
-  for (const r of records) if (r.tool === tool && r.session) for (const c of r.calls) {
-    const key = r.session + ' ' + (c.key ?? r.file + ' ' + c.line)
-    if (counted.has(key)) continue
-    counted.add(key)
-    const { cost } = price(c)
-    if (cost == null) unpriced.set(r.session, (unpriced.get(r.session) ?? 0) + 1)
-    else whole.set(r.session, (whole.get(r.session) ?? 0) + cost)
-  }
-  const starters = new Map(records.filter(r => r.tool === tool && r.session && lastPart(r.file) === r.session + '.jsonl').map(r => [r.session, r]))
+  const whole = new Map(),
+    counted = new Set(),
+    unpriced = new Map()
+  for (const r of records)
+    if (r.tool === tool && r.session)
+      for (const c of r.calls) {
+        const key = r.session + ' ' + (c.key ?? r.file + ' ' + c.line)
+        if (counted.has(key)) continue
+        counted.add(key)
+        const { cost } = price(c)
+        if (cost == null) unpriced.set(r.session, (unpriced.get(r.session) ?? 0) + 1)
+        else whole.set(r.session, (whole.get(r.session) ?? 0) + cost)
+      }
+  const starters = new Map(
+    records.filter(r => r.tool === tool && r.session && lastPart(r.file) === r.session + '.jsonl').map(r => [r.session, r]),
+  )
   for (const r of records) {
     if (r.tool !== tool) continue
     // A Claude Code subagent belongs to the last prompt the conversation had when the subagent started.
-    const starter = tool === 'claude' && starters.get(r.session), launch = starter && starter !== r ? starter.prompts.findLast(p => p.time <= r.start) : undefined
+    const starter = tool === 'claude' && starters.get(r.session),
+      launch = starter && starter !== r ? starter.prompts.findLast(p => p.time <= r.start) : undefined
     for (const p of r.prompts) p.file = r.file // where its whole text can be read
-    const { file } = r, base = lastPart(file).replace(/\.jsonl$/, ''), id = ids.has(base) ? base + '-' + hash(file) : base
+    const { file } = r,
+      base = lastPart(file).replace(/\.jsonl$/, ''),
+      id = ids.has(base) ? base + '-' + hash(file) : base
     ids.add(id)
     const firstText = r.prompts.find(p => p.text)?.text ?? ''
     const conversation = {
-      id, file, cwd: r.cwd, title: (r.title || firstText.trim().split('\n')[0].slice(0, 80)).replace(/\s+/g, ' ').trim() || 'Conversation without a title',
-      session: r.session, total: 0, calls: [], copies: 0, noCall: 0, noPrompt: [], noPrice: [], damaged: r.damaged.length,
+      id,
+      file,
+      cwd: r.cwd,
+      title: (r.title || firstText.trim().split('\n')[0].slice(0, 80)).replace(/\s+/g, ' ').trim() || 'Conversation without a title',
+      session: r.session,
+      total: 0,
+      calls: [],
+      copies: 0,
+      noPrompt: [],
+      noPrice: [],
+      damaged: r.damaged.length,
     }
     // The call before, kept apart for a subagent whose lines stand in the same file.
     const last = [null, null]
     const all = whole.get(r.session) ?? 0
     r.calls.forEach((raw, i) => {
-      const at = raw.main === undefined ? 0 : 1, before = last[at], p = price(raw), prompt = r.prompts[raw.prompt], number = i + 1
+      const at = raw.main === undefined ? 0 : 1,
+        before = last[at],
+        p = price(raw),
+        prompt = r.prompts[raw.prompt],
+        number = i + 1
       const call = {
-        id: id + '/' + number, conversation: id, session: r.session || id, number, file, line: raw.line, model: raw.model, effort: raw.effort ?? '', by: raw.by, tokens: raw.tokens, fields: raw.fields ?? {}, cost: p.cost,
+        id: id + '/' + number,
+        conversation: id,
+        session: r.session || id,
+        number,
+        file,
+        line: raw.line,
+        model: raw.model,
+        effort: raw.effort ?? '',
+        by: raw.by,
+        tokens: raw.tokens,
+        fields: raw.fields ?? {},
+        cost: p.cost,
         prompt: prompt?.text ? prompt : null,
-        time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, priceRead: p.read, stop: raw.stop, events: raw.events, results: raw.results, did: raw.did, before, typed: raw.typed, queued: raw.queued, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
+        time: raw.time,
+        searches: raw.searches ?? 0,
+        rates: p.rates,
+        dollars: p.dollars,
+        notes: p.notes,
+        priceRead: p.read,
+        stop: raw.stop,
+        events: raw.events,
+        results: raw.results,
+        did: raw.did,
+        before,
+        typed: raw.typed,
+        queued: raw.queued,
+        turn: raw.turn ?? r.prompts[raw.main] ?? launch,
       }
-      last[at] = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h, input: raw.tokens.input,
+      last[at] = {
+        line: raw.line,
+        model: raw.model,
+        time: raw.time,
+        cost: p.cost,
+        cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h,
+        input: raw.tokens.input,
         // Seconds the cache lives: a call that only reads keeps the life of the write before it.
-        life: raw.tokens.cacheWrite1h ? 3600 : raw.tokens.cacheWrite5m ? 300 : before?.life ?? 300 }
+        life: raw.tokens.cacheWrite1h ? 3600 : raw.tokens.cacheWrite5m ? 300 : (before?.life ?? 300),
+      }
       const key = raw.key ?? file + ' ' + raw.line
-      if (seen.has(key)) { conversation.copies++; return }
+      if (seen.has(key)) {
+        conversation.copies++
+        return
+      }
       seen.add(key)
       // With its name: a conversation with no priced call is in no other list.
       if (call.cost == null) return void conversation.noPrice.push(Object.assign(call, { title: conversation.title, cwd: r.cwd }))
@@ -124,8 +220,16 @@ function side(records, tool) {
     // Its total may also hold the calls this app has no price for: `unpriced` says how many there are.
     // With copied calls that total may include the earlier conversation too, so it isn't used.
     if (r.own && !conversation.copies && r.own.cost - all > 1e-6) {
-      conversation.noCall = r.own.cost - all
-      incomplete.noCall.push({ file, line: r.own.line, cost: conversation.noCall, own: r.own.cost, title: conversation.title, cwd: r.cwd, time: r.end, unpriced: unpriced.get(r.session) ?? 0 })
+      incomplete.noCall.push({
+        file,
+        line: r.own.line,
+        cost: r.own.cost - all,
+        own: r.own.cost,
+        title: conversation.title,
+        cwd: r.cwd,
+        time: r.end,
+        unpriced: unpriced.get(r.session) ?? 0,
+      })
     }
     incomplete.noPrompt.push(...conversation.noPrompt)
     incomplete.noPrice.push(...conversation.noPrice)
@@ -142,9 +246,15 @@ function side(records, tool) {
 
   const folders = new Map()
   for (const c of conversations) folders.has(c.cwd) ? folders.get(c.cwd).push(c) : folders.set(c.cwd, [c])
-  const projects = [...folders].map(([cwd, list]) => ({
-    name: folderName(cwd), cwd, total: sum(list, c => c.total), conversations: list,
-  })).sort(most(p => p.total))
-  const calls = conversations.flatMap(c => c.calls), total = sum(calls, c => c.cost)
+  const projects = [...folders]
+    .map(([cwd, list]) => ({
+      name: folderName(cwd),
+      cwd,
+      total: sum(list, c => c.total),
+      conversations: list,
+    }))
+    .sort(most(p => p.total))
+  const calls = conversations.flatMap(c => c.calls),
+    total = sum(calls, c => c.cost)
   return { found: total + incomplete.total, total, projects, conversations, priced, calls, jumps, incomplete }
 }

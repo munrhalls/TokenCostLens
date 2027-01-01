@@ -25,6 +25,7 @@ npm start
 ```bash
 npm ci
 npx playwright install chrome firefox webkit
+npm run format
 npm test
 ```
 

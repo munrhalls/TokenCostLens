@@ -1,16 +1,16 @@
 // The Trends page: this day, week and month next to the ones before, and what the chosen one is made of.
-import { built, overview } from '/costs/overview/data.mjs'
+import { built, isReview, overview } from '/costs/overview/data.mjs'
 import { measure, parts, period, samePoint, typed } from '/costs/trends/trends-data.mjs'
 import { dollars } from '/costs/units/amounts.mjs'
 import { many, TOOLS as NAMED } from '/costs/words.mjs'
 import { el, pct, titled } from '/page/overview/elements/dom.mjs'
-import { LEVELS, TOOLS } from '/page/overview/sections/totals/charts.mjs'
+import { codexFamilies, LEVELS, TOOLS } from '/page/overview/sections/totals/charts.mjs'
 import { newestTool, readAll } from '/page/traces.mjs'
 
 const KINDS = ['day', 'week', 'month']
 const app = document.querySelector('#app'), now = Date.now()
 const back = { day: 0, week: 0, month: 0 }
-let sides = null, records = [], chosen = null, newest = 'claude', progress = 'Reading your traces'
+let sides = null, records = [], chosen = null, picked = null, newest = 'claude', progress = 'Reading your traces'
 
 const say = (t, how) => new Date(t).toLocaleDateString('en-US', how)
 const short = t => say(t, { month: 'short', day: 'numeric' })
@@ -57,7 +57,7 @@ function graph(places, lines, height, { on = -1, running = -1, click } = {}) {
   return box
 }
 const money = v => v == null ? 'no prompts' : dollars(v)
-const go = (kind, to) => { back[kind] = to; chosen = kind; show() }
+const go = (kind, to) => { back[kind] = to; picked = kind; show() }
 
 const hour = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric' })
 const label = (kind, x) => {
@@ -94,7 +94,7 @@ function column(kind, d) {
   const other = p.back ? kind === 'day' ? say(prev.from, { weekday: 'short' }) : named(prev) : { day: 'yesterday', week: 'last week', month: named(prev) }[kind]
   const until = p.back || !b ? named(prev) : { day: `Yesterday by ${clock}`, week: before(p).replace('last ', 'Last week, '), month: before(p) }[kind]
   const missing = b ? null : first < prev.to ? `from ${short(first)}` : 'no traces'
-  const pick = button('pick', '', 'Show what it is made of', () => { chosen = kind; show() })
+  const pick = button('pick', '', 'Show what it is made of', () => { picked = kind; show() })
   pick.append(named(p), el('span', '', ' vs ' + other))
   pick.setAttribute('aria-pressed', String(chosen === kind))
   const older = button('step', '‹', `The ${kind} before`, () => go(kind, p.back + 1)), newer = button('step', '›', `The ${kind} after`, () => go(kind, p.back - 1))
@@ -107,7 +107,7 @@ function column(kind, d) {
   e.classList.toggle('now', kind === 'day' && !p.back)
   e.classList.toggle('far', p.back > (kind === 'week' ? 0 : 1))
   e.classList.toggle('on', chosen === kind)
-  e.onclick = () => { chosen = kind; show() }
+  e.onclick = () => { picked = kind; show() }
   return { e, p, a, b, other, until }
 }
 
@@ -136,7 +136,7 @@ function anatomy(id, { p, a, b, other, until }) {
   const union = Object.fromEntries([...Object.entries(b?.split ?? {}), ...Object.entries(a.split)])
   const levels = [...new Set([...Object.keys(LEVELS), ...Object.keys(a.effort), ...Object.keys(b?.effort ?? {})])]
   const used = l => l.filter(x => x.v > 0 || x.was > 0), down = (x, y) => y.v - x.v || y.was - x.was
-  const models = used(tool.models(Object.keys(a.split).length ? a.split : union).map(m => ({ name: m.name, color: m.color, v: total(a.split)(m.has), was: total(b?.split ?? {})(m.has) }))).sort(down)
+  const models = used((id === 'codex' ? codexFamilies : tool.models)(union).map(m => ({ name: m.name, color: m.color, v: total(a.split)(m.has), was: total(b?.split ?? {})(m.has) }))).sort(down)
   let efforts = used(levels.map(k => ({ name: LEVELS[k] ?? (k || 'Not recorded'), v: a.effort[k] ?? 0, was: b?.effort[k] ?? 0 })))
   if (efforts.length > GREYS.length) { // the smallest levels together, so that every slice can be seen
     const top = [...efforts].sort((x, y) => y.v + y.was - x.v - x.was).slice(0, GREYS.length - 1), rest = efforts.filter(x => !top.includes(x))
@@ -161,14 +161,15 @@ function anatomy(id, { p, a, b, other, until }) {
     el('div', 'lists', pies('Model', models), pies('Thinking effort', efforts), bars('Cache and output', sorts)))
 }
 
-const meaning = [
+const meaning = id => [
   ['More or less', 'A day, week or month that still runs is compared with the one before up to the same point. A finished one is compared with the whole one before.'],
-  ['Cost per prompt', 'The whole cost divided by the prompts you typed. Messages from agents and automatic ones add cost, but are not counted as prompts.'],
+  ['Cost per prompt', id === 'codex' ? 'The whole cost divided by the prompts you typed, also those you sent while Codex was working. Your answers to its questions and messages from agents add cost, but are not counted as prompts.'
+    : 'The whole cost divided by the prompts you typed. Messages from agents and automatic ones add cost, but are not counted as prompts.'],
   ['Graphs', 'A day is drawn by 4 hours, a week by its days, a month by its weeks, counted from the 1st. The coloured line is the chosen one, the grey line the one before. Dashed: not finished yet. Click a day of a week to see it.'],
   ['What it is made of', 'The pies show how the cost was shared out; both are equally big, whatever the total. The bars share one scale, so a bar twice as long is twice the cost, now or before.'],
   ['Amounts', 'API list price, as on the Costs page. Calls not priced: their model has no published price, so no amount here has them.'],
 ]
-const head = id => titled(`${NAMED[id].name}: more or less than before?`, meaning, 'h1')
+const head = id => titled(`${NAMED[id].name}: more or less than before?`, meaning(id), 'h1')
 let intro = null
 function show() {
   const hash = location.hash.slice(1).split('/')[0], id = TOOLS[hash] ? hash : newest, s = sides?.[id]
@@ -181,12 +182,12 @@ function show() {
   const calls = s.calls.filter(c => c.time), prompts = typed(s.calls)
   const d = { start: s.start, at: (from, to) => measure(id, calls, prompts, from, to) }
   // A day without calls has nothing to take apart, so the page starts with the first period that has some.
-  chosen ??= KINDS.find(k => d.at(period(k, now, 0).from, Infinity).calls) ?? 'day'
+  chosen = picked ?? KINDS.find(k => d.at(period(k, now, 0).from, Infinity).calls) ?? 'day'
   const cards = Object.fromEntries(KINDS.map(k => [k, column(k, d)])), c = cards[chosen]
-  const unpriced = built(records)[id].incomplete.noPrice.filter(x => x.time >= c.p.from && x.time < c.p.to).length
+  const unpriced = built(records)[id].incomplete.noPrice.filter(x => x.time >= c.p.from && x.time < c.p.to)
   app.replaceChildren(...intro.parts, el('div', 'periods', ...Object.values(cards).map(c => c.e)), anatomy(id, c))
   intro.parts[0].querySelector('.left')?.remove()
-  if (unpriced) intro.parts[0].append(el('span', 'left', `${named(c.p)}: ${many(unpriced, 'call')} not priced`))
+  if (unpriced.length) intro.parts[0].append(el('span', 'left', `${named(c.p)}: ${many(unpriced.length, unpriced.every(x => isReview(x.model)) ? 'reviewer call' : 'call')} not priced`))
 }
 
 async function load() {

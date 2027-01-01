@@ -6,6 +6,11 @@ import { el, pct, titled } from '../../elements/dom.mjs'
 
 // A row: its name, then the kinds of cost in it.
 const rowsOf = (tool, kinds) => kinds.map(k => [kindName(k, tool), ...partsOf(k)])
+// gpt-6.3-astra is Astra, gpt-5.4 is GPT-5.4.
+const codexName = model => {
+  const short = model.replace(/^gpt-[\d.]+-/, '').replace(/[^\w.-]/g, '')
+  return short.startsWith('gpt') ? short.toUpperCase() : short.charAt(0).toUpperCase() + short.slice(1)
+}
 export const TOOLS = {
   claude: {
     title: `Your ${NAMED.claude.name} costs`, step: 60,
@@ -29,14 +34,20 @@ export const TOOLS = {
     // The model that cost the most, and all the others together.
     models: split => {
       const [first = ''] = Object.keys(split).sort((a, b) => costOf(split, m => m === b) - costOf(split, m => m === a))
-      const short = first.replace(/^gpt-[\d.]+-/, '').replace(/[^\w.-]/g, '')
       return [
-        { name: short.startsWith('gpt') ? short.toUpperCase() : short.charAt(0).toUpperCase() + short.slice(1), color: NAMED.codex.color, has: m => m === first },
+        { name: codexName(first), color: NAMED.codex.color, has: m => m === first },
         { name: 'Other', color: '#8592c4', label: '#4f5c94', has: m => m !== first },
       ]
     },
     rows: rowsOf('codex', ['read', 'input', 'resent', 'output', 'write']),
   },
+}
+// The same for the Simple page: Codex's models by family, as Claude's are. Up to three, or the biggest two and the rest.
+const BLUES = [NAMED.codex.color, '#6f7fc0', '#b9c2e3']
+export function codexFamilies(split) {
+  const names = [...new Set(Object.keys(split).map(codexName))].map(name => ({ name, has: m => codexName(m) === name }))
+  const all = names.sort((a, b) => costOf(split, b.has) - costOf(split, a.has)), top = all.slice(0, 2)
+  return (all.length > 3 ? [...top, { name: 'Other', has: m => !top.some(f => f.has(m)) }] : all).map((f, i) => ({ ...f, color: BLUES[i] }))
 }
 const INK = '#191919'
 

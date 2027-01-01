@@ -4,7 +4,7 @@ import { between, codexPrompt, count, cut, eachLine, oneLine, sizeOf, timeOf } f
 export function readCodex(text, file) {
   const readings = [], calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()
   const promptTurns = [], firstPrompt = new Map()
-  let before = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0, session = ''
+  let before = [], unanswered = [], cwd = '', start = null, end = null, from = 'you', subagent = false, version = '', meta = false, known = false, unread = 0, session = ''
 
   eachLine(text, damaged, (d, line) => {
     const p = d.payload && typeof d.payload === 'object' ? d.payload : {}, time = timeOf(d)
@@ -36,6 +36,8 @@ export function readCodex(text, file) {
           if (!firstPrompt.has(p.turn_id)) firstPrompt.set(p.turn_id, prompts.length)
         }
         prompts.push({ line, text: cut(s), from })
+        // An answer to a question Codex asked is not a prompt.
+        if (from === 'you' && !s.startsWith('<send_user_message_question_reply>')) unanswered.push(p.turn_id)
       }
     }
     // What a subagent is asked to do. Codex stores it encrypted: then there is a prompt, but no text.
@@ -63,8 +65,10 @@ export function readCodex(text, file) {
       const key = p.response_id ?? null, now = { key, line, model: typeof p.model === 'string' ? p.model : '', tokens, settings: p.turn_id, turn: p.root_turn_id ?? p.turn_id }, old = calls.get(key)
       if (old) Object.assign(old, now)
       else {
-        calls.set(key ?? line, { ...now, time, prompt: prompts.length - 1, ...between(before) })
+        // `typed`: how many prompts of its turn this call is the first to answer. One turn can hold several, sent while Codex works.
+        calls.set(key ?? line, { ...now, time, prompt: prompts.length - 1, typed: unanswered.filter(t => t === p.turn_id).length, ...between(before) })
         before = []
+        unanswered = unanswered.filter(t => t !== p.turn_id)
       }
     }
   })

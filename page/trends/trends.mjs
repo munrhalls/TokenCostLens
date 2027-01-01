@@ -5,7 +5,7 @@ import { measure, parts, period, samePoint, typed } from '/costs/trends-data.mjs
 import { LEVELS, TOOLS } from '/page/overview/charts.mjs'
 import { el, many, n, titled } from '/page/overview/dom.mjs'
 
-const KINDS = ['day', 'week', 'month'], DAYS = 14
+const KINDS = ['day', 'week', 'month']
 const app = document.querySelector('#app'), now = Date.now(), NAMES = { claude: 'Claude Code', codex: 'Codex' }
 const back = { day: 0, week: 0, month: 0 }
 let sides = null, records = [], chosen = null, newest = 'claude', progress = 'Reading your traces'
@@ -57,51 +57,52 @@ function graph(places, lines, height, { on = -1, running = -1, click } = {}) {
 const money = v => v == null ? 'no prompts' : dollars(v)
 const go = (kind, to) => { back[kind] = to; chosen = kind; show() }
 
-// Today's card: the last 14 days. Dark is the cost up to this time of each day, pale the whole of the finished ones.
-function dayGraphs(d, first) {
-  const all = [], last = Math.max(0, back.day - DAYS + 1)
-  for (let i = last + DAYS - 1; i >= last; i--) { const p = period('day', now, i); if (p.to > first) all.push({ p, whole: d.at(p.from, p.to), part: d.at(p.from, samePoint(p, now)) }) }
-  const on = all.findIndex(x => x.p.back === back.day), click = i => go('day', all[i].p.back)
-  return [
-    graph(all.map(x => `${named(x.p)}: ${dollars(x.whole.cost)}`), [{ cls: 'rest', values: all.map(x => x.p.back ? x.whole.cost : null) }, { cls: 'done', values: all.map((x, i) => i === on ? x.p.back ? x.part.cost : x.whole.cost : x.part.cost) }], 72, { on, click }),
-    graph(all.map(x => `${named(x.p)}: ${money(x.whole.each)}`), [{ cls: 'done', values: all.map(x => x.whole.each) }], 44, { on, click }),
-    el('div', 'axis', el('span', '', named(all[0].p)), el('span', '', named(all.at(-1).p))),
-  ]
+const hour = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric' })
+const label = (kind, x) => {
+  const a = new Date(x.from).getDate(), b = new Date(x.to - 1).getDate()
+  return kind === 'day' ? hour(x.from).replace(/\s/, '') : kind === 'week' ? say(x.from, { weekday: 'short' }) : a === b ? String(a) : `${a}–${b}`
+}
+const whole = (kind, x) => kind === 'day' ? `${short(x.from)}, ${hour(x.from)} – ${hour(x.to)}` : kind === 'week' ? say(x.from, { weekday: 'short', month: 'short', day: 'numeric' }) : span(x.from, x.to - 1)
+
+// One box, one number, read from the top: what it is and how much it changed, the two amounts behind that, and where in
+// the period they came from. The marks before the two names are the two lines of the graph.
+function box(title, mineRow, was, difference, drawing, axis) {
+  const row = (cls, [name, amount, count]) => {
+    const e = el('div', 'row2 ' + cls, el('i'), el('span', '', name, count ? el('span', 'count', ', ' + count) : null), el('b', '', amount))
+    if (count) e.title = `${name}: ${count}`
+    return e
+  }
+  return el('section', 'box', el('div', 'line', el('h3', '', title), difference ?? el('span', 'none2', 'no comparison')), row('this', mineRow), row('was', was), drawing, axis)
 }
 
-// A week by its days, a month by its weeks. The coloured line is the chosen one, the grey line the one before, place by place.
-function partGraphs(d, first, p, prev) {
-  const mine = parts(p), theirs = parts(prev), count = Math.max(mine.length, theirs.length), week = p.kind === 'week'
-  const read = l => Array.from({ length: count }, (_, i) => l[i] && l[i].from < now && l[i].to > first ? d.at(l[i].from, l[i].to) : null)
-  const a = read(mine), b = read(theirs), running = mine.findIndex(x => x.from <= now && x.to > now)
-  const label = x => week ? say(x.from, { weekday: 'short' }) : new Date(x.from).getDate() === new Date(x.to - 1).getDate() ? String(new Date(x.from).getDate()) : `${new Date(x.from).getDate()}–${new Date(x.to - 1).getDate()}`
-  const words = value => Array.from({ length: count }, (_, i) => [[mine[i], a[i]], [theirs[i], b[i]]].filter(([x, m]) => x && m).map(([x, m]) => `${week ? say(x.from, { weekday: 'short', month: 'short', day: 'numeric' }) : span(x.from, x.to - 1)}${x.from < first && !week ? ', from ' + short(first) : ''}: ${money(value(m))}`).join('\n') || 'No traces')
-  const draw = (value, height) => graph(words(value), [{ cls: 'was', values: b.map(m => m && value(m)), dots: true }, { cls: 'this', values: a.map(m => m && value(m)), dots: true }], height,
-    { on: running, running, click: week && (i => { if (!a[i]) return false; let n = 0; while (period('day', now, n).from > mine[i].from) n++; go('day', n) }) })
-  const axis = el('div', 'axis places', ...Array.from({ length: count }, (_, i) => el(i === running ? 'b' : 'span', '', label(mine[i] ?? theirs[i]))))
-  return [draw(m => m.cost, 72), draw(m => m.each, 44), axis]
-}
-
-function card(kind, d) {
+function column(kind, d) {
   const first = d.start, p = period(kind, now, back[kind]), prev = period(kind, now, back[kind] + 1)
   const a = d.at(p.from, p.to), full = first <= prev.from || (kind === 'day' && first < prev.to), b = full ? d.at(prev.from, p.back ? prev.to : samePoint(prev, now)) : null
-  const button = (cls, text, click) => { const e = el('button', cls, text); e.type = 'button'; e.onclick = x => { x.stopPropagation(); click() }; return e }
-  const pick = button('pick', named(p), () => { chosen = kind; show() }), than = el('span', '', b ? 'vs ' + before(p) : 'no comparison')
-  if (!b) than.title = `Traces start ${short(first)}, so there is no full ${kind} before this one.`
+  const button = (cls, text, title, click) => { const e = el('button', cls, text); e.type = 'button'; e.title = title; e.onclick = x => { x.stopPropagation(); click() }; return e }
+
+  const mine = parts(p), theirs = parts(prev), places = Array.from({ length: Math.max(mine.length, theirs.length) }, (_, i) => i)
+  const read = l => places.map(i => l[i] && l[i].from < now && l[i].to > first ? d.at(l[i].from, l[i].to) : null)
+  const x = read(mine), y = read(theirs), running = mine.findIndex(m => m.from <= now && m.to > now)
+  const draw = value => graph(
+    places.map(i => [[mine[i], x[i]], [theirs[i], y[i]]].filter(([m, v]) => m && v).map(([m, v]) => `${whole(kind, m)}: ${money(value(v))}`).join('\n') || 'No calls'),
+    [{ cls: 'was', values: y.map(m => m && value(m)), dots: true }, { cls: 'this', values: x.map(m => m && value(m)), dots: true }], 52,
+    { on: running, running, click: kind === 'week' && (i => { if (!x[i]) return false; let n = 0; while (period('day', now, n).from > mine[i].from) n++; go('day', n) }) })
+  const axis = () => el('div', 'axis places', ...places.map(i => el(i === running ? 'b' : 'span', '', label(kind, mine[i] ?? theirs[i]))))
+
+  const other = p.back ? kind === 'day' ? say(prev.from, { weekday: 'short' }) : named(prev) : { day: 'yesterday', week: 'last week', month: named(prev) }[kind]
+  const until = p.back || !b ? named(prev) : { day: `Yesterday by ${clock}`, week: before(p).replace('last ', 'Last week, '), month: before(p) }[kind]
+  const missing = b ? null : first < prev.to ? `from ${short(first)}` : 'no traces'
+  const pick = button('pick', '', 'Show what it is made of', () => { chosen = kind; show() })
+  pick.append(named(p), el('span', '', ' vs ' + other))
   pick.setAttribute('aria-pressed', String(chosen === kind))
-  const older = button('step', '‹', () => go(kind, p.back + 1)), newer = button('step', '›', () => go(kind, p.back - 1))
-  older.ariaLabel = older.title = `The ${kind} before`
-  newer.ariaLabel = newer.title = `The ${kind} after`
+  const older = button('step', '‹', `The ${kind} before`, () => go(kind, p.back + 1)), newer = button('step', '›', `The ${kind} after`, () => go(kind, p.back - 1))
   older.disabled = prev.to <= first
   newer.disabled = !p.back
-  const [costs, each, axis] = kind === 'day' ? dayGraphs(d, first) : partGraphs(d, first, p, prev)
-  const e = el('section', 'period', el('div', 'line', pick, than),
-    el('div', 'line', el('div', 'sum', dollars(a.cost)), el('div', 'steps', older, newer)),
-    el('div', 'line', b && change(a.cost, b.cost) || el('span', '', '\u00a0'), p.back ? button('reset', 'Back to now', () => go(kind, 0)) : null),
-    costs,
-    el('div', 'line each', el('span', '', el('b', '', a.each == null ? '–' : dollars(a.each)), ' a prompt'), el('span', 'count', many(a.prompts, 'prompt'))),
-    el('div', 'line', b && change(a.each, b.each) || el('span', '', '\u00a0'), b && el('span', 'count', `${n(b.prompts)} before`)),
-    each, axis)
+  const e = el('div', 'period',
+    el('div', 'line top2', pick, el('div', 'steps', older, newer, p.back > 1 ? button('step', '»', 'Back to ' + named(period(kind, now, 0)).toLowerCase(), () => go(kind, 0)) : null)),
+    box('Total cost', [named(p), dollars(a.cost)], [until, missing ?? dollars(b.cost)], b && change(a.cost, b.cost), draw(m => m.cost), axis()),
+    box('Cost per prompt', [named(p), a.each == null ? '–' : dollars(a.each), many(a.prompts, 'prompt')], [until, missing ?? (b.each == null ? '–' : dollars(b.each)), b && many(b.prompts, 'prompt')], b && change(a.each, b.each), draw(m => m.each), axis()))
+  e.classList.toggle('far', p.back > 1)
   e.classList.toggle('on', chosen === kind)
   e.onclick = () => { chosen = kind; show() }
   return { e, p, a, b }
@@ -134,8 +135,7 @@ function anatomy(id, { p, a, b }) {
 const meaning = [
   ['More or less', 'A day, week or month that still runs is compared with the one before up to the same point. A finished one is compared with the whole one before.'],
   ['Cost per prompt', 'The whole cost divided by the prompts you typed. Messages from agents and automatic ones add cost, but are not counted as prompts.'],
-  ['Days', 'The last 14 days; click one to see it. The dark line is the cost up to this time of each day, the pale line the whole day.'],
-  ['Weeks and months', 'A week is drawn by its days, a month by its weeks, counted from the 1st. The coloured line is the chosen one, the grey line the one before. Dashed: not finished yet. Click a day of a week to see it.'],
+  ['Graphs', 'A day is drawn by 4 hours, a week by its days, a month by its weeks, counted from the 1st. The coloured line is the chosen one, the grey line the one before. Dashed: not finished yet. Click a day of a week to see it.'],
   ['Amounts', 'API list price, as on the Costs page.'],
 ]
 const head = id => titled(`${NAMES[id]}: more or less than before?`, meaning, 'h1')
@@ -152,7 +152,7 @@ function show() {
   const d = { start: s.start, at: (from, to) => measure(id, calls, prompts, from, to) }
   // A day without calls has nothing to take apart, so the page starts with the first period that has some.
   chosen ??= KINDS.find(k => d.at(period(k, now, 0).from, Infinity).calls) ?? 'day'
-  const cards = Object.fromEntries(KINDS.map(k => [k, card(k, d)])), c = cards[chosen]
+  const cards = Object.fromEntries(KINDS.map(k => [k, column(k, d)])), c = cards[chosen]
   const unpriced = built(records)[id].incomplete.noPrice.filter(x => x.time >= c.p.from && x.time < c.p.to).length
   app.replaceChildren(...intro.parts, el('div', 'periods', ...Object.values(cards).map(c => c.e)), anatomy(id, c), ...(unpriced ? [el('p', 'wait', `${many(unpriced, 'call')} without a published price, not in these amounts.`)] : []))
 }

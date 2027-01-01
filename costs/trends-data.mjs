@@ -10,11 +10,12 @@ function start(kind, now, back) {
 }
 export const period = (kind, now, back) => ({ kind, back, from: start(kind, now, back), to: start(kind, now, back - 1) })
 
-// What a week or month is drawn from: its seven days, or its days 1–7, 8–14, 15–21, 22–28 and the rest.
+// What a period is drawn from: a day by 4 hours, a week by its days, a month by days 1–7, 8–14, 15–21, 22–28 and the rest.
 // Counted from the 1st, so the same week of two months has the same length.
 export function parts(p) {
-  const f = new Date(p.from), at = d => new Date(f.getFullYear(), f.getMonth(), f.getDate() + d).getTime(), step = p.kind === 'week' ? 1 : 7, all = []
-  for (let d = 0; at(d) < p.to; d += step) all.push({ from: at(d), to: Math.min(p.to, at(d + step)) })
+  const f = new Date(p.from), day = p.kind === 'day', step = { day: 4, week: 1, month: 7 }[p.kind], all = []
+  const at = n => new Date(f.getFullYear(), f.getMonth(), f.getDate() + (day ? 0 : n), day ? n : 0).getTime()
+  for (let n = 0; at(n) < p.to; n += step) all.push({ from: at(n), to: Math.min(p.to, at(n + step)) })
   return all
 }
 

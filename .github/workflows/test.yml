@@ -56,7 +56,7 @@ jobs:
             if (!url) return
             app.stdout.removeAllListeners('data')
             try {
-              for (const where of ['', 'page/older/page.mjs', 'page/page.css', 'costs/costs.mjs', 'costs/prices.mjs', 'read/lines.mjs', 'costs', 'page/overview/overview.mjs', 'costs/overview/data.mjs', 'page/overview/sections/spikes/spikes.mjs', 'costs/overview/spikes-data.mjs', 'page/overview/spikes.css', 'page/overview/overview.css', 'traces']) {
+              for (const where of ['', 'page/page.css', 'costs/costs.mjs', 'costs/prices.mjs', 'read/lines.mjs', 'costs', 'page/overview/overview.mjs', 'costs/overview/data.mjs', 'page/overview/sections/spikes/spikes.mjs', 'costs/overview/spikes-data.mjs', 'page/overview/spikes.css', 'page/overview/overview.css', 'traces']) {
                 const r = await fetch(url + where), body = await r.text()
                 if (!r.ok || (where === 'traces' && !body.includes('"done":true'))) fail('Wrong answer for /' + where)
               }

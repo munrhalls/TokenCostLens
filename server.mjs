@@ -9,20 +9,19 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
 }
 const PAGE = {
-  // The code of both pages, each file under its own path.
+  // The code of the page, each file under its own path.
   ...Object.fromEntries([
     ['costs', 'costs', 'kinds', 'words'], ['costs/units', 'amounts', 'quota'], ['costs/overview', 'data', 'spikes-data'],
-    ['read', 'lines'], ['page', 'traces'], ['page/older', 'page'], ['page/overview', 'overview'],
+    ['read', 'lines'], ['page', 'traces'], ['page/overview', 'overview'],
     ['page/overview/sections/totals', 'charts', 'gaps', 'list'], ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
     ['page/overview/sections/time', 'time'], ['page/overview/sections/quota', 'explainer', 'quota'],
     ['page/overview/call', 'check', 'explain', 'talk'], ['page/overview/elements', 'columns', 'dialog', 'dom', 'smooth', 'terms'],
   ].flatMap(([folder, ...names]) => names.map(name => `${folder}/${name}.mjs`)).map(f => ['/' + f, [f, 'text/javascript']])),
   // Pages, styles and pictures: an address stays when its file moves. The styles find the font and pictures by address.
-  '/': ['page/older/index.html', 'text/html'],
-  '/page/page.css': ['page/older/page.css', 'text/css'],
+  '/page/page.css': ['page/overview/style/page.css', 'text/css'],
   '/page/logo.svg': ['page/look/images/logo.svg', 'image/svg+xml'], '/page/icon.svg': ['page/look/images/icon.svg', 'image/svg+xml'],
   '/page/local.svg': ['page/look/images/local.svg', 'image/svg+xml'], '/page/jost.woff2': ['page/look/font/jost.woff2', 'font/woff2'],
-  // The Costs page, the first thing the app opens. '/' keeps the older screens.
+  // The Costs page, the first thing the app opens. '/' leads to it.
   '/costs': ['page/overview/index.html', 'text/html'], '/page/overview/overview.css': ['page/overview/style/overview.css', 'text/css'],
   '/page/overview/time.css': ['page/overview/sections/time/time.css', 'text/css'],
   '/page/overview/clock.svg': ['page/overview/sections/time/clock.svg', 'image/svg+xml'], '/page/overview/grip.svg': ['page/overview/sections/time/grip.svg', 'image/svg+xml'],
@@ -57,6 +56,7 @@ export const serve = port => new Promise((resolve, reject) => {
     if (!['same-origin', 'none', undefined].includes(req.headers['sec-fetch-site'])) return refuse(403, 'Other sites can’t open this app.')
     if (req.method !== 'GET') return refuse(405, 'Only GET.')
     const [where, query] = req.url.split('?')
+    if (where === '/') return res.writeHead(302, { ...HEADERS, Location: '/costs' }).end()
     if (where === '/traces') return sendTraces(res)
     // Every opening of the page starts with the newest prices, so no amount changes after it is shown.
     if (where === '/costs/prices.mjs') return refresh().then(() => res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/javascript; charset=utf-8' }).end('export const list = ' + JSON.stringify(list)))

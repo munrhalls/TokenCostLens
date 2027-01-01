@@ -1,5 +1,6 @@
 // The older screens: every amount of both tools, from the total down to one call.
 import { build, KINDS, PRICE_PAGE, SEARCH_FEE, sum } from '../costs/costs.mjs'
+import { lineOf, newestTool, readAll } from './traces.mjs'
 import { FIELD, lastPart, many, n, rate, TOOLS } from '../costs/words.mjs'
 
 // Color class, name, and which dollars of a call it shows.
@@ -33,8 +34,7 @@ async function toggleRaw(after, file, line) {
   box.tabIndex = 0
   after.after(box)
   try {
-    const r = await fetch('/line?' + new URLSearchParams({ file, line }))
-    box.textContent = await r.text()
+    box.textContent = (await lineOf(file, line)).text
   } catch { box.textContent = 'The app has stopped. Start it again to see this line.' }
 }
 function source(file, line) {
@@ -200,12 +200,13 @@ function draw() {
 // New costs under the reader's eyes: same place, same scroll, same focus.
 function update(records) {
   sides = build(records)
-  const last = tool => records.reduce((t, r) => r.tool === tool && r.end > t ? r.end : t, 0)
-  newest = last('codex') > last('claude') ? 'codex' : 'claude'
+  newest = newestTool(records)
   byUrl.clear()
-  for (const s of Object.values(sides)) {
-    for (const p of s.projects) { byUrl.set(p.url, p); for (const c of p.conversations) { c.project = p.url; byUrl.set(c.url, c); for (const x of c.calls) { x.talk = c.url; byUrl.set(x.url, x) } } }
-    for (const x of [...s.incomplete.noPrompt, ...s.incomplete.noPrice]) byUrl.set(x.url, x)
+  // The address of every screen: a project, a conversation, a call.
+  for (const [tool, s] of Object.entries(sides)) {
+    const at = (x, ...parts) => { x.url = [`#/${tool}`, ...parts].join('/'); byUrl.set(x.url, x); return x.url }, callAt = x => at(x, 'x', encodeURIComponent(x.conversation), x.number)
+    for (const p of s.projects) { at(p, 'p', encodeURIComponent(p.cwd)); for (const c of p.conversations) { c.project = p.url; at(c, 'c', encodeURIComponent(c.id)); for (const x of c.calls) { x.talk = c.url; callAt(x) } } }
+    for (const x of [...s.incomplete.noPrompt, ...s.incomplete.noPrice]) callAt(x)
   }
   const y = scrollY, focus = document.activeElement?.closest?.('main a')?.getAttribute('href')
   draw()
@@ -214,27 +215,15 @@ function update(records) {
 }
 
 async function load() {
-  const records = [], count = document.getElementById('count'), progress = document.getElementById('progress')
-  const reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader(), begin = performance.now()
-  let files = 0, tail = ''
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) break
-    const lines = (tail + value).split('\n')
-    tail = lines.pop()
-    for (const line of lines) {
-      const r = JSON.parse(line)
-      if (r.done) folders = r.folders
-      else if ('files' in r) files = r.files
-      else records.push(r)
-    }
+  const count = document.getElementById('count'), progress = document.getElementById('progress')
+  const all = await readAll(({ records, files, late }) => {
     count.textContent = n(records.length) + ' of ' + many(files, 'trace')
     progress.max = files || 1
     progress.value = records.length
-    if (!sides && !folders && performance.now() - begin > 3000) update(records)
-  }
-  if (!folders) throw Error('stopped early')
-  update(records)
+    if (late && !sides) update(records)
+  })
+  folders = all.folders
+  update(all.records)
   html.dataset.ready = 'yes'
 }
 

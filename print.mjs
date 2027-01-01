@@ -1,13 +1,12 @@
 // The costs as text in the terminal: tcl today, last and so on. Every amount comes from the code behind the Costs page.
-import path from 'node:path'
 import { pricedCalls, sum, turnOf } from './costs/costs.mjs'
 import { built, overview } from './costs/data.mjs'
 import { kinds } from './costs/kinds.mjs'
-import { codexQuota, convert, quotaOf, SPREAD } from './costs/quota.mjs'
+import { codexQuota, convert, quotaOf } from './costs/quota.mjs'
 import { dollars, number } from './costs/amounts.mjs'
 import { lastPart, many, TOOLS } from './costs/words.mjs'
 import { list as prices, refresh } from './costs/prices.mjs'
-import { claudePlan, readTraces } from './read/traces.mjs'
+import { changedSince, claudePlan, collect, nameOf, talkOf } from './read/traces.mjs'
 
 const CODE = { claude: '38;5;173', codex: '38;5;75' } // the colour of each tool in a terminal
 const KINDS = [['Output', 'output'], ['Cache write', 'write'], ['Cache rewrite', 'exp5m', 'exp1h'], ['Cache read', 'read'], ['Input', 'input'], ['Re-sent input', 'resent'], ['Web search', 'search']]
@@ -26,20 +25,10 @@ export function sliceOf(period, now) {
   return period === 'all' ? null : { from: period === 'today' ? at(m, n) : period === 'week' ? at(m, n - (d.getDay() + 6) % 7) : at(m, 1), to: at(m, n + 1) }
 }
 
-const nameOf = f => path.basename(f.file, '.jsonl')
-// A subagent has a file of its own, in a folder with the name of its conversation.
-const talkOf = f => { const parts = f.file.split(/[\\/]/), i = parts.lastIndexOf('subagents'); return i > 0 ? parts[i - 1] : nameOf(f) }
-// A call made since `from` is only in files changed since then, and so is every copy of it. Their conversations are read whole.
-// A minute more, because the clock of the files may be a little behind.
-const since = from => files => { const talks = new Set(files.filter(f => f.time >= from - 60000).map(talkOf)); return files.filter(f => talks.has(talkOf(f))) }
-
-function read(pick) {
-  const records = [], show = process.stderr.isTTY
-  return new Promise(done => readTraces(line => {
-    const r = JSON.parse(line)
-    if (r.files === undefined) records.push(r)
-    else if (show && r.files > 300) process.stderr.write('Reading ' + many(r.files, 'trace') + '…')
-  }, () => { if (show) process.stderr.write('\r\x1b[K'); done(records) }, pick))
+async function read(pick) {
+  const show = process.stderr.isTTY, records = await collect(files => { if (show && files > 300) process.stderr.write('Reading ' + many(files, 'trace') + '…') }, pick)
+  if (show) process.stderr.write('\r\x1b[K')
+  return records
 }
 
 // The conversation this runs in, else the newest one that somebody typed in.
@@ -61,12 +50,15 @@ async function current() {
 function units(records, sides, quota) {
   const plain = { of: dollars, range: () => '' }, how = { claude: plain, codex: plain, why: {} }
   if (!quota) return how
-  const claude = quotaOf(sides.claude, records.flatMap(r => r.hits ?? []), claudePlan()), codex = codexQuota(sides.codex, records.flatMap(r => r.readings ?? []))
-  const range = (low, high) => v => v ? `(${number(v * low)}–${number(v * high)})` : '', name = s => s + (s === '1.00' ? ' unit' : ' units')
-  if (claude) { convert(sides.claude, claude); how.claude = { quota, of: v => name(number(v)), range: range(1 - SPREAD, 1 + SPREAD) } }
-  else how.why.claude = 'No quota units for Claude Code yet: no 5-hour limit hit in your traces.'
-  if (codex) how.codex = { quota, of: v => name(number(v * codex.per)), range: range(codex.low, codex.high) }
-  else how.why.codex = 'No quota units for Codex yet: too few 5-hour windows in your traces.'
+  const found = {
+    claude: [quotaOf(sides.claude, records.flatMap(r => r.hits ?? []), claudePlan()), 'No quota units for Claude Code yet: no 5-hour limit hit in your traces.'],
+    codex: [codexQuota(sides.codex, records.flatMap(r => r.readings ?? [])), 'No quota units for Codex yet: too few 5-hour windows in your traces.'],
+  }
+  for (const [tool, [units, why]] of Object.entries(found)) {
+    if (!units) { how.why[tool] = why; continue }
+    convert(sides[tool], units)
+    how[tool] = { quota, of: v => number(v) + (number(v) === '1.00' ? ' unit' : ' units'), range: v => v ? `(${number(v * units.low)}–${number(v * units.high)})` : '' }
+  }
   return how
 }
 
@@ -125,7 +117,7 @@ export async function print(name, quota) {
   const now = Date.now(), newest = refresh(), here = ['last', 'chat'].includes(name) ? await current() : null
   if (here === undefined) return console.log('No Claude Code or Codex conversation in your traces.')
   // Quota units need every limit hit there was, so then every trace is read.
-  const from = quota || name === 'all' ? -Infinity : here ? here.r.start : sliceOf(name, now).from, records = await read(since(from))
+  const from = quota || name === 'all' ? -Infinity : here ? here.r.start : sliceOf(name, now).from, records = await read(changedSince(from))
   await newest
   console.log((here ? conversation(name, records, here, now, quota) : period(name, records, now, quota)).join('\n'))
 }

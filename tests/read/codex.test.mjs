@@ -25,7 +25,7 @@ test('Without response IDs, the file and line together identify a call.', () => 
     record('C:\\work\\garden', 'archived_sessions/same.jsonl')
   ]).codex
   assert.deepEqual(calls.map(c => c.line), [3, 4, 3, 4])
-  assert.equal(new Set(calls.map(c => c.url)).size, 4)
+  assert.equal(new Set(calls.map(c => c.id)).size, 4)
   assert.deepEqual(projects.map(p => p.cwd).sort(), ['/work/garden', 'C:\\work\\garden'])
   assert.equal(total, 0.16)
 })

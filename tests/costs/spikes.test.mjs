@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
 import { overview } from '../../costs/data.mjs'
+import { factsOf, typicalOf } from '../../page/overview/spike-facts.mjs'
 import { conversations, readAll } from '../tools/invent.mjs'
 
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${why}: ${a} is not ${b}`)
@@ -25,7 +26,7 @@ test('Every level adds up to the total, and exactly the items at 5x the average 
         near(sum(l.sorts, s => s[2]), l.cost, l.level + ' kinds')
         assert.equal(sum(l.sorts, s => s[1]), l.spikes.length)
         if (l.size === 1) near(sum(l.cols, c => c[0]), total, l.level + ' columns')
-        for (const x of l.spikes) { near(sum(l.kinds(x), v => v), x.cost, 'anatomy'); assert.doesNotMatch(JSON.stringify(l.facts(x)), /undefined|NaN/) }
+        for (const x of l.spikes) { near(sum(l.kinds(x), v => v), x.cost, 'anatomy'); assert.doesNotMatch(JSON.stringify(factsOf(l, x)), /undefined|NaN/) }
       }
       const [projects, talks, prompts, calls] = levels.map(l => l.all)
       assert.ok(projects <= talks && talks <= prompts && prompts <= calls)
@@ -42,7 +43,7 @@ test('A spike after a pause shows the pause, its prompt and the re-written cache
   const l = spikes.levels.find(l => l.level === 'Calls')
   assert.equal(l.spikes.length, 1)
   assert.equal(l.spikes[0].name, 'Call 12')
-  assert.deepEqual(l.facts(l.spikes[0]), [['First prompt', 'Plan the garden'], ['Prompt before it', 'Now the fence'], ['Just before', '3h 10min without a call']])
+  assert.deepEqual(factsOf(l, l.spikes[0]), [['First prompt', 'Plan the garden'], ['Prompt before it', 'Now the fence'], ['Just before', '3h 10min without a call']])
   assert.ok(l.kinds(l.spikes[0])[2] > 0, 'part of it is a 1h re-write')
 })
 
@@ -52,9 +53,9 @@ test('What stands beside the call spikes: the middle one, the late ones and the 
   const calls = minutes.map((m, i) => ({ key: 'c' + i, line: i, model: 'claude-opus-5-6', time: start + m * 60000, prompt: 0, searches: 0, events: [], results: [], did: '', tokens: { cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0, input: 0, output: outputs[i] } }))
   const { levels } = overview([{ tool: 'claude', file: '/a/one.jsonl', session: 'one', title: 'Garden', cwd: '/work/garden', start, end: start, calls, prompts: [{ line: 1, text: 'Plan the garden', from: 'you' }], own: null, damaged: [] }]).claude.spikes
   const [projects, , , l] = levels
-  assert.deepEqual(l.typical, [['Typical call spike', '$3.00, half cost more and half less'], ['After an hour or more without a call', '1 of 3 spikes, $2.00']])
-  assert.deepEqual(l.spikes.map(x => [x.cost, l.facts(x).at(-1)[1]]), [[6, '6min without a call'], [3, 'Call 42, $6.00'], [2, '1h 10min without a call']])
-  assert.deepEqual(projects.facts(projects.shown[0])[1], ['Conversations that are spikes', '0 of 1, $0.00'])
+  assert.deepEqual(typicalOf(l), [['Typical call spike', '$3.00, half cost more and half less'], ['After an hour or more without a call', '1 of 3 spikes, $2.00']])
+  assert.deepEqual(l.spikes.map(x => [x.cost, factsOf(l, x).at(-1)[1]]), [[6, '6min without a call'], [3, 'Call 42, $6.00'], [2, '1h 10min without a call']])
+  assert.deepEqual(factsOf(projects, projects.shown[0])[1], ['Conversations that are spikes', '0 of 1, $0.00'])
 })
 
 test('A conversation has the calls of its subagent in the order they happened, each with its own tokens.', () => {

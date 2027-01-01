@@ -92,7 +92,7 @@ function side(records, tool) {
     const firstText = r.prompts.find(p => p.text)?.text ?? ''
     const conversation = {
       id, file, cwd: r.cwd, title: (r.title || firstText.trim().split('\n')[0].slice(0, 80)).replace(/\s+/g, ' ').trim() || 'Conversation without a title',
-      session: r.session, total: 0, calls: [], url: `#/${tool}/c/${encodeURIComponent(id)}`, copies: 0, noCall: 0, noPrompt: [], noPrice: [], damaged: r.damaged.length,
+      session: r.session, total: 0, calls: [], copies: 0, noCall: 0, noPrompt: [], noPrice: [], damaged: r.damaged.length,
     }
     // The call before, kept apart for a subagent whose lines stand in the same file.
     const last = [null, null]
@@ -101,7 +101,7 @@ function side(records, tool) {
       const at = raw.main === undefined ? 0 : 1, before = last[at], p = price(raw), prompt = r.prompts[raw.prompt], number = i + 1
       const call = {
         id: id + '/' + number, conversation: id, session: r.session || id, number, file, line: raw.line, model: raw.model, effort: raw.effort ?? '', by: raw.by, tokens: raw.tokens, fields: raw.fields ?? {}, cost: p.cost,
-        prompt: prompt?.text ? prompt : null, url: `#/${tool}/x/${encodeURIComponent(id)}/${number}`,
+        prompt: prompt?.text ? prompt : null,
         time: raw.time, searches: raw.searches ?? 0, rates: p.rates, dollars: p.dollars, notes: p.notes, priceRead: p.read, stop: raw.stop, events: raw.events, results: raw.results, did: raw.did, before, turn: raw.turn ?? r.prompts[raw.main] ?? launch,
       }
       last[at] = { line: raw.line, model: raw.model, time: raw.time, cost: p.cost, cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h, input: raw.tokens.input,
@@ -138,7 +138,7 @@ function side(records, tool) {
   const folders = new Map()
   for (const c of conversations) folders.has(c.cwd) ? folders.get(c.cwd).push(c) : folders.set(c.cwd, [c])
   const projects = [...folders].map(([cwd, list]) => ({
-    name: cwd ? lastPart(cwd) ?? cwd : NO_FOLDER, cwd, total: sum(list, c => c.total), conversations: list, url: `#/${tool}/p/${encodeURIComponent(cwd)}`,
+    name: cwd ? lastPart(cwd) ?? cwd : NO_FOLDER, cwd, total: sum(list, c => c.total), conversations: list,
   })).sort(most(p => p.total))
   const calls = conversations.flatMap(c => c.calls), total = sum(calls, c => c.cost)
   return { found: total + incomplete.total, total, projects, conversations, priced, calls, jumps, incomplete }

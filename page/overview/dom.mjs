@@ -15,3 +15,34 @@ export function titled(title, rows, tag = 'h2') {
   b.onclick = () => { list.hidden = !list.hidden; b.ariaExpanded = String(!list.hidden) }
   return [el('div', 'titled', el(tag, '', title), b), list]
 }
+
+// Buttons that open what is under them, one at a time. The clicked one stays where it is on the screen. `close` shuts what stands open inside.
+export function oneOpen(close) {
+  const all = []
+  return (b, inside) => {
+    b.type = 'button'
+    b.ariaExpanded = 'false'
+    inside.hidden = true
+    all.push({ b, inside })
+    b.onclick = () => {
+      const show = inside.hidden, y = b.getBoundingClientRect().top
+      close()
+      for (const k of all) { k.inside.hidden = !(show && k.b === b); k.b.ariaExpanded = String(!k.inside.hidden) }
+      scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' })
+    }
+    return el('div', 'kind', b, inside)
+  }
+}
+// Makes `b` show all rows, or the first ones again. `change` is told which before the rows change.
+export function showMore(b, rows, first, change) {
+  b.type = 'button'
+  b.ariaExpanded = 'false'
+  b.onclick = () => {
+    const show = b.ariaExpanded === 'false'
+    change(show)
+    rows.forEach((r, i) => { r.hidden = !show && i >= first })
+    b.ariaExpanded = String(show)
+    b.textContent = show ? 'Show less' : 'Show more'
+  }
+  return b
+}

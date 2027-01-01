@@ -12,8 +12,8 @@ const PAGE = {
   // The code of both pages, each file under its own path.
   ...Object.fromEntries([
     ...['amounts', 'costs', 'data', 'kinds', 'quota', 'spikes-data', 'words'].map(f => `costs/${f}.mjs`),
-    ...['charts', 'check', 'columns', 'dialog', 'dom', 'explain', 'explainer', 'gaps', 'overview', 'quota', 'smooth', 'spikes', 'talk', 'terms', 'time'].map(f => `page/overview/${f}.mjs`),
-    'page/page.mjs', 'read/lines.mjs',
+    ...['charts', 'check', 'columns', 'dialog', 'dom', 'explain', 'explainer', 'gaps', 'list', 'overview', 'quota', 'smooth', 'spike-facts', 'spikes', 'talk', 'terms', 'time'].map(f => `page/overview/${f}.mjs`),
+    'page/page.mjs', 'page/traces.mjs', 'read/lines.mjs',
   ].map(f => ['/' + f, [f, 'text/javascript']])),
   '/': ['page/index.html', 'text/html'],
   '/page/page.css': ['page/page.css', 'text/css'],

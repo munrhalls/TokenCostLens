@@ -15,10 +15,13 @@ export function typed(s) {
   if (command) s = (command[1] + ' ' + (s.match(/<command-args>(.*?)<\/command-args>/s)?.[1] ?? '')).trim()
   return s.replace(/<\/?pasted_content[^>]*>/g, '').trim()
 }
+// Where the text of a prompt stands in an entry of each tool.
+export const claudePrompt = message => typed(textOf(message.content))
+export const codexPrompt = payload => textOf(payload.item?.content ?? payload.content).trim()
 // The whole prompt on one line of a trace of either tool, for the prompts that `cut` made shorter.
 export function wholePrompt(raw) {
   const { message, payload } = JSON.parse(raw)
-  return message ? typed(textOf(message.content)) : textOf(payload.item?.content ?? payload.content).trim()
+  return message ? claudePrompt(message) : codexPrompt(payload)
 }
 export const sizeOf = c => typeof c === 'string' ? c.length : blocks(c).reduce((n, b) => n + String(b.text ?? '').length, 0)
 export const oneLine = s => s.replace(/\s+/g, ' ').slice(0, 110)

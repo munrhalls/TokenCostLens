@@ -1,11 +1,12 @@
 // One conversation or one project, opened in place: its columns, and what the chosen one was.
 import { usd } from '../../costs/amounts.mjs'
 import { sumOf } from './check.mjs'
-import { mainPart } from '../../costs/spikes-data.mjs'
+import { levelOf, mainPart, TIMES } from '../../costs/spikes-data.mjs'
 import { many, n, TOOLS } from '../../costs/words.mjs'
 import { anatomy, columns, inside, podium, room, txt } from './columns.mjs'
 import { button, el, facts, head, titled } from './dom.mjs'
 import { bring } from './smooth.mjs'
+import { lineOf } from '../traces.mjs'
 import { causes, terms } from './terms.mjs'
 import { isCut, wholePrompt } from '../../read/lines.mjs'
 
@@ -26,7 +27,7 @@ function wholeOf(list) {
       if (!isCut(text)) show(text)
       else {
         size.textContent = 'Reading the trace'
-        fetch('/line?' + new URLSearchParams({ file, line })).then(async r => { if (!r.ok) throw Error(); show(wholePrompt(await r.text())) })
+        lineOf(file, line).then(({ ok, text }) => { if (!ok) throw Error(); show(wholePrompt(text)) })
           .catch(() => { size.textContent = 'Only the start: the rest can’t be read from the trace now.'; body.textContent = text })
       }
       return el('div', '', el('h4', '', title), size, body)
@@ -48,7 +49,7 @@ export function talkView(data, tool, start, close) {
   })
   const prior = () => spikes.findLast(c => c.index < at.index), after = () => spikes.find(c => c.index > at.index)
   const back = button('Previous spike', () => go(prior())), next = button('Next spike', () => go(after())), where = el('span'), told = el('div')
-  const [name, meaning] = titled('', [['Call spike', `A call that costs at least 5x the average call: ${usd(line)} or more.`], ['What causes it', causes(data.levels[3])], ...terms(tool)], 'h3')
+  const [name, meaning] = titled('', [['Call spike', `A call that costs at least ${TIMES}x the average call: ${usd(line)} or more.`], ['What causes it', causes(levelOf(data, 'calls'))], ...terms(tool)], 'h3')
   name.append(el('div', 'nav', where, back, next))
   function go(call) {
     at = call
@@ -82,9 +83,11 @@ export function talkView(data, tool, start, close) {
   }
   go(start)
   const held = spikes.reduce((t, c) => t + c.cost, 0)
-  return el('div', 'talk', head('Conversation', talk.title, `${talk.where} · ${many(calls.length, 'call')} · ${usd(talk.cost)}`, close),
-    chartTitle(spikes.length ? `${many(spikes.length, 'call spike')}, ${usd(held)}` : 'No call spikes', `Each column is one call, oldest first. Click any to see what it was. Dashed line: 5x the average, ${usd(line)}.`), chart,
+  const box = el('div', 'talk', head('Conversation', talk.title, `${talk.where} · ${many(calls.length, 'call')} · ${usd(talk.cost)}`, close),
+    chartTitle(spikes.length ? `${many(spikes.length, 'call spike')}, ${usd(held)}` : 'No call spikes', `Each column is one call, oldest first. Click any to see what it was. Dashed line: ${TIMES}x the average, ${usd(line)}.`), chart,
     el('div', 'one', name, meaning, told))
+  box.drop = () => {}
+  return box
 }
 
 // One project as columns, one per conversation. A conversation spike opens as above.
@@ -103,8 +106,11 @@ export function projectView(data, tool, project, close) {
     },
   })
   box.append(head('Project', project.name, `${project.where} · ${usd(project.cost)}`, close),
-    chartTitle(dark ? `${many(dark, 'conversation spike')}, ${usd(talks.reduce((t, x) => t + (x.cost >= line ? x.cost : 0), 0))}` : 'No conversation spikes', `Each column is one conversation, oldest first. Click any to open it. Dashed line: 5x the average, ${usd(line)}.`), chart)
+    chartTitle(dark ? `${many(dark, 'conversation spike')}, ${usd(talks.reduce((t, x) => t + (x.cost >= line ? x.cost : 0), 0))}` : 'No conversation spikes', `Each column is one conversation, oldest first. Click any to open it. Dashed line: ${TIMES}x the average, ${usd(line)}.`), chart)
   box.classList.add('project')
   box.drop = shut
   return box
 }
+
+// What a row opens: the conversation of a call, or a project. Either view has `drop`, which takes away what it opened itself.
+export const openView = (data, tool, { call, project }, close) => call ? talkView(data, tool, call, close) : projectView(data, tool, project, close)

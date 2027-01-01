@@ -1,5 +1,7 @@
 // "Why no quota?" answered in place: a drawing in the style of the About page, over the page it was asked on.
 import { ranged } from '../../costs/amounts.mjs'
+import { NEEDS } from '../../costs/quota.mjs'
+import { spelled } from '../../costs/words.mjs'
 import { openDialog } from './dialog.mjs'
 import { button, el } from './dom.mjs'
 
@@ -25,7 +27,7 @@ export function showQuota(tool) {
   const drawing = el('div', 'drawing')
   drawing.innerHTML = drawingFor(codex)
   openDialog('quota', 'Why no quota?', drawing,
-    el('p', '', codex ? 'Codex records usage for the account. To estimate each conversation’s share, the app needs one plan and at least three 5-hour windows where usage rose by 10 percentage points or more alongside priced calls. These traces don’t give that yet.' : 'The logs show your limit only at the moment you reach it. To estimate each conversation’s share, the app needs one 5-hour limit reached in these logs, or a Claude Pro plan. These logs don’t give that yet.'))
+    el('p', '', codex ? `Codex records usage for the account. To estimate each conversation’s share, the app needs one plan and at least ${spelled(NEEDS.windows)} 5-hour windows where usage rose by ${NEEDS.rise} percentage points or more alongside priced calls. These traces don’t give that yet.` : 'The logs show your limit only at the moment you reach it. To estimate each conversation’s share, the app needs one 5-hour limit reached in these logs, or a Claude Pro plan. These logs don’t give that yet.'))
 }
 
 // Dollars or quota units, in the place of "Why no quota?" for those who can choose.

@@ -1,25 +1,23 @@
 // Finds the cost spikes at four levels. A spike costs at least 5x the average of its level.
 // Every level holds the same calls, so every level adds up to the same total. No page access here.
-import { usd } from './amounts.mjs'
 import { turnOf } from './costs.mjs'
 import { partsOf } from './kinds.mjs'
-import { many, median, n } from './words.mjs'
+import { many, n } from './words.mjs'
 
 export const TIMES = 5
 const COLUMNS = 160 // few enough for columns that are easy to see and click
 const LEVELS = ['Projects', 'Conversations', 'Prompts', 'Calls']
 
-const cost = list => list.reduce((t, x) => t + x.cost, 0)
-const biggest = list => list.reduce((a, b) => b.cost > a.cost ? b : a)
+export const cost = list => list.reduce((t, x) => t + x.cost, 0)
+export const biggest = list => list.reduce((a, b) => b.cost > a.cost ? b : a)
 // What a call's cost is made of, in the order of every `kinds` list here, and which of its `tokens` each part comes from.
 export const PARTS = ['read', 'write', 'exp1h', 'exp5m', 'input', 'output', 'resent']
 const COUNT = { read: 0, write: 1, exp1h: 1, exp5m: 1, input: 2, output: 3, resent: 2 }
 export const mainPart = call => { const part = PARTS[call.kinds.indexOf(Math.max(...call.kinds))]; return { part, tokens: call.tokens[COUNT[part]] } }
 const kindsOf = calls => PARTS.map((_, j) => calls.reduce((t, c) => t + c.kinds[j], 0))
-const cut = (s, max) => s.length <= max ? s : s.slice(0, max).replace(/\s+\S*$/, '') + ' …'
-const clean = s => (s.match(/<summary>([^]*?)<\/summary>/)?.[1] ?? s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().replace(/^Another Claude session sent a message:\s*/, '')
+export const cut = (s, max) => s.length <= max ? s : s.slice(0, max).replace(/\s+\S*$/, '') + ' …'
+export const clean = s => (s.match(/<summary>([^]*?)<\/summary>/)?.[1] ?? s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().replace(/^Another Claude session sent a message:\s*/, '')
 const firstLine = s => cut(clean(s.trim().split('\n')[0]) || clean(s), 70) || 'No prompt in the trace'
-const told = s => cut(clean(s), 120) || 'No text in the trace'
 
 function pause(seconds) {
   const m = Math.round(seconds / 60), h = Math.floor(m / 60)
@@ -41,8 +39,9 @@ function talkOf({ name, project, cwd, calls: chosen, every = chosen }, split) {
       talk, prompt, index: i, number: i + 1, prior: last, raw: c, cost: c.cost, time: c.time, gap, did: c.did ?? '',
       kinds: PARTS.map(k => partsOf(k).reduce((t, p) => t + d[p], 0)),
       tokens: [c.tokens.cacheRead, c.tokens.cacheWrite5m + c.tokens.cacheWrite1h, c.tokens.input, c.tokens.output],
-      before: [...(gap >= 300 ? [pause(gap) + ' without a call'] : []), ...(c.events ?? []).map(e => e.text)].join(' · '),
+      pause: gap >= 300 ? pause(gap) + ' without a call' : '', events: (c.events ?? []).map(e => e.text),
     }
+    call.before = [call.pause, ...call.events].filter(Boolean).join(' · ')
     prompt.calls.push(call)
     return last = call
   })
@@ -57,34 +56,6 @@ function talkOf({ name, project, cwd, calls: chosen, every = chosen }, split) {
   for (const p of new Set([talk.first, ...talk.prompts])) { p.text = cut(clean(p.asked?.text ?? ''), 220); p.name = firstLine(p.asked?.text ?? ''); p.by = p.asked?.from ?? 'none'; p.cost = cost(p.calls) }
   talk.cost = cost(talk.calls)
   return talk
-}
-
-// What stands beside a spike in the list of the biggest.
-function facts(level, x, line) {
-  const spikes = x.calls.filter(c => c.cost >= line.Calls), { talk } = x
-  const calls = ['Calls', `${n(x.calls.length)}, of which ${many(spikes.length, 'spike')}` + (spikes.length ? ', ' + usd(cost(spikes)) : '')]
-  if (level === 'Projects') {
-    const dark = x.talks.filter(t => t.cost >= line.Conversations), top = biggest(x.talks)
-    return [['Most expensive conversation', `${top.title}, ${usd(top.cost)}`], ['Conversations that are spikes', `${n(dark.length)} of ${n(x.talks.length)}, ${usd(cost(dark))}`]]
-  }
-  const first = ['First prompt', told(talk.first.text)]
-  if (level === 'Conversations') { const top = biggest(talk.prompts); return [first, ['Most expensive prompt', `${top.name}, ${usd(top.cost)}`], calls] }
-  const { prompt, prior, before } = x.open, later = prompt.index > 0
-  if (level === 'Prompts') return [...(later ? [first] : []), ['This prompt', told(prompt.text)], calls]
-  return [...(later ? [first, ['Prompt before it', told(prompt.text)]] : [first]),
-    ['Just before', before || (prior ? `Call ${n(prior.number)}, ${usd(prior.cost)}` : 'Nothing, this is the first call')]]
-}
-
-function typical(level, spikes) {
-  const one = level.slice(0, -1).toLowerCase(), rows = []
-  if (spikes.length > 1) rows.push([`Typical ${one} spike`, usd(median(spikes.map(x => x.cost))) + ', half cost more and half less'])
-  if (level === 'Projects') rows.push(['Conversations in it', n(Math.round(median(spikes.map(x => x.talks.length))))])
-  else if (level !== 'Calls') rows.push(['Calls in it', n(Math.round(median(spikes.map(x => x.calls.length))))])
-  else {
-    const late = spikes.filter(x => x.open.gap >= 3600)
-    rows.push(['After an hour or more without a call', `${n(late.length)} of ${many(spikes.length, 'spike')}, ${usd(cost(late))}`])
-  }
-  return rows
 }
 
 // Every spike has a column of its own. The others share the rest, in order, each column as tall as its most expensive.
@@ -102,6 +73,8 @@ function columns(items, spikes) {
   flush()
   return { size, cols, days }
 }
+
+export const levelOf = (data, word) => data.levels.find(l => l.word === word)
 
 // talks: { name, project, cwd, calls }. split: a call's dollars by kind.
 export function spikesOf(talks, split) {
@@ -131,8 +104,8 @@ export function spikesOf(talks, split) {
     for (const x of shown.slice(0, 5)) x.kind ??= KIND[level](x)
     return {
       shown, level, one: level.slice(0, -1).toLowerCase(), word: level.toLowerCase(), all: list.length, line: line[level], spikes, cost: cost(spikes), ...columns(list, spikes),
-      sorts: [...sorts.values()].sort((a, b) => b[2] - a[2]), get typical() { return spikes.length ? typical(level, spikes) : [] },
-      kinds: x => kindsOf(x ? x.calls : spikes.flatMap(s => s.calls)), facts: x => facts(level, x, line),
+      sorts: [...sorts.values()].sort((a, b) => b[2] - a[2]), lines: line,
+      kinds: x => kindsOf(x ? x.calls : spikes.flatMap(s => s.calls)),
     }
   })
   // Every project and conversation, for the lists that open one.

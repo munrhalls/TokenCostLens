@@ -1,6 +1,6 @@
 // "Explain this": the counts of one trace line, each with an arrow to what it is and what it cost.
 import { openDialog } from './dialog.mjs'
-import { el } from './spikes.mjs'
+import { el } from './dom.mjs'
 
 const n = v => v.toLocaleString('en-US')
 const cash = v => '$' + (v >= .01 ? v.toFixed(2) : v.toFixed(6))

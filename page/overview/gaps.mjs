@@ -1,6 +1,8 @@
 // Incomplete traces: what the total leaves out, and why. Each kind, and each item in it, opens in place. The numbers come from data.mjs.
 import { KINDS as TOKENS } from '../../costs.mjs'
-import { button, el, FIELD, head, ROW, talkView, titled, traceLine, usd } from './spikes.mjs'
+import { button, el } from './dom.mjs'
+import { FIELD, head, ROW, talkView, titled, traceLine } from './spikes.mjs'
+import { usd } from './unit.mjs'
 
 import { bring } from './smooth.mjs'
 

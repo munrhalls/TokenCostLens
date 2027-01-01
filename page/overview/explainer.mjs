@@ -1,7 +1,7 @@
 // "How it's measured": a full page over the Costs page, from what a quota unit is to the units of one of your own calls.
 // Every number on it is worked out from the traces of this computer, except where it says otherwise.
 import { openDialog } from './dialog.mjs'
-import { el, pct } from './spikes.mjs'
+import { el, pct } from './dom.mjs'
 import { dollars, number, SPREAD, WEIGHT } from './unit.mjs'
 
 const NAMES = { chat: 'Chat', print: 'claude -p', agent: 'Subagents' }

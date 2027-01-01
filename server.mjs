@@ -32,6 +32,8 @@ const PAGE = {
   '/simple': ['page/trends/index.html', 'text/html'], '/page/trends/trends.css': ['page/trends/trends.css', 'text/css'],
   // How it works, also on the website.
   '/page/how.html': ['page/guides/how/how.html', 'text/html'], '/page/how.css': ['page/guides/how/how.css', 'text/css'], '/page/how.js': ['page/guides/how/how.js', 'text/javascript'],
+  '/page/check-claude.png': ['page/look/images/check-claude.png', 'image/png'],
+  '/page/check-codex.png': ['page/look/images/check-codex.png', 'image/png'],
   // About, also on the website.
   '/page/about.html': ['page/guides/about/about.html', 'text/html'], '/page/about.css': ['page/guides/about/about.css', 'text/css'], '/page/about.js': ['page/guides/about/about.js', 'text/javascript'],
 }

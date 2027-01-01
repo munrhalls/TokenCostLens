@@ -4,6 +4,7 @@ node_modules/
 test-results/
 *.png
 !docs/*.png
+!page/look/images/*.png
 .env
 dist/
 .wrangler/

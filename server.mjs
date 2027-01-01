@@ -30,7 +30,7 @@ const PAGE = {
   '/page/overview/spikes.css': ['page/overview/sections/spikes/spikes.css', 'text/css'],
   '/page/jost-bold.woff2': ['page/look/font/jost-bold.woff2', 'font/woff2'],
   // Simple: this day, week and month next to the ones before.
-  '/trends': ['page/trends/index.html', 'text/html'], '/page/trends/trends.css': ['page/trends/trends.css', 'text/css'],
+  '/simple': ['page/trends/index.html', 'text/html'], '/page/trends/trends.css': ['page/trends/trends.css', 'text/css'],
   // How it works, also on the website.
   '/page/how.html': ['page/guides/how/how.html', 'text/html'], '/page/how.css': ['page/guides/how/how.css', 'text/css'], '/page/how.js': ['page/guides/how/how.js', 'text/javascript'],
   // About, also on the website.

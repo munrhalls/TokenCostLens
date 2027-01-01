@@ -49,26 +49,44 @@ month and all. tcl last shows the start of the prompt, tcl chat the title,
 tcl simple only amounts.`
 
 const args = process.argv.slice(2)
-let port = 0, open = true, json = false, help = false, quota = false, command = ''
+let port = 0,
+  open = true,
+  json = false,
+  help = false,
+  quota = false,
+  command = ''
 const PARTS = { today: 'day', week: 'week', month: 'month' }
 let part = ''
 const PRINTS = ['last', 'chat', 'today', 'week', 'month', 'all']
-const COMMANDS = ['open', 'simple', ...PRINTS], OPTIONS = ['--quota', '--json', '--no-open', '--port', '--version', '--help']
-const wrong = why => { console.error(why + '\nSee tcl --help.'); process.exit(2) }
+const COMMANDS = ['open', 'simple', ...PRINTS],
+  OPTIONS = ['--quota', '--json', '--no-open', '--port', '--version', '--help']
+const wrong = why => {
+  console.error(why + '\nSee tcl --help.')
+  process.exit(2)
+}
 // How many letters to change, add or leave out to get from one word to the other.
 const apart = (a, b) => {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i)
-  for (let i = 1; i <= a.length; i++) row = row.reduce((next, up, j) => [...next, j ? Math.min(up + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : i], [])
+  for (let i = 1; i <= a.length; i++)
+    row = row.reduce(
+      (next, up, j) => [...next, j ? Math.min(up + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : i],
+      [],
+    )
   return row[b.length]
 }
-const meant = (arg, words) => { const [best] = words.map(w => [apart(arg, w), w]).sort((a, b) => a[0] - b[0]); return best[0] <= 2 ? ' Did you mean ' + best[1] + '?' : '' }
+const meant = (arg, words) => {
+  const [best] = words.map(w => [apart(arg, w), w]).sort((a, b) => a[0] - b[0])
+  return best[0] <= 2 ? ' Did you mean ' + best[1] + '?' : ''
+}
 while (args.length) {
   const arg = args.shift()
   if (arg === '--no-open') open = false
   else if (arg === '--json') json = true
-  else if (arg === '--help' || arg === '-h' || arg === 'help' && !command) help = true
-  else if (arg === '--version' || arg === '-v') { console.log(JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')).version); process.exit() }
-  else if (arg === '--quota') quota = true
+  else if (arg === '--help' || arg === '-h' || (arg === 'help' && !command)) help = true
+  else if (arg === '--version' || arg === '-v') {
+    console.log(JSON.parse(readFileSync(new URL('package.json', import.meta.url), 'utf8')).version)
+    process.exit()
+  } else if (arg === '--quota') quota = true
   else if (!command && COMMANDS.includes(arg)) command = arg
   else if (command === 'simple' && !part && Object.hasOwn(PARTS, arg)) part = arg
   else if (arg === '--port' && /^\d+$/.test(args[0]) && args[0] < 65536) port = Number(args.shift())
@@ -79,22 +97,36 @@ while (args.length) {
 }
 
 const prints = PRINTS.includes(command)
-if (!help && (quota && !prints || json && command)) {
-  console.error(quota && !prints ? '--quota goes with ' + PRINTS.join(', ') + '. Example: tcl today --quota' : '--json goes without a command.')
+if (!help && ((quota && !prints) || (json && command))) {
+  console.error(
+    quota && !prints ? '--quota goes with ' + PRINTS.join(', ') + '. Example: tcl today --quota' : '--json goes without a command.',
+  )
   process.exit(2)
 }
 
-const failed = e => stop(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is in use. Leave out --port to get a free one.' : 'TokenCostLens could not start: ' + e.message)
+const failed = e =>
+  stop(
+    e.code === 'EADDRINUSE'
+      ? 'Port ' + port + ' is in use. Leave out --port to get a free one.'
+      : 'TokenCostLens could not start: ' + e.message,
+  )
 if (help) console.log(HELP)
 else if (json) import('./terminal/json.mjs').then(m => m.printJson()).catch(failed)
 else if (command === 'simple') import('./terminal/simple.mjs').then(m => m.print(PARTS[part])).catch(failed)
 else if (prints) import('./terminal/print.mjs').then(m => m.print(command, quota)).catch(failed)
-else import('./server.mjs').then(m => m.serve(port)).then(at => {
-  const url = 'http://127.0.0.1:' + at + '/', costs = url + 'costs' + (command === 'open' ? '?time=today' : '')
-  console.log('TokenCostLens: ' + costs)
-  console.log('Ctrl+C stops it.')
-  if (!open) return
-  const opener = { darwin: ['open', costs], win32: ['cmd', '/c', 'start', '', costs] }[process.platform] || ['xdg-open', costs]
-  // Without a browser to open, the address above is still there to click.
-  spawn(opener[0], opener.slice(1), { stdio: 'ignore', detached: true }).on('error', () => {}).unref()
-}).catch(failed)
+else
+  import('./server.mjs')
+    .then(m => m.serve(port))
+    .then(at => {
+      const url = 'http://127.0.0.1:' + at + '/',
+        costs = url + 'costs' + (command === 'open' ? '?time=today' : '')
+      console.log('TokenCostLens: ' + costs)
+      console.log('Ctrl+C stops it.')
+      if (!open) return
+      const opener = { darwin: ['open', costs], win32: ['cmd', '/c', 'start', '', costs] }[process.platform] || ['xdg-open', costs]
+      // Without a browser to open, the address above is still there to click.
+      spawn(opener[0], opener.slice(1), { stdio: 'ignore', detached: true })
+        .on('error', () => {})
+        .unref()
+    })
+    .catch(failed)

@@ -9,19 +9,39 @@ function toolLabel(name, input) {
 // What one call did, in a few words: the files it wrote, or else the tools it ran.
 function didLabel(uses) {
   const file = b => ['Write', 'Edit'].includes(b.name) && typeof b.input?.file_path === 'string' && b.input.file_path.split(/[\\/]/).pop()
-  const wrote = uses.map(file).filter(Boolean), all = [...new Set(wrote.length ? wrote : uses.map(b => oneLine(String(b.input?.description ?? b.name))))]
+  const wrote = uses.map(file).filter(Boolean),
+    all = [...new Set(wrote.length ? wrote : uses.map(b => oneLine(String(b.input?.description ?? b.name))))]
   return (wrote.length ? 'Wrote ' : 'Ran: ') + all.slice(0, 2).join(', ') + (all.length > 2 ? ` and ${all.length - 2} more` : '')
 }
 
 export function readClaude(text, file) {
-  const agent = /(^|[\\/])agent-[^\\/]*$/.test(file), hits = []
-  const calls = new Map(), prompts = [], damaged = [], tools = new Map(), asked = new Map(), searched = new Map(), done = new Map()
-  let before = [], custom = '', auto = '', cwd = '', session = '', start = null, end = null, own = null, lastUsed = -1
+  const agent = /(^|[\\/])agent-[^\\/]*$/.test(file),
+    hits = []
+  const calls = new Map(),
+    prompts = [],
+    damaged = [],
+    tools = new Map(),
+    asked = new Map(),
+    searched = new Map(),
+    done = new Map()
+  let before = [],
+    custom = '',
+    auto = '',
+    cwd = '',
+    session = '',
+    start = null,
+    end = null,
+    own = null,
+    lastUsed = -1
   // Older versions write a subagent's lines into the same file, so each side keeps its own last prompt.
-  let latest = [-1, -1], mainBefore = -1, queued = 0
+  let latest = [-1, -1],
+    mainBefore = -1,
+    queued = 0
 
   eachLine(text, damaged, (d, line) => {
-    const m = d.message && typeof d.message === 'object' ? d.message : {}, time = timeOf(d), side = d.isSidechain ? 1 : 0
+    const m = d.message && typeof d.message === 'object' ? d.message : {},
+      time = timeOf(d),
+      side = d.isSidechain ? 1 : 0
     if (typeof d.customTitle === 'string') custom = d.customTitle
     if (typeof d.aiTitle === 'string') auto = d.aiTitle
     if (!cwd && typeof d.cwd === 'string') cwd = d.cwd
@@ -34,32 +54,57 @@ export function readClaude(text, file) {
     }
     // The 5-hour limit was reached: this request was refused.
     const limit = d.quotaLimits ?? d.apiErrorParams?.rate_limit_info
-    if (limit?.status === 'rejected' && limit.rateLimitType === 'five_hour' && limit.resetsAt > 0 && time) hits.push({ time, reset: limit.resetsAt * 1000 })
+    if (limit?.status === 'rejected' && limit.rateLimitType === 'five_hour' && limit.resetsAt > 0 && time)
+      hits.push({ time, reset: limit.resetsAt * 1000 })
     if (d.subtype === 'compact_boundary') before.push({ line, text: 'The conversation was compacted' })
 
     // What you send while Claude works is written as an attachment, not as a prompt.
     if (!side && d.attachment?.type === 'queued_command' && d.attachment.origin?.kind === 'human') queued++
 
     if (m.usage && m.model !== '<synthetic>') {
-      const u = m.usage, c = u.cache_creation, key = m.id ? m.id + ' ' + (d.requestId ?? '') : null, old = calls.get(key)
+      const u = m.usage,
+        c = u.cache_creation,
+        key = m.id ? m.id + ' ' + (d.requestId ?? '') : null,
+        old = calls.get(key)
       const tokens = {
         cacheRead: count(u.cache_read_input_tokens ?? 0),
         // Older versions record cache writes without their duration; the default duration is 5 minutes.
         cacheWrite5m: count((c ? c.ephemeral_5m_input_tokens : u.cache_creation_input_tokens) ?? 0),
         cacheWrite1h: count(c?.ephemeral_1h_input_tokens ?? 0),
-        input: count(u.input_tokens), output: count(u.output_tokens),
+        input: count(u.input_tokens),
+        output: count(u.output_tokens),
       }
-      const now = { key, line, model: typeof m.model === 'string' ? m.model : '', stop: typeof m.stop_reason === 'string' ? m.stop_reason : '', effort: typeof d.effort === 'string' ? d.effort : '', by: agent || side ? 'agent' : /^sdk/.test(d.entrypoint) ? 'print' : 'chat', tokens, fields: c ? {} : { cacheWrite5m: 'cache_creation_input_tokens' }, speed: u.speed, geo: u.inference_geo, searches: count(u.server_tool_use?.web_search_requests ?? 0) }
-      for (const b of blocks(m.content)) if (b.type === 'tool_use') {
-        tools.set(b.id, toolLabel(b.name, b.input))
-        asked.set(b.id, key ?? line)
-        done.set(key ?? line, [...done.get(key ?? line) ?? [], b])
+      const now = {
+        key,
+        line,
+        model: typeof m.model === 'string' ? m.model : '',
+        stop: typeof m.stop_reason === 'string' ? m.stop_reason : '',
+        effort: typeof d.effort === 'string' ? d.effort : '',
+        by: agent || side ? 'agent' : /^sdk/.test(d.entrypoint) ? 'print' : 'chat',
+        tokens,
+        fields: c ? {} : { cacheWrite5m: 'cache_creation_input_tokens' },
+        speed: u.speed,
+        geo: u.inference_geo,
+        searches: count(u.server_tool_use?.web_search_requests ?? 0),
       }
+      for (const b of blocks(m.content))
+        if (b.type === 'tool_use') {
+          tools.set(b.id, toolLabel(b.name, b.input))
+          asked.set(b.id, key ?? line)
+          done.set(key ?? line, [...(done.get(key ?? line) ?? []), b])
+        }
       // One call is written on several lines. The last one holds the final counts.
       if (old) Object.assign(old, now)
       else {
         lastUsed = Math.max(lastUsed, latest[side])
-        calls.set(key ?? line, { ...now, time, prompt: latest[side], main: side ? latest[0] : undefined, ...(!side && queued ? { queued } : {}), ...between(before) })
+        calls.set(key ?? line, {
+          ...now,
+          time,
+          prompt: latest[side],
+          main: side ? latest[0] : undefined,
+          ...(!side && queued ? { queued } : {}),
+          ...between(before),
+        })
         before = []
         if (!side) queued = 0
       }
@@ -71,7 +116,8 @@ export function readClaude(text, file) {
         const id = results[0].tool_use_id
         if (asked.has(id)) searched.set(id, count(d.toolUseResult.searchCount))
       }
-      let s = textOf(m.content), source = d.promptSource
+      let s = textOf(m.content),
+        source = d.promptSource
       if (results.length || !s || d.isCompactSummary) return
       const peer = d.origin?.kind === 'peer'
       if (d.isMeta && !peer) {
@@ -89,16 +135,46 @@ export function readClaude(text, file) {
       if (/<command-name>.*?<\/command-name>/s.test(s)) source = 'typed'
       s = claudePrompt(m)
       if (!s || s.startsWith('[Request interrupted') || (source == null && !d.isSidechain && s.startsWith('<'))) return
-      prompts.push({ line, time, text: cut(s), from: d.isSidechain || peer || source === 'sdk' ? 'agent' : source === 'system' ? 'tool' : 'you' })
+      prompts.push({
+        line,
+        time,
+        text: cut(s),
+        from: d.isSidechain || peer || source === 'sdk' ? 'agent' : source === 'system' ? 'tool' : 'you',
+      })
       if (!side) mainBefore = latest[0]
       latest[side] = prompts.length - 1
     }
   })
   const searches = new Map()
   for (const [id, n] of searched) searches.set(asked.get(id), (searches.get(asked.get(id)) ?? 0) + n)
-  for (const [key, n] of searches) { const c = calls.get(key); if (c && !c.searches) { c.searches = n; c.fields.searches = 'searchCount, in the search result' } }
-  for (const [key, list] of done) { const c = calls.get(key); if (c) c.did = didLabel(list) }
+  for (const [key, n] of searches) {
+    const c = calls.get(key)
+    if (c && !c.searches) {
+      c.searches = n
+      c.fields.searches = 'searchCount, in the search result'
+    }
+  }
+  for (const [key, list] of done) {
+    const c = calls.get(key)
+    if (c) c.did = didLabel(list)
+  }
   // A subagent has a file of its own, agent-<id>.jsonl, whose lines name the conversation that started it.
-  const name = file.split(/[\\/]/).pop().replace(/\.jsonl$/, '')
-  return { tool: 'claude', file, session: name.startsWith('agent-') && session || name, title: custom || auto, cwd, start, end, calls: [...calls.values()], prompts, own, hits, damaged }
+  const name = file
+    .split(/[\\/]/)
+    .pop()
+    .replace(/\.jsonl$/, '')
+  return {
+    tool: 'claude',
+    file,
+    session: (name.startsWith('agent-') && session) || name,
+    title: custom || auto,
+    cwd,
+    start,
+    end,
+    calls: [...calls.values()],
+    prompts,
+    own,
+    hits,
+    damaged,
+  }
 }

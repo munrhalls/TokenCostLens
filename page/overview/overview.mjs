@@ -26,8 +26,15 @@ function priceLine(tool) {
   return `${fresh ? 'Prices checked' : 'Newer prices could not be loaded. These were checked'} ${moment(checked)} · ${changed ? `last change ${year(changed)}: ${models.length > 2 ? models.length + ' models' : models.join(', ')}, for calls from then on` : `no change since ${year(since)}`}`
 }
 
-const app = document.querySelector('#app'), folders = {}
-let sides = null, progress = '', newest = 'claude', records = [], ever = [], slice = null, opened = ''
+const app = document.querySelector('#app'),
+  folders = {}
+let sides = null,
+  progress = '',
+  newest = 'claude',
+  records = [],
+  ever = [],
+  slice = null,
+  opened = ''
 // The time slice, one for both tools. It opens under the line that was clicked: the band's or the bar's.
 const timebar = el('div', 'timebar')
 timebar.hidden = true
@@ -39,8 +46,16 @@ const note = how => history[how + 'State']({ time: slice, previous: [...previous
 // Both tools as they are shown: in dollars, or the chosen one in quota units.
 let inUnits = null
 const shownSides = () => inUnits ?? built(records)
-const turn = s => { slice = s; sides = overview(records, slice, shownSides()) }
-const select = s => { const other = !same(s, slice); turn(s); if (other) note('push'); show() }
+const turn = s => {
+  slice = s
+  sides = overview(records, slice, shownSides())
+}
+const select = s => {
+  const other = !same(s, slice)
+  turn(s)
+  if (other) note('push')
+  show()
+}
 function recall() {
   const { time = null, previous: before = [] } = history.state ?? {}
   previous.splice(0, Infinity, ...before)
@@ -50,7 +65,8 @@ history.scrollRestoration = 'manual'
 slice = recall()
 // `tcl open` asks for today. Only on arrival: after that the browser's history holds the chosen time.
 if (!history.state && new URLSearchParams(location.search).get('time') === 'today') {
-  const d = new Date(), at = add => new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime()
+  const d = new Date(),
+    at = add => new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime()
   slice = { from: at(0), to: at(1) }
 }
 note('replace')
@@ -59,22 +75,36 @@ addEventListener('popstate', () => {
   const time = recall()
   if (same(time, slice)) return
   // With another address too, the page is drawn by hashchange, which comes right after.
-  if (parts().join('/') === shown) smooth(() => { turn(time); show() }); else turn(time)
+  if (parts().join('/') === shown)
+    smooth(() => {
+      turn(time)
+      show()
+    })
+  else turn(time)
 })
 let shown = ''
 // Each tab starts in dollars and remembers its own choice.
-const quota = { claude: null, codex: null }, quotaOn = { claude: false, codex: false }
-const bar = unitBar(() => setUnit(false), () => chosen() === 'codex'
-  ? explainCodex(quota.codex, built(records).codex)
-  : explain(quota.claude, built(records).claude))
+const quota = { claude: null, codex: null },
+  quotaOn = { claude: false, codex: false }
+const bar = unitBar(
+  () => setUnit(false),
+  () => (chosen() === 'codex' ? explainCodex(quota.codex, built(records).codex) : explain(quota.claude, built(records).claude)),
+)
 const setUnit = on => {
   const id = chosen()
-  if (on !== quotaOn[id]) smooth(() => { quotaOn[id] = on; show() })
+  if (on !== quotaOn[id])
+    smooth(() => {
+      quotaOn[id] = on
+      show()
+    })
 }
-const comparison = () => chosen() === 'codex'
-  ? ever.map(t => t.id === 'claude' ? { ...t, color: '#8592c4', labelColor: '#4f5c94' } : t)
-  : ever
-const pick = s => smooth(() => { previous.length = 0; select(s) })
+const comparison = () =>
+  chosen() === 'codex' ? ever.map(t => (t.id === 'claude' ? { ...t, color: '#8592c4', labelColor: '#4f5c94' } : t)) : ever
+const pick = s =>
+  smooth(() => {
+    previous.length = 0
+    select(s)
+  })
 const when = (place, words) => {
   const b = el('button', 'when', words)
   b.type = 'button'
@@ -92,23 +122,47 @@ const when = (place, words) => {
   return b
 }
 // The way back, beside every chosen time.
-const reset = () => { if (!slice) return null; const b = el('button', 'reset', 'Back to all time'); b.type = 'button'; b.onclick = () => pick(null); return b }
-const period = () => slice ? named(slice) : 'All time'
+const reset = () => {
+  if (!slice) return null
+  const b = el('button', 'reset', 'Back to all time')
+  b.type = 'button'
+  b.onclick = () => pick(null)
+  return b
+}
+const period = () => (slice ? named(slice) : 'All time')
 // While a range is dragged, the band and the bar already say its name and cost.
 const follow = s => {
-  const tool = ever.find(t => t.id === chosen()), cost = usd(tool ? costIn(tool, s) : 0)
+  const tool = ever.find(t => t.id === chosen()),
+    cost = usd(tool ? costIn(tool, s) : 0)
   for (const b of document.querySelectorAll('.when')) b.textContent = named(s)
   for (const e of document.querySelectorAll('.intro .total, .timebar .sum')) e.textContent = cost
 }
 // A time in which this tool made no calls.
-const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${NAMED[id].name} calls in this time.` + (other ? ` ${other.name} cost ${dollars(costIn(other, slice))}.` : '')) }
+const none = id => {
+  const other = ever.find(t => t.id !== id && costIn(t, slice))
+  return el(
+    'p',
+    'none',
+    `No ${NAMED[id].name} calls in this time.` + (other ? ` ${other.name} cost ${dollars(costIn(other, slice))}.` : ''),
+  )
+}
 // No traces of this tool at all: what to do next, and the way to the other tool if it has costs.
 const start = id => {
-  const other = ever.find(t => t.id !== id), link = other && el('a', '', `See your ${other.name} costs`)
+  const other = ever.find(t => t.id !== id),
+    link = other && el('a', '', `See your ${other.name} costs`)
   if (link) link.href = '#' + other.id
-  return el('p', 'none', `${other ? `No ${NAMED[id].name} traces found. ` : ''}Use ${NAMED[id].name} in the terminal, then reload this page. `, link ?? null)
+  return el(
+    'p',
+    'none',
+    `${other ? `No ${NAMED[id].name} traces found. ` : ''}Use ${NAMED[id].name} in the terminal, then reload this page. `,
+    link ?? null,
+  )
 }
-const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > document.querySelector('.appbar').offsetHeight }
+const away = () => {
+  const band = app.querySelector('.intro, .band')
+  timebar.hidden =
+    !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > document.querySelector('.appbar').offsetHeight
+}
 addEventListener('resize', away)
 addEventListener('scroll', away, { passive: true })
 smoothClicks(() => away())
@@ -123,38 +177,60 @@ function placeTime(id, total) {
       timeline.append(back)
     }
     const calls = sides[id].calls
-    if (!opened) timeline.append(strip(ever.filter(t => t.id === id), slice, pick, follow, ever))
-    const day = peakDay(calls, slice), hour = peakHour(calls, slice)
+    if (!opened)
+      timeline.append(
+        strip(
+          ever.filter(t => t.id === id),
+          slice,
+          pick,
+          follow,
+          ever,
+        ),
+      )
+    const day = peakDay(calls, slice),
+      hour = peakHour(calls, slice)
     const add = (label, peak) => {
       const button = el('button', 'peak', el('b', '', label), el('span', '', named(peak)), el('b', '', usd(peak.cost)))
-      button.onclick = () => smooth(() => {
-        opened = ''
-        if (slice) previous.push(slice)
-        select({ from: peak.from, to: peak.to })
-        const result = app.querySelector('.timeline .said')
-        result.tabIndex = -1
-        result.focus({ preventScroll: true })
-        bring(result, 'center', result, 'auto')
-      })
+      button.onclick = () =>
+        smooth(() => {
+          opened = ''
+          if (slice) previous.push(slice)
+          select({ from: peak.from, to: peak.to })
+          const result = app.querySelector('.timeline .said')
+          result.tabIndex = -1
+          result.focus({ preventScroll: true })
+          bring(result, 'center', result, 'auto')
+        })
       timeline.append(button)
     }
     if (day) add('Most expensive day', day)
-    if (hour && (!day || hour.from < day.from || hour.to > day.to || Math.abs(hour.cost - day.cost) > 1e-10)) add('Most expensive 60 minutes', hour)
+    if (hour && (!day || hour.from < day.from || hour.to > day.to || Math.abs(hour.cost - day.cost) > 1e-10))
+      add('Most expensive 60 minutes', hour)
   }
   if (timeline && timeline.childElementCount === 1) timeline.remove()
   if (opened === 'band') band.after(strip(comparison(), slice, pick, follow))
-  timebar.replaceChildren(el('div', 'line', when('bar', slice ? 'Only ' + period() : period()), reset(), el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total)))), ...(opened === 'bar' ? [strip(comparison(), slice, pick, follow)] : []))
+  timebar.replaceChildren(
+    el(
+      'div',
+      'line',
+      when('bar', slice ? 'Only ' + period() : period()),
+      reset(),
+      el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total))),
+    ),
+    ...(opened === 'bar' ? [strip(comparison(), slice, pick, follow)] : []),
+  )
   away()
 }
 // The address: #tool, or #tool/level and #tool/level/number for the cost spikes behind it.
 const parts = () => location.hash.slice(1).split('/')
-const chosen = () => TOOLS[parts()[0]] ? parts()[0] : newest
+const chosen = () => (TOOLS[parts()[0]] ? parts()[0] : newest)
 
 function show() {
   clearRanges()
   shown = parts().join('/')
   document.documentElement.toggleAttribute('data-sliced', !!slice)
-  const id = chosen(), canQuota = !!quota[id]
+  const id = chosen(),
+    canQuota = !!quota[id]
   const use = quotaOn[id] ? quota[id] : null
   if (use !== unit.quota) {
     inUnits = use && { ...built(records), [id]: convert(built(records)[id], use) }
@@ -163,12 +239,15 @@ function show() {
   }
   Object.assign(unit, { quota: use, tool: id })
   bar.hidden = !unit.quota
-  const d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
+  const d = sides?.[id],
+    tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
   for (const page of ['how', 'about']) document.getElementById(page).href = `/page/${page}.html#${id}`
   document.getElementById('trends').href = '/simple#' + id
   document.title = tool.title + ' · TokenCostLens'
-  const some = d?.total > 0, [, level, number] = parts(), inside = Object.hasOwn(LEVEL, level)
+  const some = d?.total > 0,
+    [, level, number] = parts(),
+    inside = Object.hasOwn(LEVEL, level)
   for (const a of document.querySelectorAll('.switch a')) {
     a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
     a.href = inside ? detailsUrl(a.dataset.tool, level) : '#' + a.dataset.tool
@@ -181,24 +260,69 @@ function show() {
     if (number) open(number - 1)
     return
   }
-  const range = progress || (ever.length ? when('band', slice ? period() : `All time, ${date(Math.min(...ever.map(t => t.start)))} – ${date(Date.now())}`) : some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
+  const range =
+    progress ||
+    (ever.length
+      ? when('band', slice ? period() : `All time, ${date(Math.min(...ever.map(t => t.start)))} – ${date(Date.now())}`)
+      : some
+        ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}`
+        : d?.incomplete.length
+          ? 'No costs to add up. What was found is listed below.'
+          : 'No traces found in ' + (folders[id] ?? []).join(' and '))
   // Quota is worked out from all traces, so nothing is said about it before the last one.
   const why = el('a', '', 'Why no quota?')
   why.href = `/page/how.html#${id}-quota`
   why.ariaHasPopup = 'dialog'
-  why.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); showQuota(id) }
-  const unpriced = !progress && (some || slice) && d?.unpriced
-    ? el('span', 'unpriced', id === 'codex' && !slice ? d.unpriced : ` · ${d.unpriced}`)
-    : null
-  const intro = el('div', 'intro', el('h1', '', tool.title + (progress && some ? ' so far' : '')), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())), some || slice ? el('div', 'range price', unit.quota ? 'Estimate from list price' : 'API list price', canQuota ? unitSwitch(!!unit.quota, setUnit) : progress ? null : ' · ', canQuota || progress ? null : why) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
+  why.onclick = e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return
+    e.preventDefault()
+    showQuota(id)
+  }
+  const unpriced =
+    !progress && (some || slice) && d?.unpriced ? el('span', 'unpriced', id === 'codex' && !slice ? d.unpriced : ` · ${d.unpriced}`) : null
+  const intro = el(
+    'div',
+    'intro',
+    el('h1', '', tool.title + (progress && some ? ' so far' : '')),
+    el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'),
+    el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())),
+    some || slice
+      ? el(
+          'div',
+          'range price',
+          unit.quota ? 'Estimate from list price' : 'API list price',
+          canQuota ? unitSwitch(!!unit.quota, setUnit) : progress ? null : ' · ',
+          canQuota || progress ? null : why,
+        )
+      : null,
+    some && !progress ? el('div', 'checked', priceLine(id)) : null,
+  )
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
-  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null, slice && !some && !d?.unpriced ? none(id) : null, !progress && !slice && !some && !d?.unpriced && !d?.incomplete.length && !d?.timeless.length ? start(id) : null),
+  app.replaceChildren(
+    el(
+      'section',
+      'top',
+      intro,
+      some ? charts(tool, d.split, terms(id)) : null,
+      some ? effortBars(tool, d.effort) : null,
+      slice && !some && !d?.unpriced ? none(id) : null,
+      !progress && !slice && !some && !d?.unpriced && !d?.incomplete.length && !d?.timeless.length ? start(id) : null,
+    ),
     ...(!progress && ever.some(t => t.id === id) ? [el('section', 'timeline', el('h2', '', 'Cost over time'))] : []),
     ...(some ? [section(d.spikes, id)] : []),
-    ...(some ? [[`Top ${TOP} projects`, d.projects], [`Top ${TOP} conversations`, d.conversations], [`Top ${TOP} prompts`, d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
-    ...(d?.incomplete.length || d?.timeless.length ? [gaps({ groups: d.incomplete, timeless: d.timeless }, d.total, d.spikes, id)] : []))
+    ...(some
+      ? [
+          [`Top ${TOP} projects`, d.projects],
+          [`Top ${TOP} conversations`, d.conversations],
+          [`Top ${TOP} prompts`, d.prompts],
+        ]
+          .filter(([, l]) => l.length)
+          .map(([title, l]) => list(tool, title, l, d.spikes, id))
+      : []),
+    ...(d?.incomplete.length || d?.timeless.length ? [gaps({ groups: d.incomplete, timeless: d.timeless }, d.total, d.spikes, id)] : []),
+  )
   placeTime(id, d?.total ?? 0)
 }
 
@@ -220,14 +344,24 @@ async function load() {
   Object.assign(folders, end.folders)
   progress = ''
   const all = overview(records)
-  quota.codex = codexQuota(built(records).codex, records.flatMap(r => r.readings ?? []))
-  quota.claude = quotaOf(built(records).claude, records.flatMap(r => r.hits ?? []), end.plan)
-  ever = Object.entries(NAMED).map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
+  quota.codex = codexQuota(
+    built(records).codex,
+    records.flatMap(r => r.readings ?? []),
+  )
+  quota.claude = quotaOf(
+    built(records).claude,
+    records.flatMap(r => r.hits ?? []),
+    end.plan,
+  )
+  ever = Object.entries(NAMED)
+    .map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end }))
+    .filter(t => t.calls.length)
   update()
 }
 // From the details of a spike back to the section they were opened from, any other way to the top.
 addEventListener('hashchange', e => {
-  const was = new URL(e.oldURL).hash.split('/'), now = parts()
+  const was = new URL(e.oldURL).hash.split('/'),
+    now = parts()
   smooth(() => {
     scrollTo(0, 0)
     show()
@@ -236,4 +370,8 @@ addEventListener('hashchange', e => {
 })
 progress = 'Reading your traces'
 show()
-load().catch(e => { console.error(e); progress = 'The app stopped before every trace was read. Start it again and reload this page.'; show() })
+load().catch(e => {
+  console.error(e)
+  progress = 'The app stopped before every trace was read. Start it again and reload this page.'
+  show()
+})

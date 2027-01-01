@@ -9,21 +9,48 @@ import { folderName } from '../costs/words.mjs'
 function projectsOf(priced) {
   const folders = new Map()
   for (const c of priced) folders.has(c.cwd) ? folders.get(c.cwd).push(c) : folders.set(c.cwd, [c])
-  return [...folders].map(([cwd, l]) => ({ name: folderName(cwd), total: sum(l.flatMap(pricedCalls), c => c.cost), conversations: l.filter(c => c.calls.length).length })).sort((a, b) => b.total - a.total)
+  return [...folders]
+    .map(([cwd, l]) => ({
+      name: folderName(cwd),
+      total: sum(l.flatMap(pricedCalls), c => c.cost),
+      conversations: l.filter(c => c.calls.length).length,
+    }))
+    .sort((a, b) => b.total - a.total)
 }
 
 export function summary({ claude, codex }) {
   const side = s => {
-    const i = s.incomplete, project = new Map(s.projects.flatMap(p => p.conversations.map(c => [c.id, p.name])))
+    const i = s.incomplete,
+      project = new Map(s.projects.flatMap(p => p.conversations.map(c => [c.id, p.name])))
     return {
-      found: s.found, total: sum(everyCall(s), c => c.cost),
-      incomplete: { total: sum(i.noCall, x => x.cost), noCall: i.noCall.length, noPrompt: i.noPrompt.length, noPrice: i.noPrice.length, damaged: i.damaged.length },
+      found: s.found,
+      total: sum(everyCall(s), c => c.cost),
+      incomplete: {
+        total: sum(i.noCall, x => x.cost),
+        noCall: i.noCall.length,
+        noPrompt: i.noPrompt.length,
+        noPrice: i.noPrice.length,
+        damaged: i.damaged.length,
+      },
       projects: projectsOf(s.priced).slice(0, 5),
       conversations: s.conversations.slice(0, 5).map(c => {
-        const top = c.calls.reduce((a, b) => b.cost > a.cost ? b : a)
-        return { id: c.id, project: project.get(c.id), total: c.total, calls: c.calls.length, mostExpensiveCall: { number: top.number, model: top.model, cost: top.cost } }
+        const top = c.calls.reduce((a, b) => (b.cost > a.cost ? b : a))
+        return {
+          id: c.id,
+          project: project.get(c.id),
+          total: c.total,
+          calls: c.calls.length,
+          mostExpensiveCall: { number: top.number, model: top.model, cost: top.cost },
+        }
       }),
-      jumps: s.jumps.slice(0, 5).map(c => ({ conversation: c.conversation, project: project.get(c.conversation), call: c.number, model: c.model, from: c.before.cost, cost: c.cost })),
+      jumps: s.jumps.slice(0, 5).map(c => ({
+        conversation: c.conversation,
+        project: project.get(c.conversation),
+        call: c.number,
+        model: c.model,
+        from: c.before.cost,
+        cost: c.cost,
+      })),
     }
   }
   return { unit: 'USD at API list price, not a bill', pricesChecked: list.checked, claude: side(claude), codex: side(codex) }

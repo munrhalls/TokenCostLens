@@ -9,15 +9,36 @@ import { LEVEL } from '../../elements/terms.mjs'
 const SHOWN = 5
 const together = splits => {
   const all = {}
-  for (const s of splits) for (const [m, kinds] of Object.entries(s)) for (const [k, v] of Object.entries(kinds)) (all[m] ??= {})[k] = (all[m][k] ?? 0) + v
+  for (const s of splits)
+    for (const [m, kinds] of Object.entries(s)) for (const [k, v] of Object.entries(kinds)) (all[m] ??= {})[k] = (all[m][k] ?? 0) + v
   return all
 }
 
 export function list(tool, title, items, spikes, id) {
-  const max = Math.max(...items.map(x => x.cost)), word = title.split(' ').at(-1), section = el('section', 'list', ...titled(title, [LEVEL[word](id), ['Model, Cache and output', items.length > 1 ? `The two charts under the list add up only these ${items.length} ${word}.` : 'The two charts under the list show only this one.']]))
+  const max = Math.max(...items.map(x => x.cost)),
+    word = title.split(' ').at(-1),
+    section = el(
+      'section',
+      'list',
+      ...titled(title, [
+        LEVEL[word](id),
+        [
+          'Model, Cache and output',
+          items.length > 1
+            ? `The two charts under the list add up only these ${items.length} ${word}.`
+            : 'The two charts under the list show only this one.',
+        ],
+      ]),
+    )
   // A row opens under itself, one at a time in each list.
-  let view = null, opened = null
-  const close = () => { view?.drop(); view?.remove(); opened?.setAttribute('aria-expanded', 'false'); view = opened = null }
+  let view = null,
+    opened = null
+  const close = () => {
+    view?.drop()
+    view?.remove()
+    opened?.setAttribute('aria-expanded', 'false')
+    view = opened = null
+  }
   const open = (row, what) => {
     const again = opened === row
     close()
@@ -29,7 +50,8 @@ export function list(tool, title, items, spikes, id) {
     bring(row, 'start', view)
   }
   const rows = items.map((x, n) => {
-    const name = el('div', 'name', x.name), bar = el('i')
+    const name = el('div', 'name', x.name),
+      bar = el('i')
     name.title = x.name
     bar.style.width = `calc(var(--full, 520px) * ${x.cost / max})`
     const row = el('div', 'item', el('div', 'who', name, el('small', '', x.small)), el('div', 'track', bar, el('b', '', usd(x.cost))))
@@ -38,7 +60,12 @@ export function list(tool, title, items, spikes, id) {
     row.setAttribute('role', 'button')
     row.setAttribute('aria-expanded', 'false')
     row.onclick = () => open(row, x.open)
-    row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(row, x.open) } }
+    row.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        open(row, x.open)
+      }
+    }
     return row
   })
   section.append(...rows)

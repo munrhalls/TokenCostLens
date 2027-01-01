@@ -4,7 +4,12 @@ import { TOOLS } from './words.mjs'
 
 const sum = l => l.reduce((a, b) => a + b, 0)
 // `split`: dollars by model, then by kind of cost. `has` chooses the models.
-export const costOf = (split, has) => sum(Object.entries(split).filter(([k]) => has(k)).map(([, kinds]) => sum(Object.values(kinds))))
+export const costOf = (split, has) =>
+  sum(
+    Object.entries(split)
+      .filter(([k]) => has(k))
+      .map(([, kinds]) => sum(Object.values(kinds))),
+  )
 
 // Up to three groups: Opus, Sonnet and Haiku, or the biggest two and the rest when there are more. A family without a name here is Other. `label` is the colour of the name beside the pie.
 export function claudeModels(split) {
@@ -16,7 +21,11 @@ export function claudeModels(split) {
     { name: 'Mythos', color: '#4b5a5e', has: m => /mythos/.test(m) },
     { name: 'Other', color: '#8c8c8c', has: m => !/opus|sonnet|haiku|fable|mythos/.test(m) },
   ]
-  const used = all.map(m => [m, costOf(split, m.has)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([m]) => m)
+  const used = all
+    .map(m => [m, costOf(split, m.has)])
+    .filter(([, v]) => v)
+    .sort((a, b) => b[1] - a[1])
+    .map(([m]) => m)
   if (!used.some(m => all.indexOf(m) > 2)) return all.slice(0, 3)
   if (used.length < 4) return used
   const top = used.filter(m => m.name !== 'Other').slice(0, 2)
@@ -31,11 +40,22 @@ export const codexName = model => {
 const BLUES = [TOOLS.codex.color, '#6f7fc0', '#b9c2e3']
 export function codexFamilies(split) {
   const names = [...new Set(Object.keys(split).map(codexName))].map(name => ({ name, has: m => codexName(m) === name }))
-  const all = names.sort((a, b) => costOf(split, b.has) - costOf(split, a.has)), top = all.slice(0, 2)
+  const all = names.sort((a, b) => costOf(split, b.has) - costOf(split, a.has)),
+    top = all.slice(0, 2)
   return (all.length > 3 ? [...top, { name: 'Other', has: m => !top.some(f => f.has(m)) }] : all).map((f, i) => ({ ...f, color: BLUES[i] }))
 }
 
-export const LEVELS = { persistent: 'Persistent', ultra: 'Ultra', max: 'Max', xhigh: 'Extra high', high: 'High', medium: 'Medium', low: 'Low', minimal: 'Minimal', none: 'None' }
+export const LEVELS = {
+  persistent: 'Persistent',
+  ultra: 'Ultra',
+  max: 'Max',
+  xhigh: 'Extra high',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+  minimal: 'Minimal',
+  none: 'None',
+}
 
 // A row: its name, then the kinds of cost in it.
 const rowsOf = (tool, kinds) => kinds.map(k => [kindName(k, tool), ...partsOf(k)])

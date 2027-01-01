@@ -3,10 +3,12 @@
 import { openDialog } from './dialog.mjs'
 import { el, pct } from './dom.mjs'
 import { dollars, number } from '../../costs/amounts.mjs'
-import { SPREAD, WEIGHT } from '../../costs/quota.mjs'
+import { everyCall } from '../../costs/costs.mjs'
+import { ROW, spelled, TOOLS } from '../../costs/words.mjs'
+import { MEASURED, NEEDS, perOf, spentOf, SPREAD, WEIGHT } from '../../costs/quota.mjs'
 
 const NAMES = { chat: 'Chat', print: 'claude -p', agent: 'Subagents' }
-const KINDS = ['Cache read', 'Cache write, 5min', 'Cache write, 1h', 'Input', 'Output', 'Web searches']
+const INK = TOOLS.claude.color, KINDS = [...ROW.claude, 'Web searches']
 const percent = v => `±${Math.round(v * 100)}%`
 const range = v => `${number(v * (1 - SPREAD))}–${number(v * (1 + SPREAD))}`
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -33,10 +35,10 @@ function points(hits, at) {
   for (let v = 0; v <= top; v += step) s += `<path d="M${LEFT} ${y(v)}H${W}" stroke="${v ? '#e6e4e0' : '#191919'}"/>` + text(LEFT - 10, y(v) + 5, +v.toFixed(1), 'end')
   if (at) {
     const line = Array.from({ length: 241 }, (_, i) => from + (to - from) * i / 240).map(t => [x(t), at(t)]), path = (l, f) => l.map(([a, v]) => `${a.toFixed(1)} ${y(v * f).toFixed(1)}`).join('L')
-    s += `<path d="M${path(line, 1 + SPREAD)}L${path([...line].reverse(), 1 - SPREAD)}Z" fill="#a8431c" opacity=".14"/><path d="M${path(line, 1)}" fill="none" stroke="#a8431c" stroke-width="2.5"/>`
+    s += `<path d="M${path(line, 1 + SPREAD)}L${path([...line].reverse(), 1 - SPREAD)}Z" fill="${INK}" opacity=".14"/><path d="M${path(line, 1)}" fill="none" stroke="${INK}" stroke-width="2.5"/>`
   } else {
     const low = Math.min(...hits.map(h => h.per)), high = Math.max(...hits.map(h => h.per))
-    s += [low, high].map(v => `<path d="M${LEFT} ${y(v)}H${W}" stroke="#a8431c" stroke-width="1.5" stroke-dasharray="5 5"/>`).join('')
+    s += [low, high].map(v => `<path d="M${LEFT} ${y(v)}H${W}" stroke="${INK}" stroke-width="1.5" stroke-dasharray="5 5"/>`).join('')
   }
   s += hits.map(h => `<circle cx="${x(h.time)}" cy="${y(h.per)}" r="6" fill="#191919" stroke="#fff" stroke-width="1.5"><title>${moment(h.time)}: ${number(h.per)} units</title></circle>`).join('')
   return drawing(W, H, `Units per dollar at each of ${hits.length} limit hits.`, s + text(x(first), H - 14, day(first)) + text(x(now), H - 14, 'Now', 'end'))
@@ -47,14 +49,14 @@ function spectrum(middle) {
   const rows = Object.keys(NAMES), most = Math.max(...rows.map(k => middle * WEIGHT[k])) * (1 + SPREAD), x = v => 130 + 720 * v / most
   return drawing(880, rows.length * 64, 'One dollar now in quota units, with its range.', rows.map((k, i) => {
     const v = middle * WEIGHT[k], y = i * 64 + 40, low = v * (1 - SPREAD), high = v * (1 + SPREAD)
-    return text(0, y + 6, NAMES[k], 'start', 'font-weight="700"') + `<path d="M130 ${y}H850" stroke="#dedede" stroke-width="2"/><rect x="${x(low)}" y="${y - 9}" width="${x(high) - x(low)}" height="18" rx="9" fill="#a8431c" opacity=".25"/><circle cx="${x(v)}" cy="${y}" r="7" fill="#a8431c"/>`
+    return text(0, y + 6, NAMES[k], 'start', 'font-weight="700"') + `<path d="M130 ${y}H850" stroke="#dedede" stroke-width="2"/><rect x="${x(low)}" y="${y - 9}" width="${x(high) - x(low)}" height="18" rx="9" fill="${INK}" opacity=".25"/><circle cx="${x(v)}" cy="${y}" r="7" fill="${INK}"/>`
       + text(x(low), y - 16, number(low)) + text(x(v), y - 16, number(v), 'middle', 'font-weight="700"') + text(x(high), y - 16, number(high), 'end')
   }).join(''))
 }
 
 // side: Claude Code from build().
 export function explain({ hits, at }, side) {
-  const calls = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]), cost = c => (c.spent ?? c).cost, middle = at(Date.now()), last = hits.at(-1), own = hits.length > 0
+  const calls = everyCall(side), cost = c => spentOf(c).cost, middle = at(Date.now()), last = hits.at(-1), own = hits.length > 0
   const total = calls.reduce((t, c) => t + cost(c), 0), by = k => calls.reduce((t, c) => (c.by ?? 'chat') === k ? t + cost(c) : t, 0)
   const pers = hits.map(h => h.per), low = Math.min(...pers), high = Math.max(...pers), steps = []
   const step = (title, ...inside) => steps.push(el('section', 'step', el('h3', '', el('span', '', String(steps.length + 1)), title), ...inside))
@@ -63,7 +65,7 @@ export function explain({ hits, at }, side) {
   step('So how many units is $1?',
     el('p', '', 'Your traces give the dollars of every call, but not its quota. One moment gives both: when Claude Code says the limit is reached, all 100 units are used.'),
     own ? chain(['100 units', 'the whole window'], '÷', [dollars(last.weighed), `spent in it by ${moment(last.time)}` + (last.by.print ? `: ${dollars(last.weighed - last.by.print * WEIGHT.print)}, and ${dollars(last.by.print)} of claude -p counted ${WEIGHT.print} times (step ${hits.length > 1 ? 4 : 3})` : '')], '=', [`${number(last.per)} units`, 'for $1 of chat', true])
-      : el('p', 'plain', 'Your traces show fewer than 3 such moments. Until then this page uses the usage meter of another Claude Pro account, 23 to 31 December 2026.'))
+      : el('p', 'plain', `Your traces show fewer than ${NEEDS.hits} such moments. Until then this page uses the usage meter of another Claude Pro account, ${MEASURED.middle}.`))
   if (hits.length > 1) step(`You reached the limit ${hits.length} times`,
     el('p', '', 'Each point is one time. The dashed lines are the least and the most units $1 ever took: the worst case.'), points(hits),
     chain([number(low), 'least'], '–', [number(high), 'most'], '→', [number((low + high) / 2), `middle, ${percent((high - low) / (high + low))}`, true]),
@@ -73,18 +75,18 @@ export function explain({ hits, at }, side) {
     el('div', 'tree', ...Object.keys(NAMES).map(k => el('div', 'box', el('b', '', NAMES[k]), el('small', '', by(k) ? `${dollars(by(k))}, ${pct(by(k), total)} of yours` : 'None in your traces'), el('span', 'times', `× ${WEIGHT[k]}`)))),
     el('p', 'plain', 'Cache, input and output get no factor of their own. Nearly every window mixes them all, so their quota can’t be told apart. Their prices already differ in dollars.'))
   if (hits.length > 1) step('When it happened changes it most',
-    el('p', '', `The limits themselves change. So each amount uses only the ${Math.min(3, hits.length)} hits closest to it in time, and the one in the middle of them. The line is that middle, the band is its range.`), points(hits, at),
+    el('p', '', `The limits themselves change. So each amount uses only the ${Math.min(NEEDS.hits, hits.length)} hits closest to it in time, and the one in the middle of them. The line is that middle, the band is its range.`), points(hits, at),
     chain([`${number(low)}–${number(high)}`, 'one range for all time'], '→', [range(middle), 'range for $1 now', true]))
   // Every hit worked out from the others only, as if it had not happened yet.
   const held = hits.filter(h => { const m = at(h.time, h); return m && Math.abs(h.per / m - 1) <= SPREAD }).length
   step(`The range is ${percent(SPREAD)}`,
-    el('p', '', 'It is as wide as the measurements need, not narrower. On the Claude Pro account it was tested on, it held 11 of 12 limit hits and 93 of 97 meter readings.'),
+    el('p', '', `It is as wide as the measurements need, not narrower. On the Claude Pro account it was tested on, it held ${MEASURED.held}.`),
     hits.length > 3 ? chain([`${held} of ${hits.length}`, 'of your own limit hits are inside it, each worked out from the others', true]) : null,
     el('p', 'plain', 'Use that is not in these traces, such as claude.ai or another computer, counts toward the limit but can’t be seen here. Then $1 looks like more units than it is.'))
 
   const top = calls.reduce((a, c) => !a || cost(c) > cost(a) ? c : a, null)
   if (top) {
-    const from = top.spent ?? top, per = at(top.time ?? 0) * (WEIGHT[top.by] ?? 1), units = from.cost * per
+    const from = spentOf(top), per = perOf(at, top), units = from.cost * per
     step('Your most expensive call, worked out',
       chain([dollars(from.cost), 'tokens × list price'], '×', [number(per), `units for $1 of ${NAMES[top.by ?? 'chat'].replace('Chat', 'chat')}, ${day(top.time ?? 0)}`], '=', [`${number(units)} units`, `between ${range(units).replace('–', ' and ')}`, true]),
       fold('See what it is made of', table(['Kind', 'Dollars', 'Units'], from.dollars.map((v, i) => [KINDS[i], v]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, dollars(v), number(v * per)]))))
@@ -94,7 +96,7 @@ export function explain({ hits, at }, side) {
 }
 
 // One dot per measured window. Stack nearby dots so repeated rates stay visible.
-function codexRuler({ samples, low, high, per }) {
+function codexRuler({ samples, least: low, most: high, per }) {
   const x = v => high === low ? 440 : 24 + 832 * (v - low) / (high - low)
   const rows = [], dots = [...samples].sort((a, b) => a.per - b.per).map(s => {
     const at = x(s.per)
@@ -114,7 +116,7 @@ function codexRuler({ samples, low, high, per }) {
 }
 
 export function explainCodex(quota, side) {
-  const { samples, per, low, high } = quota, last = samples.at(-1), steps = []
+  const { samples, per, least: low, most: high } = quota, last = samples.at(-1), steps = []
   const step = (title, ...inside) => steps.push(el('section', 'step', el('h3', '', el('span', '', String(steps.length + 1)), title), ...inside))
   step('One quota unit is 1% of your 5-hour window', hundred(),
     el('p', '', 'Codex records how much of the account’s limit you’ve used. Each conversation’s share is an estimate. Totals can exceed 100 units when they span several windows.'))
@@ -123,16 +125,16 @@ export function explainCodex(quota, side) {
     chain([`${number(last.rise)} units`, 'change on the meter'], '÷', [dollars(last.cost), 'priced calls in that time'], '=', [`${number(last.per)} units`, 'per $1', true]),
     el('p', 'plain', 'Readings are grouped by reset time across all conversations. The first and last ones count, with each priced call between them once, including calls without a readable prompt.'))
   step(`What $1 used across ${samples.length} windows`,
-    el('p', '', 'Each dot is one window. It needs a rise of at least 10 percentage points so a small rounding difference has less effect. At least three windows are needed, on one plan.'),
+    el('p', '', `Each dot is one window. It needs a rise of at least ${NEEDS.rise} percentage points so a small rounding difference has less effect. At least ${spelled(NEEDS.windows)} windows are needed, on one plan.`),
     codexRuler(quota),
     el('p', '', 'The median sets the estimate for every call, even when you filter by time. Press and hold the range button to see each amount at the lowest and highest rates observed.'),
     fold('See the readings and dollars', table(['First reading', 'Last reading', 'Meter', 'List price', 'Units per $1'],
       [...samples].reverse().map(s => [moment(s.first.time), moment(s.last.time), `${s.first.used}% → ${s.last.used}%`, dollars(s.cost), number(s.per)]))))
-  const top = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]).reduce((a, b) => b.cost > a.cost ? b : a)
+  const top = everyCall(side).reduce((a, b) => spentOf(b).cost > spentOf(a).cost ? b : a), spent = spentOf(top)
   const kinds = ['Cache read', 'Cache write (30 min)', 'Cache write (12 hours)', 'Input', 'Output', 'Web searches']
   step('Your most expensive call, worked out',
-    chain([dollars(top.cost), 'tokens × list price'], '×', [number(per), 'median units per $1'], '=', [`${number(top.cost * per)} units`, `observed rates give ${number(top.cost * low)}–${number(top.cost * high)}`, true]),
-    fold('See what it is made of', table(['Kind', 'Dollars', 'Estimated units'], top.dollars.flatMap((v, i) => v > 0 ? [[kinds[i], dollars(v), number(v * per)]] : []))),
+    chain([dollars(spent.cost), 'tokens × list price'], '×', [number(per), 'median units per $1'], '=', [`${number(spent.cost * per)} units`, `observed rates give ${number(spent.cost * low)}–${number(spent.cost * high)}`, true]),
+    fold('See what it is made of', table(['Kind', 'Dollars', 'Estimated units'], spent.dollars.flatMap((v, i) => v > 0 ? [[kinds[i], dollars(v), number(v * per)]] : []))),
     el('p', 'plain', 'The range describes past windows. Individual calls can fall outside it. Readings can lag, and usage on another computer or calls with no price can move the meter without adding dollars here.'))
   openDialog('explainer', 'How Codex quota units are measured', ...steps)
 }

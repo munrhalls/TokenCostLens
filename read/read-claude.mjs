@@ -1,5 +1,5 @@
 // Reads the text of one Claude Code trace into one simple record. No file access here.
-import { between, blocks, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf, typed } from './lines.mjs'
+import { between, blocks, claudePrompt, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './lines.mjs'
 
 function toolLabel(name, input) {
   const key = ['file_path', 'command', 'skill', 'url', 'query', 'pattern', 'cmd'].find(k => typeof input?.[k] === 'string')
@@ -83,7 +83,7 @@ export function readClaude(text, file) {
         return
       }
       if (/<command-name>.*?<\/command-name>/s.test(s)) source = 'typed'
-      s = typed(s)
+      s = claudePrompt(m)
       if (!s || s.startsWith('[Request interrupted') || (source == null && !d.isSidechain && s.startsWith('<'))) return
       prompts.push({ line, time, text: cut(s), from: d.isSidechain || peer || source === 'sdk' ? 'agent' : source === 'system' ? 'tool' : 'you' })
       if (!side) mainBefore = latest[0]

@@ -1,34 +1,33 @@
 // "Explain this": the counts of one trace line, each with an arrow to what it is and what it cost.
 import { openDialog } from './dialog.mjs'
 import { el } from './dom.mjs'
+import { n, rate } from '../../costs/words.mjs'
 
-const n = v => v.toLocaleString('en-US')
 const cash = v => '$' + (v >= .01 ? v.toFixed(2) : v.toFixed(6))
-const rate = v => Math.abs(v * 100 - Math.round(v * 100)) < 1e-9 ? v.toFixed(2) : +v.toFixed(5)
+// What each token count is.
 const MEANS = {
-  cacheRead: ['Cache read', 'The conversation so far, read again at a low price.'],
-  cacheWrite5m: ['Cache write, 5min', 'Text saved to the cache for 5 minutes, so later calls can read it.'],
-  cacheWrite1h: ['Cache write, 1h', 'Text saved to the cache for 1 hour, so later calls can read it.'],
-  input: ['Input', 'Text sent without the cache, at the full input price.'],
-  output: ['Output', 'What the model wrote, its thinking included.'],
+  cacheRead: 'The conversation so far, read again at a low price.',
+  cacheWrite5m: 'Text saved to the cache for 5 minutes, so later calls can read it.',
+  cacheWrite1h: 'Text saved to the cache for 1 hour, so later calls can read it.',
+  input: 'Text sent without the cache, at the full input price.',
+  output: 'What the model wrote, its thinking included.',
 }
 const arrow = () => { const a = el('span', 'arrow'); a.setAttribute('aria-hidden', 'true'); return a }
 
-// counts: [{ kind, code, tokens, rate, cost }] in the order of the line. searches: { code, cost, count } or null.
+// counts: [{ kind, name, code, tokens, rate, cost }] in the order of the line. searches: { code, cost, count } or null.
 export function explainLine({ tool, cached, counts, searches, cost }) {
   const codex = tool === 'codex'
   const meanings = codex ? {
     ...MEANS,
-    cacheRead: ['Cache read', 'Input reused from the cache, priced separately.'],
-    cacheWrite5m: ['Cache write', 'Input saved to the cache for later calls, priced separately.'],
-    input: ['Input', 'Input charged at the regular rate.'],
+    cacheRead: 'Input reused from the cache, priced separately.',
+    cacheWrite5m: 'Input saved to the cache for later calls, priced separately.',
+    input: 'Input charged at the regular rate.',
   } : MEANS
   const rows = counts.map(c => {
-    const [name, what] = meanings[c.kind]
     const description = cached && c.kind === 'input'
       ? `${n(c.tokens + cached)} input − ${n(cached)} cached = ${n(c.tokens)} at the regular input rate.`
-      : what
-    return [c.code, name, description, `${n(c.tokens)} token${c.tokens === 1 ? '' : 's'} × $${rate(c.rate)} per million`, c.cost]
+      : meanings[c.kind]
+    return [c.code, c.name, description, `${n(c.tokens)} token${c.tokens === 1 ? '' : 's'} × $${rate(c.rate)} per million`, c.cost]
   })
   if (searches) rows.push([searches.code, 'Web searches', 'Searches the model made, each at a fixed price.', `${n(searches.count)} × $${searches.cost / searches.count}`, searches.cost])
   const step = (name, small, here) => el('li', here ? 'here' : '', el('b', '', name), el('small', '', small))

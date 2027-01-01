@@ -2,20 +2,21 @@
 // Data: { total, start, end, unpriced?, split, effort, projects, conversations, prompts }. A split is dollars by model, then by kind of cost; effort is a split per level.
 import { clearRanges, dollars, unit, usd } from '/costs/amounts.mjs'
 import { priceNews } from '/costs/costs.mjs'
-import { built, overview, peakDay, peakHour } from '/costs/data.mjs'
+import { built, overview, peakDay, peakHour, TOP } from '/costs/data.mjs'
+import { TOOLS as NAMED } from '/costs/words.mjs'
 import { codexQuota, convert, quotaOf } from '/costs/quota.mjs'
 import { TOOLS, charts, effortBars } from '/page/overview/charts.mjs'
-import { el, titled } from '/page/overview/dom.mjs'
+import { el } from '/page/overview/dom.mjs'
 import { explain, explainCodex } from '/page/overview/explainer.mjs'
 import { gaps } from '/page/overview/gaps.mjs'
+import { list } from '/page/overview/list.mjs'
 import { showQuota, unitBar, unitSwitch } from '/page/overview/quota.mjs'
 import { bring, smooth, smoothClicks } from '/page/overview/smooth.mjs'
 import { details, detailsUrl, section } from '/page/overview/spikes.mjs'
-import { projectView, talkView } from '/page/overview/talk.mjs'
 import { LEVEL, terms } from '/page/overview/terms.mjs'
+import { newestTool, readAll } from '/page/traces.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
 
-const SHOWN = 5
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 // When the prices were last checked, and when one last changed.
 const moment = t => `${day(t)}, ${new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
@@ -23,58 +24,6 @@ const year = t => `${day(t)}, ${new Date(t).getFullYear()}`
 function priceLine(tool) {
   const { fresh, checked, since, changed, models } = priceNews(tool)
   return `${fresh ? 'Prices checked' : 'Newer prices could not be loaded. These were checked'} ${moment(checked)} · ${changed ? `last change ${year(changed)}: ${models.length > 2 ? models.length + ' models' : models.join(', ')}, for calls from then on` : `no change since ${year(since)}`}`
-}
-
-const together = splits => {
-  const all = {}
-  for (const s of splits) for (const [m, kinds] of Object.entries(s)) for (const [k, v] of Object.entries(kinds)) (all[m] ??= {})[k] = (all[m][k] ?? 0) + v
-  return all
-}
-
-function list(tool, title, items, spikes, id) {
-  const max = Math.max(...items.map(x => x.cost)), word = title.split(' ').at(-1), section = el('section', 'list', ...titled(title, [LEVEL[word](id), ['Model, Cache and output', items.length > 1 ? `The two charts under the list add up only these ${items.length} ${word}.` : 'The two charts under the list show only this one.']]))
-  // A row opens under itself, one at a time in each list.
-  let view = null, opened = null
-  const close = () => { view?.drop?.(); view?.remove(); opened?.setAttribute('aria-expanded', 'false'); view = opened = null }
-  const open = (row, { call, project }) => {
-    const again = opened === row
-    close()
-    if (again) return
-    view = project ? projectView(spikes, id, project, close) : talkView(spikes, id, call, close)
-    opened = row
-    row.after(view)
-    row.setAttribute('aria-expanded', 'true')
-    bring(row, 'start', view)
-  }
-  const rows = items.map((x, n) => {
-    const name = el('div', 'name', x.name), bar = el('i')
-    name.title = x.name
-    bar.style.width = `calc(var(--full, 520px) * ${x.cost / max})`
-    const row = el('div', 'item', el('div', 'who', name, el('small', '', x.small)), el('div', 'track', bar, el('b', '', usd(x.cost))))
-    row.hidden = n >= SHOWN
-    row.tabIndex = 0
-    row.setAttribute('role', 'button')
-    row.setAttribute('aria-expanded', 'false')
-    row.onclick = () => open(row, x.open)
-    row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(row, x.open) } }
-    return row
-  })
-  section.append(...rows)
-  if (rows.length > SHOWN) {
-    const more = el('button', 'more', 'Show more')
-    more.type = 'button'
-    more.ariaExpanded = 'false'
-    more.onclick = () => {
-      const open = more.ariaExpanded === 'false'
-      close()
-      rows.forEach((r, n) => { r.hidden = !open && n >= SHOWN })
-      more.ariaExpanded = String(open)
-      more.textContent = open ? 'Show less' : 'Show more'
-    }
-    section.append(more)
-  }
-  section.append(charts(tool, together(items.map(x => x.split))))
-  return section
 }
 
 const app = document.querySelector('#app'), folders = {}
@@ -111,10 +60,9 @@ addEventListener('popstate', () => {
 })
 let shown = ''
 // Each tab starts in dollars and remembers its own choice.
-let plan = ''
 const quota = { claude: null, codex: null }, quotaOn = { claude: false, codex: false }
-const bar = unitBar(() => setUnit(false), () => unit.codex
-  ? explainCodex(unit.codex, built(records).codex)
+const bar = unitBar(() => setUnit(false), () => chosen() === 'codex'
+  ? explainCodex(quota.codex, built(records).codex)
   : explain(quota.claude, built(records).claude))
 const setUnit = on => {
   const id = chosen()
@@ -150,7 +98,7 @@ const follow = s => {
   for (const e of document.querySelectorAll('.intro .total, .timebar .sum')) e.textContent = cost
 }
 // A time in which this tool made no calls.
-const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${id === 'codex' ? 'Codex' : 'Claude Code'} calls in this time.` + (other ? ` ${other.name} cost ${dollars(costIn(other, slice))}.` : '')) }
+const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${NAMED[id].name} calls in this time.` + (other ? ` ${other.name} cost ${dollars(costIn(other, slice))}.` : '')) }
 const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > document.querySelector('.appbar').offsetHeight }
 addEventListener('resize', away)
 addEventListener('scroll', away, { passive: true })
@@ -198,20 +146,18 @@ function show() {
   shown = parts().join('/')
   document.documentElement.toggleAttribute('data-sliced', !!slice)
   const id = chosen(), canQuota = !!quota[id]
-  const wasClaude = unit.quota && !unit.codex
-  unit.quota = canQuota && quotaOn[id]
-  unit.codex = unit.quota && id === 'codex' ? quota.codex : null
-  const useClaude = unit.quota && id === 'claude'
-  if (wasClaude !== useClaude) {
-    convert(built(records).claude, useClaude ? quota.claude : null)
+  const use = quotaOn[id] ? quota[id] : null
+  if (use !== unit.quota) {
+    for (const k of Object.keys(NAMED)) convert(built(records)[k], k === id ? use : null)
     sides = overview(records, slice)
   }
+  Object.assign(unit, { quota: use, tool: id })
   bar.hidden = !unit.quota
   const d = sides?.[id], tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
   for (const page of ['how', 'about']) document.getElementById(page).href = `/page/${page}.html#${id}`
   document.title = tool.title + ' · TokenCostLens'
-  const some = d?.total > 0, [, level, number] = parts(), inside = ['projects', 'conversations', 'prompts', 'calls'].includes(level)
+  const some = d?.total > 0, [, level, number] = parts(), inside = Object.hasOwn(LEVEL, level)
   for (const a of document.querySelectorAll('.switch a')) {
     a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
     a.href = inside ? detailsUrl(a.dataset.tool, level) : '#' + a.dataset.tool
@@ -232,49 +178,39 @@ function show() {
   const unpriced = !progress && (some || slice) && d?.unpriced
     ? el('span', 'unpriced', id === 'codex' && !slice ? d.unpriced : ` · ${d.unpriced}`)
     : null
-  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())), some || slice ? el('div', 'range price', unit.quota ? 'Estimate from list price' : 'API list price', canQuota ? unitSwitch(unit.quota, setUnit) : ' · ', canQuota ? null : why) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
+  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())), some || slice ? el('div', 'range price', unit.quota ? 'Estimate from list price' : 'API list price', canQuota ? unitSwitch(!!unit.quota, setUnit) : ' · ', canQuota ? null : why) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
   app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null, slice && !some && !d?.unpriced ? none(id) : null),
     ...(!progress && ever.some(t => t.id === id) ? [el('section', 'timeline', el('h2', '', 'Cost over time'))] : []),
     ...(some ? [section(d.spikes, id)] : []),
-    ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
+    ...(some ? [[`Top ${TOP} projects`, d.projects], [`Top ${TOP} conversations`, d.conversations], [`Top ${TOP} prompts`, d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
     ...(d?.incomplete.length || d?.timeless.length ? [gaps({ groups: d.incomplete, timeless: d.timeless }, d.total, d.spikes, id)] : []))
   placeTime(id, d?.total ?? 0)
 }
 
-// The app sends one line of JSON per trace, newest first. After 3 seconds the page shows what has been read so far.
+// After 3 seconds the page shows what has been read so far.
 async function load() {
-  const reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader(), begin = performance.now()
-  let files = 0, tail = '', complete = false
   const update = () => {
-    const last = tool => records.reduce((t, r) => r.tool === tool && r.end > t ? r.end : t, 0)
-    newest = last('codex') > last('claude') ? 'codex' : 'claude'
+    newest = newestTool(records)
     sides = overview(records, slice)
     show()
   }
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) break
-    const lines = (tail + value).split('\n')
-    tail = lines.pop()
-    for (const line of lines) {
-      const r = JSON.parse(line)
-      if (r.done) { complete = true; Object.assign(folders, r.folders); plan = r.plan } else if ('files' in r) files = r.files
-      else records.push(r)
-    }
-    progress = `Reading your traces: ${records.length} of ${files}`
-    if (!sides && !complete && performance.now() - begin > 3000) update()
+  const end = await readAll(now => {
+    records = now.records
+    progress = `Reading your traces: ${records.length} of ${now.files}`
+    if (now.late && !sides) update()
     const at = document.querySelector('.range')
     if (at) at.textContent = progress
-  }
-  if (!complete) throw Error('stopped early')
+  })
+  records = end.records
+  Object.assign(folders, end.folders)
   progress = ''
   const all = overview(records)
   quota.codex = codexQuota(built(records).codex, records.flatMap(r => r.readings ?? []))
-  quota.claude = quotaOf(built(records).claude, records.flatMap(r => r.hits ?? []), plan)
-  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
+  quota.claude = quotaOf(built(records).claude, records.flatMap(r => r.hits ?? []), end.plan)
+  ever = Object.entries(NAMED).map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
   update()
 }
 // From the details of a spike back to the section they were opened from, any other way to the top.

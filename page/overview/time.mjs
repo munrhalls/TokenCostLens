@@ -2,6 +2,8 @@
 // Click a column for that day, drag for a range, pull an end to change it.
 import { el } from '/page/overview/dom.mjs'
 import { dollars, unit, usd } from '/costs/amounts.mjs'
+import { within } from '/costs/data.mjs'
+import { spentOf } from '/costs/quota.mjs'
 
 const dayOf = (t, add = 0) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime() }
 const text = (t, o) => new Date(t).toLocaleString('en-US', o)
@@ -17,8 +19,6 @@ const FIT = 45 // days side by side with room for their numbers
 let nudged = false // the ends move once per visit, to show that they can be pulled
 let view = null // the days shown when there are more
 
-// { from, to }: `to` is not in it any more. null is all time.
-export const within = (slice, t) => !slice || (t >= slice.from && t < slice.to)
 export function named({ from, to }) {
   const last = dayOf(to - 1), whole = dayOf(from) === from && dayOf(to) === to
   if (whole) return dayOf(from) === last ? long(from) : `${date(from)} – ${date(last)}`
@@ -36,12 +36,14 @@ export function strip(tools, slice, pick, follow, history = tools) {
   // The time the amounts belong to: what the pointer is on, or else what is chosen.
   const say = s => {
     what.textContent = s ? named(s) : 'All time'
-    amounts.replaceChildren(...tools.map(t => { const e = el('span', '', `${t.name} ${(t.id === (unit.codex ? 'codex' : 'claude') ? usd : dollars)(costIn(t, s))}`); e.style.color = t.labelColor ?? t.color; return e }))
+    amounts.replaceChildren(...tools.map(t => { const e = el('span', '', `${t.name} ${(t.id === unit.tool ? usd : dollars)(costIn(t, s))}`); e.style.color = t.labelColor ?? t.color; return e }))
   }
 
+  // The bars can hold both tools, so under Codex they stay in dollars while its amounts are in units.
+  const height = c => (unit.tool === 'codex' ? spentOf(c) : c).cost
   function row(name, edges, chosen, label, change) {
     const count = edges.length - 1, sums = edges.slice(1).map(() => tools.map(() => 0))
-    tools.forEach((t, k) => { for (const c of t.calls) if (c.time >= edges[0] && c.time < edges[count]) { let a = 0, b = count; while (b - a > 1) { const m = (a + b) >> 1; c.time < edges[m] ? b = m : a = m } sums[a][k] += c.cost } })
+    tools.forEach((t, k) => { for (const c of t.calls) if (c.time >= edges[0] && c.time < edges[count]) { let a = 0, b = count; while (b - a > 1) { const m = (a + b) >> 1; c.time < edges[m] ? b = m : a = m } sums[a][k] += height(c) } })
     const max = Math.max(...sums.map(s => s.reduce((a, b) => a + b))) || 1
     const cols = sums.map((s, i) => {
       const bars = el('div', 'bars', ...s.map((v, k) => { const b = el('i'); b.style.cssText = `height:${v ? Math.max(3, 64 * v / max) : 0}px;background:${tools[k].color}`; return b }))

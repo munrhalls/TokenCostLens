@@ -2,7 +2,7 @@
 // No prompt text, no conversation titles, no full paths: an agent that reads this sends it to its provider.
 import { build } from './costs/costs.mjs'
 import { list, refresh } from './costs/prices.mjs'
-import { readTraces } from './read/traces.mjs'
+import { collect } from './read/traces.mjs'
 
 export function summary({ claude, codex }) {
   const side = s => {
@@ -23,10 +23,6 @@ export function summary({ claude, codex }) {
 
 export async function printJson() {
   await refresh()
-  const records = []
-  readTraces(line => {
-    const record = JSON.parse(line)
-    if (record.files === undefined) records.push(record)
-    else console.error('Reading ' + record.files + ' traces')
-  }, () => console.log(JSON.stringify(summary(build(records)))))
+  const records = await collect(files => console.error('Reading ' + files + ' traces'))
+  console.log(JSON.stringify(summary(build(records))))
 }

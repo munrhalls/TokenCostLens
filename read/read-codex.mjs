@@ -1,5 +1,5 @@
 // Reads the text of one Codex CLI trace into the same simple record as read-claude.mjs. No file access here.
-import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './lines.mjs'
+import { between, codexPrompt, count, cut, eachLine, oneLine, sizeOf, timeOf } from './lines.mjs'
 
 export function readCodex(text, file) {
   const readings = [], calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()
@@ -29,7 +29,7 @@ export function readCodex(text, file) {
     if (p.type === 'function_call_output' || p.type === 'custom_tool_call_output')
       before.push({ line, text: 'Tool result: ' + (tools.get(p.call_id) ?? 'tool'), size: sizeOf(p.output) })
     if (p.type === 'item_completed' && p.item.type === 'UserMessage') {
-      const s = textOf(p.item.content).trim()
+      const s = codexPrompt(p)
       if (s) {
         if (from === 'you' && p.turn_id) {
           promptTurns[prompts.length] = p.turn_id
@@ -41,7 +41,7 @@ export function readCodex(text, file) {
     // What a subagent is asked to do. Codex stores it encrypted: then there is a prompt, but no text.
     if (p.type === 'agent_message' && subagent && p.recipient !== '/root') {
       const hidden = !Array.isArray(p.content) || p.content.some(b => b?.type === 'encrypted_content')
-      prompts.push({ line, text: hidden ? null : cut(textOf(p.content).trim()) || null, from: 'agent' })
+      prompts.push({ line, text: hidden ? null : cut(codexPrompt(p)) || null, from: 'agent' })
     }
     // Account snapshots can repeat across threads. Keep only the five-hour Codex meter.
     if (d.type === 'event_msg' && p.type === 'token_count' && time) {

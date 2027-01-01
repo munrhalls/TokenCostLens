@@ -1,19 +1,22 @@
 // The drawings of the cost spikes: the columns, and the strip that shows what a cost is made of.
 import { usd } from '../../costs/amounts.mjs'
+import { kindName } from '../../costs/kinds.mjs'
+import { PARTS } from '../../costs/spikes-data.mjs'
 import { el, pct } from './dom.mjs'
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 const RED = '#9e1030' // the three biggest, on every screen
-export const HUE = { claude: '#a8431c', codex: '#222a5e' }
 
 // What a cost is made of: one strip, and the biggest parts by name.
-const KINDS = [['Cache read', '#dedede'], ['Cache write', '#a3a3a3'], ['1h cache re-write', '#5a5a5a'], ['5min cache re-write', '#7d7d7d'], ['Input, search', '#fff'], ['Output', '#000'], ['Input re-sent', '#7d7d7d']]
+const TONE = { read: '#dedede', write: '#a3a3a3', exp1h: '#5a5a5a', exp5m: '#7d7d7d', input: '#fff', output: '#000', resent: '#7d7d7d' }
+// The parts only one tool has. Without them Codex's input takes the darker tone.
+const ONLY = { exp1h: 'claude', exp5m: 'claude', resent: 'codex' }
 export function anatomy(kinds, tool) {
-  const total = kinds.reduce((a, b) => a + b, 0) || 1, named = KINDS.map(([name, tone], j) => j === 4 && tool === 'codex' ? ['Input', '#5a5a5a'] : [name, tone])
-  const box = j => { const i = el('i'); i.style.background = named[j][1]; if (named[j][1] === '#fff') i.style.border = '1px solid #8c8c8c'; return i }
-  const order = kinds.map((v, j) => [v, j]).filter(([, j]) => tool === 'codex' ? j !== 2 && j !== 3 : j !== 6).sort((a, b) => b[0] - a[0])
-  const strip = el('div', 'strip', ...order.filter(([v]) => v / total >= .0005).map(([v, j]) => { const i = box(j); i.style.flex = `${100 * v / total} 0 0`; return i }))
-  return el('div', 'anatomy', strip, el('ul', '', ...order.map(([v, j]) => el('li', '', box(j), named[j][0], el('b', '', usd(v)), el('span', '', pct(v, total))))))
+  const total = kinds.reduce((a, b) => a + b, 0) || 1, toneOf = k => k === 'input' && tool === 'codex' ? '#5a5a5a' : TONE[k]
+  const box = k => { const i = el('i'); i.style.background = toneOf(k); if (toneOf(k) === '#fff') i.style.border = '1px solid #8c8c8c'; return i }
+  const order = PARTS.map((k, j) => [kinds[j], k]).filter(([, k]) => (ONLY[k] ?? tool) === tool).sort((a, b) => b[0] - a[0])
+  const strip = el('div', 'strip', ...order.filter(([v]) => v / total >= .0005).map(([v, k]) => { const i = box(k); i.style.flex = `${100 * v / total} 0 0`; return i }))
+  return el('div', 'anatomy', strip, el('ul', '', ...order.map(([v, k]) => el('li', '', box(k), kindName(k, tool), el('b', '', usd(v)), el('span', '', pct(v, total))))))
 }
 // 1 to 3 for the three biggest spikes of a chart, null for all others.
 export const podium = (items, line) => { const top = items.filter(x => x.cost >= line).sort((a, b) => b.cost - a.cost).slice(0, 3); return i => top.indexOf(items[i]) + 1 || null }

@@ -3,7 +3,7 @@ import { dollars } from '/costs/amounts.mjs'
 import { built, overview } from '/costs/data.mjs'
 import { measure, parts, period, samePoint, typed } from '/costs/trends-data.mjs'
 import { LEVELS, TOOLS } from '/page/overview/charts.mjs'
-import { el, many, n, titled } from '/page/overview/dom.mjs'
+import { el, many, n, pct, titled } from '/page/overview/dom.mjs'
 
 const KINDS = ['day', 'week', 'month']
 const app = document.querySelector('#app'), now = Date.now(), NAMES = { claude: 'Claude Code', codex: 'Codex' }
@@ -109,36 +109,62 @@ function column(kind, d) {
   return { e, p, a, b, other, until }
 }
 
-// Three lists with the same row: name, its dollars now, its dollars before. Both bars of a list share one scale.
+// A pie of shares, clockwise from the top in the order of its list. Both pies of a list are equally big: they show the mix, the amounts under them the size.
+function pie(cls, title, rows) {
+  const t = rows.reduce((x, r) => x + r.v, 0), e = svg('svg', { viewBox: '-51 -51 102 102', class: 'pie ' + cls, role: 'img', 'aria-label': `${title}: ${rows.map(r => `${r.name} ${pct(r.v, t || 1)}`).join(', ')}` })
+  if (!t) e.append(svg('circle', { r: 49, class: 'empty' }))
+  let at = 0
+  const point = a => `${50 * Math.sin(a)} ${-50 * Math.cos(a)}`
+  for (const r of rows) {
+    if (!r.v) continue
+    const to = at + 2 * Math.PI * r.v / t, words = svg('title', {}, `${title}, ${r.name}: ${dollars(r.v)}, ${pct(r.v, t)}`)
+    e.append(r.v / t > .9999 ? svg('circle', { r: 50, fill: r.color }, words) : svg('path', { d: `M0 0L${point(at)}A50 50 0 ${to - at > Math.PI ? 1 : 0} 1 ${point(to)}Z`, fill: r.color, class: 'slice' }, words))
+    at = to
+  }
+  return e
+}
+// Grey steps for the thinking levels, dark is more thinking: the colours of the tool already name its models.
+const GREYS = ['#262626', '#6b6b6b', '#a3a3a3', '#cfcfcf', '#e6e6e6']
+
+// What a period is made of, now and before. Model and effort are a few parts of one whole: pies. Cache and output has more
+// parts of about the same size, which are hard to tell apart as slices: bars on one scale.
 function anatomy(id, { p, a, b, other, until }) {
   const tool = TOOLS[id], total = split => has => Object.entries(split).filter(([m]) => has(m)).reduce((t, [, k]) => t + Object.values(k).reduce((x, y) => x + y, 0), 0)
   const kind = (s, keys) => Object.values(s.split).reduce((t, m) => t + keys.reduce((x, k) => x + (m[k] ?? 0), 0), 0)
   const union = Object.fromEntries([...Object.entries(b?.split ?? {}), ...Object.entries(a.split)])
   const levels = [...new Set([...Object.keys(LEVELS), ...Object.keys(a.effort), ...Object.keys(b?.effort ?? {})])]
-  const lists = [
-    ['Model', tool.models(Object.keys(a.split).length ? a.split : union).map(m => [m.name, total(a.split)(m.has), total(b?.split ?? {})(m.has)])],
-    ['Thinking effort', levels.map(k => [LEVELS[k] ?? (k || 'Not recorded'), a.effort[k] ?? 0, b?.effort[k] ?? 0])],
-    ['Cache and output', tool.rows.map(([name, ...keys]) => [name, kind(a, keys), b ? kind(b, keys) : 0])],
-  ]
+  const used = l => l.filter(x => x.v > 0 || x.was > 0), down = (x, y) => y.v - x.v || y.was - x.was
+  const models = used(tool.models(Object.keys(a.split).length ? a.split : union).map(m => ({ name: m.name, color: m.color, v: total(a.split)(m.has), was: total(b?.split ?? {})(m.has) }))).sort(down)
+  let efforts = used(levels.map(k => ({ name: LEVELS[k] ?? (k || 'Not recorded'), v: a.effort[k] ?? 0, was: b?.effort[k] ?? 0 })))
+  if (efforts.length > GREYS.length) { // the smallest levels together, so that every slice can be seen
+    const top = [...efforts].sort((x, y) => y.v + y.was - x.v - x.was).slice(0, GREYS.length - 1), rest = efforts.filter(x => !top.includes(x))
+    efforts = [...efforts.filter(x => top.includes(x)), { name: 'Other', v: rest.reduce((t, x) => t + x.v, 0), was: rest.reduce((t, x) => t + x.was, 0) }]
+  }
+  efforts.forEach((x, i) => { x.color = GREYS[i] })
+  const sorts = used(tool.rows.map(([name, ...keys]) => ({ name, v: kind(a, keys), was: b ? kind(b, keys) : 0 }))).sort(down)
   // The head of a narrow column: a short name. The whole one stands beside the title, with the calls.
   const head = x => p.kind === 'month' ? say(x.from, { month: 'short' }) : x.back > 1 || p.back ? short(x.from) : x.back ? { day: 'Yesterday', week: 'Last week' }[p.kind] : named(x)
   const key = (cls, name, calls) => el('span', 'key2 ' + cls, el('i'), name + ' ', el('b', '', many(calls, 'call')))
-  const cell = (cls, v, max) => { const bar = el('i'); bar.style.width = v ? `max(2px, ${100 * v / max}%)` : '0'; return el('div', 'cell ' + cls, bar, el('span', '', dollars(v))) }
+  const prev = period(p.kind, now, p.back + 1), none = l => l.length ? null : el('p', 'none2', 'No calls')
+  const amount = (cls, v, l, of) => el('span', 'amount ' + cls, dollars(v), el('small', '', ' ' + pct(v, l.reduce((t, x) => t + x[of], 0) || 1)))
+  const pies = (title, l) => el('div', '', el('div', 'part', el('h3', '', title), el('span', 'head2', head(p)), b && el('span', 'head2', head(prev))),
+    l.length ? el('div', 'part round', el('span'), pie('this', head(p), l), b && pie('was', head(prev), l.map(x => ({ ...x, v: x.was })))) : null,
+    ...l.map(x => { const mark = el('i'); mark.style.background = x.color; return el('div', 'part', el('span', 'kind', mark, x.name), amount('this', x.v, l, 'v'), b && amount('was', x.was, l, 'was')) }), none(l))
+  const most = Math.max(...sorts.flatMap(x => [x.v, x.was])) || 1
+  const bar = (cls, v) => { const e = el('i', cls); e.style.width = v ? `max(2px, ${100 * v / most}%)` : '0'; return e }
+  const bars = (title, l) => el('div', 'bars', el('div', 'part', el('h3', '', title), el('span', 'head2', head(p)), b && el('span', 'head2', head(prev))),
+    ...l.map(x => el('div', 'part', el('span', '', x.name), el('div', 'pair', bar('this', x.v), b && bar('was', x.was)), amount('this', x.v, l, 'v'), b && amount('was', x.was, l, 'was'))), none(l))
   return el('section', b ? 'anatomy' : 'anatomy alone',
     el('div', 'line', el('h2', '', named(p), b && el('span', '', ' vs ' + other), ': what it is made of'), el('div', 'keys', key('this', named(p), a.calls), b && key('was', until, b.calls))),
-    el('div', 'lists', ...lists.map(([title, rows]) => {
-      const used = rows.filter(r => r[1] > 0 || r[2] > 0).sort((x, y) => y[1] - x[1] || y[2] - x[2]), max = Math.max(...used.flatMap(r => [r[1], r[2]])) || 1
-      return el('div', '', el('div', 'part', el('h3', '', title), el('span', 'head2', head(p)), b && el('span', 'head2', head(period(p.kind, now, p.back + 1)))),
-        ...used.map(([name, v, was]) => el('div', 'part', el('span', '', name), cell('this', v, max), b && cell('was', was, max))), used.length ? null : el('p', 'none2', 'No calls'))
-    })))
+    el('div', 'lists', pies('Model', models), pies('Thinking effort', efforts), bars('Cache and output', sorts)))
 }
 
 const meaning = [
   ['More or less', 'A day, week or month that still runs is compared with the one before up to the same point. A finished one is compared with the whole one before.'],
   ['Cost per prompt', 'The whole cost divided by the prompts you typed. Messages from agents and automatic ones add cost, but are not counted as prompts.'],
   ['Graphs', 'A day is drawn by 4 hours, a week by its days, a month by its weeks, counted from the 1st. The coloured line is the chosen one, the grey line the one before. Dashed: not finished yet. Click a day of a week to see it.'],
-  ['What it is made of', 'In each list all bars share one scale, so a bar twice as long is twice the cost, now or before.'],
-  ['Amounts', 'API list price, as on the Costs page.'],
+  ['What it is made of', 'The pies show how the cost was shared out; both are equally big, whatever the total. The bars share one scale, so a bar twice as long is twice the cost, now or before.'],
+  ['Amounts', 'API list price, as on the Costs page. Calls not priced: their model has no published price, so no amount here has them.'],
 ]
 const head = id => titled(`${NAMES[id]}: more or less than before?`, meaning, 'h1')
 let intro = null
@@ -156,7 +182,9 @@ function show() {
   chosen ??= KINDS.find(k => d.at(period(k, now, 0).from, Infinity).calls) ?? 'day'
   const cards = Object.fromEntries(KINDS.map(k => [k, column(k, d)])), c = cards[chosen]
   const unpriced = built(records)[id].incomplete.noPrice.filter(x => x.time >= c.p.from && x.time < c.p.to).length
-  app.replaceChildren(...intro.parts, el('div', 'periods', ...Object.values(cards).map(c => c.e)), anatomy(id, c), ...(unpriced ? [el('p', 'wait', `${many(unpriced, 'call')} without a published price, not in these amounts.`)] : []))
+  app.replaceChildren(...intro.parts, el('div', 'periods', ...Object.values(cards).map(c => c.e)), anatomy(id, c))
+  intro.parts[0].querySelector('.left')?.remove()
+  if (unpriced) intro.parts[0].append(el('span', 'left', `${named(c.p)}: ${many(unpriced, 'call')} not priced`))
 }
 
 async function load() {

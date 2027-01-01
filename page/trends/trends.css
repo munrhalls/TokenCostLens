@@ -1,14 +1,13 @@
 /* The Trends page. Uses the sizes, cards and colours of clean.css: total 32, titles 18, everything else 15. */
 @media (min-width: 900px) {
 html[data-tool] {
-  --tint: #f9e1d7; --past: #e4e2df;
-  &[data-tool=codex] { --tint: #dde1f3; }
   main { padding-top: 12px; padding-bottom: 6px; }
   main p { margin: 0; }
   main button { font: inherit; cursor: pointer; }
   .titled { justify-content: flex-start; margin-bottom: 12px; }
   .titled h1 { margin: 0; font-weight: 700; letter-spacing: 0; }
   .titled .explain { color: var(--band-hover); }
+  .titled .left { margin-left: auto; color: #555; }
   .meaning { margin: 0 0 12px; }
   .wait { margin-top: 4px; color: #555; }
   .periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -62,24 +61,44 @@ html[data-tool] {
   .anatomy h2 span { font-weight: 400; color: #555; }
   .keys { display: flex; gap: 20px; }
   .key2 { color: #555; }
-  .key2 i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--past); }
+  .key2 i { display: inline-block; width: 14px; height: 8px; margin-right: 6px; border-radius: 2px; background: #b4b4b4; }
   .key2 b { font-weight: 500; }
   .key2.this { color: var(--ink); }
-  .key2.this i { background: var(--tint); }
-  .part { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(68px, 32%)); gap: 6px; margin-top: 2px; line-height: 22px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  /* Model names are short, kinds of cost are long. */
+  .key2.this i { background: var(--band); }
+  .part { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, 120px); gap: 6px; align-items: center; line-height: 24px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bars .part { grid-template-columns: 124px minmax(0, 1fr) repeat(2, 112px); }
+  .bars h3 { grid-column: span 2; }
+  .part h3 { margin: 0; font-size: 15px; line-height: 24px; }
+  .head2 { color: #555; }
+  .amount.this { font-weight: 500; }
+  .amount.was, .amount small { color: #555; }
+  .amount small { font-size: 14px; font-weight: 400; }
+  .kind i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; }
+  .pie { display: block; width: 96px; height: 96px; margin: 2px 0 6px; }
+  .pie .slice { stroke: #fff; stroke-width: 1.5; }
+  .pie .empty { fill: none; stroke: #b4b4b4; }
+  .pair { display: grid; gap: 1px; align-content: center; }
+  .pair i { height: 8px; border-radius: 1px; background: #b4b4b4; }
+  .pair i.this { background: var(--band); }
+  .alone .part { grid-template-columns: minmax(0, 1fr) 120px; }
+  .alone .bars .part { grid-template-columns: 124px minmax(0, 1fr) 112px; }
   @media (width < 1200px) {
-    .lists { grid-template-columns: 216px minmax(0, 1fr) 292px; gap: 20px; }
-    .part { grid-template-columns: minmax(0, 1fr) repeat(2, 70px); }
+    .lists { grid-template-columns: 212px 262px minmax(0, 1fr); gap: 16px; }
+    .part { grid-template-columns: minmax(0, 1fr) repeat(2, 70px); gap: 4px; }
+    .bars .part { grid-template-columns: 119px minmax(0, 1fr) repeat(2, 70px); }
+    .alone .part { grid-template-columns: minmax(0, 1fr) 70px; }
+    .alone .bars .part { grid-template-columns: 119px minmax(0, 1fr) 70px; }
+    .amount small { display: none; }
+    .pie { width: 66px; height: 66px; }
   }
-  .alone .part { grid-template-columns: minmax(0, 1fr) minmax(68px, 50%); }
-  .part h3 { margin: 0; font-size: 15px; line-height: 22px; }
-  .head2 { padding-left: 4px; color: #555; }
-  /* The amount stands where its bar starts, so the two are read as one. */
-  .cell { position: relative; padding-left: 4px; }
-  .cell i { position: absolute; inset: 0 auto 0 0; background: var(--past); border-radius: 2px; }
-  .cell span { position: relative; }
-  .cell.this { font-weight: 500; }
-  .cell.this i { background: var(--tint); }
+  /* A low window: smaller drawings, the same words. */
+  @media (height < 790px) {
+    .titled { margin-bottom: 8px; }
+    .top2 { margin-bottom: 4px; }
+    .anatomy { margin-top: 8px; padding-block: 8px; }
+    .box svg { height: 38px; }
+    .pie { width: 58px; height: 58px; margin: 0 0 2px; }
+    .lists .part { line-height: 21px; }
+  }
 }
 }

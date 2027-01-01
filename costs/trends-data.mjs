@@ -10,6 +10,14 @@ function start(kind, now, back) {
 }
 export const period = (kind, now, back) => ({ kind, back, from: start(kind, now, back), to: start(kind, now, back - 1) })
 
+// What a week or month is drawn from: its seven days, or its days 1–7, 8–14, 15–21, 22–28 and the rest.
+// Counted from the 1st, so the same week of two months has the same length.
+export function parts(p) {
+  const f = new Date(p.from), at = d => new Date(f.getFullYear(), f.getMonth(), f.getDate() + d).getTime(), step = p.kind === 'week' ? 1 : 7, all = []
+  for (let d = 0; at(d) < p.to; d += step) all.push({ from: at(d), to: Math.min(p.to, at(d + step)) })
+  return all
+}
+
 // The moment in an earlier period that is as far into it as now is into this one. A shorter month stops at its end.
 export function samePoint(p, now) {
   const n = new Date(now), f = new Date(p.from), days = p.kind === 'week' ? (n.getDay() + 6) % 7 : p.kind === 'month' ? n.getDate() - 1 : 0

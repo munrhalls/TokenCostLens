@@ -11,7 +11,7 @@ const HEADERS = {
 const PAGE = {
   // The code of the page, each file under its own path.
   ...Object.fromEntries([
-    ['costs', 'costs', 'kinds', 'words'], ['costs/units', 'amounts', 'quota'], ['costs/overview', 'data', 'spikes-data'],
+    ['costs', 'costs', 'kinds', 'words'], ['costs/units', 'amounts', 'quota'], ['costs/overview', 'data', 'spikes-data'], ['costs/trends', 'trends-data'], ['page/trends', 'trends'],
     ['read', 'lines'], ['page', 'traces'], ['page/overview', 'overview'],
     ['page/overview/sections/totals', 'charts', 'gaps', 'list'], ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
     ['page/overview/sections/time', 'time'], ['page/overview/sections/quota', 'explainer', 'quota'],
@@ -28,6 +28,8 @@ const PAGE = {
   '/page/overview/clean.css': ['page/overview/style/clean.css', 'text/css'],
   '/page/overview/spikes.css': ['page/overview/sections/spikes/spikes.css', 'text/css'],
   '/page/jost-bold.woff2': ['page/look/font/jost-bold.woff2', 'font/woff2'],
+  // Simple: this day, week and month next to the ones before.
+  '/trends': ['page/trends/index.html', 'text/html'], '/page/trends/trends.css': ['page/trends/trends.css', 'text/css'],
   // How it works, also on the website.
   '/page/how.html': ['page/guides/how/how.html', 'text/html'], '/page/how.css': ['page/guides/how/how.css', 'text/css'], '/page/how.js': ['page/guides/how/how.js', 'text/javascript'],
   // About, also on the website.

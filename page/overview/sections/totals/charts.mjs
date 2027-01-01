@@ -124,7 +124,7 @@ function costBars(tool, split, words) {
   return el('div', 'cache', ...(words ? titled('Cache and output', words, 'h3') : [el('h3', '', 'Cache and output')]), svg(`0 0 ${W} ${H}`, W, H, rows.map(([name, v]) => `${name} ${usd(v)}`).join(', '), body))
 }
 // The levels of both tools, highest first. A level that isn't here yet is shown under its own name, after these.
-const LEVELS = { persistent: 'Persistent', ultra: 'Ultra', max: 'Max', xhigh: 'Extra high', high: 'High', medium: 'Medium', low: 'Low', minimal: 'Minimal', none: 'None' }
+export const LEVELS = { persistent: 'Persistent', ultra: 'Ultra', max: 'Max', xhigh: 'Extra high', high: 'High', medium: 'Medium', low: 'Low', minimal: 'Minimal', none: 'None' }
 const EFFORT = [
   ['Thinking effort', 'How much the model is asked to think before it answers. Each call is counted at the level written in its trace.'],
   ['Amount', 'The whole cost of the calls at that level, not only their thinking.'],

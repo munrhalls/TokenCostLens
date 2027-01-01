@@ -7,7 +7,7 @@ import { folderName, lastPart, many } from '../words.mjs'
 const KINDS = Object.keys(NAMES)
 export const TOP = 25 // how many a list holds
 // Codex's own reviewer of approvals. OpenAI lists no price for it.
-const isReview = model => model === 'codex-auto-review'
+export const isReview = model => model === 'codex-auto-review'
 // `to` is not in the slice any more. null is all time.
 export const within = (slice, t) => !slice || (t >= slice.from && t < slice.to)
 const oneLine = s => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)

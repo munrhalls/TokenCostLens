@@ -25,10 +25,11 @@ export function samePoint(p, now) {
   return Math.min(p.to, new Date(f.getFullYear(), f.getMonth(), f.getDate() + days, n.getHours(), n.getMinutes(), n.getSeconds(), n.getMilliseconds()).getTime())
 }
 
-// The prompts you typed, each at the time of its first call.
+// The prompts you typed, each at the time of its first call. Codex's reader counts them per call, because one of its turns can hold several.
 export function typed(calls) {
-  const turns = new Map()
+  const turns = new Map(), counted = []
   for (const c of calls) {
+    if (c.typed !== undefined) { if (c.time) counted.push(...Array(c.typed).fill(c.time)); continue }
     const key = turnOf(c)
     if (!key || !c.time) continue
     const t = turns.get(key) ?? { time: c.time, you: false }
@@ -36,7 +37,7 @@ export function typed(calls) {
     t.you ||= c.prompt?.from === 'you'
     turns.set(key, t)
   }
-  return [...turns.values()].filter(t => t.you).map(t => t.time)
+  return [...counted, ...[...turns.values()].filter(t => t.you).map(t => t.time)]
 }
 
 export function measure(tool, calls, prompts, from, to) {

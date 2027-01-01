@@ -121,6 +121,15 @@ test('last skips a prompt still running and counts subagents; chat counts all; a
   assert.equal(tcl(home, 'last').stdout, outside.stdout)
 })
 
+test('last outside a conversation: a newer one without an answer is passed over, and the print says so.', t => {
+  const home = logs(t)
+  save(home, 'claude/projects/a/older.jsonl', prompt(now - 20 * MIN, 'Plant'), call(now - 19 * MIN, 'a', 2))
+  save(home, 'claude/projects/a/newer.jsonl', prompt(now - 2 * MIN, 'Water'), call(now - MIN, 'b', 1, 'tool_use'))
+  const { stdout } = tcl(home, 'last')
+  assert.match(stdout, /^\$2\.00  “Plant”\n/)
+  assert.match(stdout, /A newer conversation isn’t answered yet\./)
+})
+
 test('A call without a price is never passed over: last shows its prompt, and every print says it is not priced.', t => {
   const home = logs(t), at = now - 40 * MIN, env = { CLAUDE_CODE_SESSION_ID: 'talk' }
   const free = (time, id, stop) => { const c = call(time, id, 1, stop); return { ...c, message: { ...c.message, model: 'an-unknown-model' } } }

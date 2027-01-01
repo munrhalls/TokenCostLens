@@ -122,9 +122,9 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   h1 .long { display: none; }
   h1 .short { display: inline; }
 }
-/* Phones, both ways up. First the movie, then the title, then the button. The movie takes the height the rest leaves, so all of it
+/* Phones and tablets, both ways up. First the movie, then the title, then the button. The movie takes the height the rest leaves, so all of it
    fits the first screen, from 280 x 380 up. --bars: what the frame adds to the movie. --gap grows with the height there is. */
-@media (max-width: 700px), (max-width: 1000px) and (max-height: 500px) {
+@media (max-width: 700px), (max-width: 1000px) and (max-height: 500px), (hover: none) and (pointer: coarse) {
   :root {
     --side: 32px;
     --col: calc(100vw - var(--side));
@@ -173,23 +173,6 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   video { aspect-ratio: 4 / 5; }
   figure:fullscreen video { width: min(100vw, calc((100vh - 92px) * .8)); }
 }
-/* On its side, with room for it: the title and the button stand beside the movie. */
-@media (min-width: 561px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
-  :root {
-    --head: 40px;
-    --between: 20px;
-    --fit: min(calc(var(--col) - var(--between) - 172px), calc((100svh - var(--head) - var(--bars) - 8px) * 1.626));
-    --words: calc(var(--col) - var(--between) - var(--fit));
-    --title: clamp(22px, calc(var(--words) / 7.5), 36px);
-  }
-  main { display: grid; grid-template-columns: minmax(0, 1fr) var(--fit); column-gap: var(--between); align-items: center; }
-  .intro { display: block; padding: 0; }
-  h1 { margin: 0; text-align: left; }
-  figure { margin: 0; border-radius: 10px; }
-  .go { box-sizing: border-box; width: 100%; margin: 16px 0 0; padding: 10px 0; text-align: center; font-size: clamp(14px, calc(var(--words) / 13), 20px); }
-  .runs { margin-top: 8px; font-size: 14px; }
-  #run { grid-column: 1 / -1; }
-}
 /* The narrowest phones: the name and the two links, nothing round them. */
 @media (max-width: 380px) {
   .appbar img { display: none; }
@@ -198,9 +181,9 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   #menu a { padding: 8px 0; }
   .go { padding-inline: 20px; font-size: 18px; }
 }
-/* A phone held upright, from 280 x 380 up. The movie comes first: full width, and the bar, the title and one thin row share what is left.
+/* Held upright, from 280 x 380 up. The movie comes first: full width, and the bar, the title and one thin row share what is left.
    Where the tall cut is too high, a square one, filmed closer. Pausing shows a play button on the movie; the two links are at the end. */
-@media (max-width: 700px) and (orientation: portrait) {
+@media (max-width: 700px) and (orientation: portrait), (hover: none) and (pointer: coarse) and (orientation: portrait) {
   :root {
     --head: 40px;
     --bars: 28px;
@@ -211,6 +194,14 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   .appbar .col { justify-content: center; }
   .appbar img { display: block; width: 34px; height: 34px; }
   .brand b { font-size: 20px; letter-spacing: .05em; }
+}
+@media (max-width: 700px) and (orientation: portrait) and (min-aspect-ratio: 651/1000), (hover: none) and (pointer: coarse) and (orientation: portrait) and (min-width: 701px) {
+  :root { --shape: 1; }
+  video { aspect-ratio: 1; }
+  figure:fullscreen video { width: min(100vw, calc(100vh - 92px)); }
+}
+/* Both ways up: one thin row under the movie, a play button on it while it is paused, and the two links at the end. */
+@media (max-width: 700px) and (orientation: portrait), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape), (hover: none) and (pointer: coarse) {
   #menu { display: none; }
   .links { display: flex; justify-content: center; gap: 32px; order: 5; padding: 0 0 48px; }
   .links a { padding: 10px 0; color: #d0d0d0; font-size: 18px; }
@@ -225,17 +216,74 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   figure:not(:fullscreen) #play svg { width: 32px; height: 32px; }
   figure:not([data-paused], :fullscreen) #play:not(:focus-visible) { opacity: 0; pointer-events: none; }
 }
-@media (max-width: 700px) and (orientation: portrait) and (min-aspect-ratio: 651/1000) {
+/* On its side, from 380 x 280 up. The movie takes the whole height, and the logo, the title and the button stand beside it.
+   Without room for the wide cut beside them, it is the square one. */
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape), (hover: none) and (pointer: coarse) and (orientation: landscape) {
+  :root {
+    --bars: 28px;
+    --least: 128px;
+    --col: 100vw;
+    --fit: min(calc(100vw - var(--least)), calc((100svh - var(--bars)) * var(--shape)));
+    --words: calc(100vw - var(--fit) - 32px);
+    --title: clamp(16px, calc(var(--words) / 6.3), 60px);
+  }
+  .appbar { position: absolute; left: 16px; top: 8px; width: var(--words); height: auto; }
+  .appbar .col { width: auto; height: auto; }
+  .appbar img { display: block; width: 34px; height: 34px; }
+  .brand b { font-size: clamp(16px, calc(var(--words) / 9), 22px); letter-spacing: .03em; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) var(--fit); column-gap: 0; align-items: start; }
+  .intro { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; height: 100svh; padding: 48px 16px 8px; }
+  h1 { margin: 0; text-align: left; text-wrap: wrap; }
+  figure { margin: 0; width: auto; }
+  .go { box-sizing: border-box; width: 100%; max-width: 280px; margin: 16px 0 0; padding: 9px 8px; text-align: center; text-wrap: balance; font-size: clamp(14px, calc(var(--words) / 11), 20px); line-height: 1.2; }
+  .runs { margin-top: 10px; max-width: 280px; font-size: 14px; line-height: 1.3; }
+  #run, .links { grid-column: 1 / -1; }
+  #run { margin: 24px 16px 0; }
+  /* Full screen: the same thin row, so the movie is never smaller than on the page. */
+  figure:fullscreen video { width: min(100vw, calc((100vh - 32px) * var(--shape))); }
+  figure:fullscreen .controls { height: 32px; padding-right: 110px; background: none; }
+  figure:fullscreen .bar { position: absolute; right: 12px; bottom: 0; display: block; height: 32px; padding: 0; background: none; line-height: 32px; }
+  figure:fullscreen :is(#timer, #caption) { display: none; }
+}
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-aspect-ratio: 19/10), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-width: 639px), (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10) {
   :root { --shape: 1; }
   video { aspect-ratio: 1; }
-  figure:fullscreen video { width: min(100vw, calc(100vh - 92px)); }
 }
-/* Tablets: smaller margins, and beside the movie the short title needs less room. */
-@media (hover: none) and (pointer: coarse) and (min-width: 701px) and (min-height: 501px) { :root { --side: 48px; } }
-@media (hover: none) and (pointer: coarse) and (min-width: 1001px) and (max-height: 859px) and (min-aspect-ratio: 5/4) { :root { --words: clamp(225px, 22vw, 280px); } }
-/* A tablet with the title above the movie: centred, like the button under it. */
-@media (hover: none) and (pointer: coarse) and (min-width: 701px) and (orientation: portrait), (hover: none) and (pointer: coarse) and (min-width: 1001px) and (min-height: 860px) {
-  h1 { text-align: center; }
+/* The logo above the name, where they don't fit side by side. */
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-width: 439px) {
+  .appbar .col { display: block; }
+  .brand b { font-size: 15px; letter-spacing: 0; }
+  .intro { padding-top: 60px; }
+  .go { margin-top: 12px; padding-inline: 4px; }
+  .runs { font-size: 12px; margin-top: 8px; }
+}
+/* Tablets: the same two layouts, with larger words and controls. */
+@media (hover: none) and (pointer: coarse) and (min-width: 701px) and (min-height: 501px) {
+  :root { --bars: 40px; }
+  .appbar img { width: 48px; height: 48px; }
+  .brand b { font-size: 28px; }
+  .go { font-size: 22px; }
+  .runs { font-size: 18px; }
+  .links a { font-size: 20px; }
+  figure:not(:fullscreen) .controls { gap: 8px; padding-left: 20px; }
+  figure:not(:fullscreen) #full { width: 48px; height: 40px; }
+  figure:not(:fullscreen) #full svg { width: 22px; height: 22px; }
+  figure:not(:fullscreen) .made { padding-right: 20px; font-size: 16px; }
+  figure:not(:fullscreen) #play { width: 96px; height: 96px; margin: -48px; }
+  figure:not(:fullscreen) #play svg { width: 48px; height: 48px; }
+}
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) and (min-width: 701px) {
+  :root { --head: 64px; --title: 40px; --gap: clamp(8px, calc((100svh - 100vw - 232px) / 2), 28px); }
+  .go { margin-top: 14px; }
+}
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (min-height: 501px) {
+  .appbar { top: 20px; left: 24px; }
+  .intro { padding-inline: 24px; }
+  :root { --least: 260px; --words: calc(100vw - var(--fit) - 48px); }
+  .brand b { font-size: clamp(22px, calc(var(--words) / 9), 30px); }
+  .go, .runs { max-width: 340px; }
+  .go { margin-top: 28px; padding-block: 12px; font-size: clamp(20px, calc(var(--words) / 12), 26px); }
+  .runs { margin-top: 16px; }
 }
 /* No mouse: a phone or a tablet, where the app can't run. The button sends the page to the computer, and there is no terminal to copy for. */
 @media (hover: none) and (pointer: coarse) {
@@ -324,12 +372,14 @@ const $ = id => document.getElementById(id), movie = $('movie'), play = $('play'
 // Seconds in the movie.
 const { end, chapters, timer } = {"end":46.25,"chapters":[["The question",0],["Total",2.5],["Cost over time",4.5],["The biggest day",10.5],["More or less",14.5],["Cost spikes",20],["Prompts",22.25],["Calls",25],["The cause",27.75],["Codex",32],["In the terminal",35],["Your turn",42.25]],"timer":{"show":20,"start":20,"stop":30,"hide":32}}
 // The host sends the movie only as a whole, and jumping needs parts of it. So the page loads all of it, then plays it from memory.
-// Tall screens get the tall cut, short upright ones the square cut. All have the same seconds, so turning the phone goes on where it was.
-const tall = matchMedia('(max-width: 700px) and (max-aspect-ratio: 13/20)'), square = matchMedia('(max-width: 700px) and (orientation: portrait) and (min-aspect-ratio: 651/1000)'), loaded = {}
-const cut = () => tall.matches ? '-tall' : square.matches ? '-square' : ''
+// Tall screens get the tall cut, those without room for it or the wide one the square cut. All have the same seconds, so turning the phone goes on where it was.
+const tall = matchMedia('(max-width: 700px) and (max-aspect-ratio: 13/20)'), square = matchMedia('(max-width: 700px) and (orientation: portrait) and (min-aspect-ratio: 651/1000), (hover: none) and (pointer: coarse) and (orientation: portrait) and (min-width: 701px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-aspect-ratio: 19/10), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-width: 639px), (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10)'), loaded = {}
+// Tablets get the square cut with more pixels.
+const large = matchMedia('(hover: none) and (pointer: coarse) and (min-width: 701px) and (min-height: 501px)')
+const cut = () => tall.matches ? '-tall' : square.matches ? '-square' + (large.matches ? '-large' : '') : ''
 const load = async () => {
   const name = 'movie' + cut(), at = movie.currentTime
-  movie.poster = 'poster' + cut() + '.jpg'
+  movie.poster = 'poster' + cut().replace('-large', '') + '.jpg'
   const url = await (loaded[name] ??= fetch(name + '.mp4').then(r => r.blob()).then(b => URL.createObjectURL(new Blob([b], { type: 'video/mp4' }))))
   if (name !== 'movie' + cut() || movie.src === url) return
   movie.src = url

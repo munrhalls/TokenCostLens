@@ -225,4 +225,4 @@ addEventListener('hashchange', e => {
 })
 progress = 'Reading your traces'
 show()
-load().catch(() => { progress = 'The app stopped before every trace was read. Start it again and reload this page.'; show() })
+load().catch(e => { console.error(e); progress = 'The app stopped before every trace was read. Start it again and reload this page.'; show() })

@@ -2,7 +2,7 @@
 import { build, KINDS as TOKENS, pricedCalls, sum, turnOf } from '../costs.mjs'
 import { KINDS as NAMES, kinds } from '../kinds.mjs'
 import { spikesOf } from './spikes-data.mjs'
-import { lastPart, many, NO_FOLDER } from '../words.mjs'
+import { folderName, lastPart, many } from '../words.mjs'
 
 const KINDS = Object.keys(NAMES)
 export const TOP = 25 // how many a list holds
@@ -10,7 +10,6 @@ export const TOP = 25 // how many a list holds
 const isReview = model => model === 'codex-auto-review'
 // `to` is not in the slice any more. null is all time.
 export const within = (slice, t) => !slice || (t >= slice.from && t < slice.to)
-const projectOf = cwd => lastPart(cwd) ?? NO_FOLDER
 const oneLine = s => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
 const group = (list, key) => { const all = new Map(); for (const x of list) { const k = key(x); all.has(k) ? all.get(k).push(x) : all.set(k, [x]) } return all }
 
@@ -21,7 +20,7 @@ function gapsOf(tool, { noCall, noPrice, noPrompt, damaged }, talks, built) {
   const most = (l, f) => l.reduce((a, b) => f(b) > f(a) ? b : a), models = [...new Set(noPrice.map(c => c.model || 'calls without a model name'))]
   return [
     noCall.length && { kind: 'noCall', number: noCall.length, one: 'conversation', cost: sum(noCall, x => x.cost), counted: false,
-      items: noCall.map(x => ({ name: oneLine(x.title) || x.title, small: projectOf(x.cwd), cost: x.cost, own: x.own, file: x.file, line: x.line })) },
+      items: noCall.map(x => ({ name: oneLine(x.title) || x.title, small: folderName(x.cwd), cost: x.cost, own: x.own, file: x.file, line: x.line })) },
     noPrice.length && { kind: 'noPrice', number: noPrice.length, one: 'call', count: tokens(noPrice), counted: false, models, reviews: models.every(isReview),
       items: [...group(noPrice, c => c.session)].map(([session, l]) => {
         const talk = bySession.get(session), top = most(l, c => tokens([c]))
@@ -56,7 +55,7 @@ export function overview(records, slice) {
       const main = files.find(f => f.calls.some(c => c.prompt?.from === 'you')) ?? files[0], every = files.flatMap(pricedCalls)
       const numbered = [...group(every, turnOf)].filter(([k]) => k).map(([, l], i) => ({ number: i + 1, calls: l.filter(inside) }))
       const calls = every.filter(inside), turns = numbered.filter(t => t.calls.length)
-      return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: projectOf(main.cwd), every, calls, turns, asked: numbered.length }
+      return { name: oneLine(main.title) || main.title, cwd: main.cwd, project: folderName(main.cwd), every, calls, turns, asked: numbered.length }
     }), talks = everyTalk.filter(t => t.calls.length)
     // What a row of a list opens: its project, or its conversation at the most expensive call.
     const spikes = spikesOf(talks, c => kinds(c, tool)), built = new Map(spikes.talks.flatMap(t => t.calls.map(c => [c.raw, c])))

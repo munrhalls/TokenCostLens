@@ -1,17 +1,21 @@
 // Finds the cost spikes at four levels. A spike costs at least 5x the average of its level.
 // Every level holds the same calls, so every level adds up to the same total. No page access here.
 import { usd } from './amounts.mjs'
+import { turnOf } from './costs.mjs'
+import { partsOf } from './kinds.mjs'
+import { many, median, n } from './words.mjs'
 
 export const TIMES = 5
 const COLUMNS = 160 // few enough for columns that are easy to see and click
 const LEVELS = ['Projects', 'Conversations', 'Prompts', 'Calls']
 
-const n = v => v.toLocaleString('en-US')
-const many = (v, word) => `${n(v)} ${word}${v === 1 ? '' : 's'}`
 const cost = list => list.reduce((t, x) => t + x.cost, 0)
 const biggest = list => list.reduce((a, b) => b.cost > a.cost ? b : a)
-const middle = list => { const l = [...list].sort((a, b) => a - b), i = l.length >> 1; return l.length % 2 ? l[i] : (l[i - 1] + l[i]) / 2 }
-const kindsOf = calls => [0, 1, 2, 3, 4, 5, 6].map(j => calls.reduce((t, c) => t + c.kinds[j], 0))
+// What a call's cost is made of, in the order of every `kinds` list here, and which of its `tokens` each part comes from.
+export const PARTS = ['read', 'write', 'exp1h', 'exp5m', 'input', 'output', 'resent']
+const COUNT = { read: 0, write: 1, exp1h: 1, exp5m: 1, input: 2, output: 3, resent: 2 }
+export const mainPart = call => { const part = PARTS[call.kinds.indexOf(Math.max(...call.kinds))]; return { part, tokens: call.tokens[COUNT[part]] } }
+const kindsOf = calls => PARTS.map((_, j) => calls.reduce((t, c) => t + c.kinds[j], 0))
 const cut = (s, max) => s.length <= max ? s : s.slice(0, max).replace(/\s+\S*$/, '') + ' …'
 const clean = s => (s.match(/<summary>([^]*?)<\/summary>/)?.[1] ?? s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().replace(/^Another Claude session sent a message:\s*/, '')
 const firstLine = s => cut(clean(s.trim().split('\n')[0]) || clean(s), 70) || 'No prompt in the trace'
@@ -29,13 +33,13 @@ function talkOf({ name, project, cwd, calls: chosen, every = chosen }, split) {
   const talk = { title: name, where: project, cwd, prompts: [] }, prompts = new Map()
   let last = null
   talk.calls = [...every].sort((a, b) => (a.time ?? 0) - (b.time ?? 0)).map((c, i, all) => {
-    const d = split(c), key = c.turn || c.prompt || 'none', before = all[i - 1]
+    const d = split(c), key = turnOf(c) ?? 'none', before = all[i - 1]
     if (!prompts.has(key)) { prompts.set(key, { index: prompts.size, asked: typeof key === 'object' ? key : null, calls: [] }); talk.prompts.push(prompts.get(key)) }
     const prompt = prompts.get(key), gap = c.time && before?.time ? (c.time - before.time) / 1000 : 0
     if (typeof key !== 'object' && c.prompt && (!prompt.asked || (prompt.asked.from !== 'you' && c.prompt.from === 'you'))) prompt.asked = c.prompt
     const call = {
-      talk, prompt, index: i, number: i + 1, prior: last, raw: c, url: c.url, cost: c.cost, time: c.time, gap, did: c.did ?? '',
-      kinds: [d.read, d.write, d.exp1h, d.exp5m, d.input + d.search, d.output, d.resent],
+      talk, prompt, index: i, number: i + 1, prior: last, raw: c, cost: c.cost, time: c.time, gap, did: c.did ?? '',
+      kinds: PARTS.map(k => partsOf(k).reduce((t, p) => t + d[p], 0)),
       tokens: [c.tokens.cacheRead, c.tokens.cacheWrite5m + c.tokens.cacheWrite1h, c.tokens.input, c.tokens.output],
       before: [...(gap >= 300 ? [pause(gap) + ' without a call'] : []), ...(c.events ?? []).map(e => e.text)].join(' · '),
     }
@@ -73,9 +77,9 @@ function facts(level, x, line) {
 
 function typical(level, spikes) {
   const one = level.slice(0, -1).toLowerCase(), rows = []
-  if (spikes.length > 1) rows.push([`Typical ${one} spike`, usd(middle(spikes.map(x => x.cost))) + ', half cost more and half less'])
-  if (level === 'Projects') rows.push(['Conversations in it', n(Math.round(middle(spikes.map(x => x.talks.length))))])
-  else if (level !== 'Calls') rows.push(['Calls in it', n(Math.round(middle(spikes.map(x => x.calls.length))))])
+  if (spikes.length > 1) rows.push([`Typical ${one} spike`, usd(median(spikes.map(x => x.cost))) + ', half cost more and half less'])
+  if (level === 'Projects') rows.push(['Conversations in it', n(Math.round(median(spikes.map(x => x.talks.length))))])
+  else if (level !== 'Calls') rows.push(['Calls in it', n(Math.round(median(spikes.map(x => x.calls.length))))])
   else {
     const late = spikes.filter(x => x.open.gap >= 3600)
     rows.push(['After an hour or more without a call', `${n(late.length)} of ${many(spikes.length, 'spike')}, ${usd(cost(late))}`])
@@ -117,7 +121,7 @@ export function spikesOf(talks, split) {
   // Kinds of spikes, from the traces alone: a call by its largest cost, a prompt or conversation by who wrote it.
   const KIND = {
     Projects: () => '', Conversations: x => x.talk.first.by, Prompts: x => x.prompt.by,
-    Calls: x => ['read', 'write', 'exp1h', 'exp5m', 'input', 'output', 'resent'][x.open.kinds.indexOf(Math.max(...x.open.kinds))],
+    Calls: x => mainPart(x.open).part,
   }
   const levels = LEVELS.map(level => {
     const list = items[level].sort((a, b) => (a.time ?? 0) - (b.time ?? 0)), spikes = list.filter(x => x.cost >= line[level]).sort((a, b) => b.cost - a.cost), sorts = new Map()

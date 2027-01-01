@@ -1,18 +1,14 @@
 // "Check this number": the sum behind one call, and the line of the trace it comes from.
 import { unit, usd } from '../../costs/amounts.mjs'
 import { KINDS as TOKENS, PRICE_PAGE, SEARCH_FEE } from '../../costs/costs.mjs'
-import { button, el, facts, n, titled } from './dom.mjs'
+import { FIELD, n, rate, ROW, TOOLS } from '../../costs/words.mjs'
+import { button, el, facts, titled } from './dom.mjs'
 import { explainLine } from './explain.mjs'
 import { hold } from './smooth.mjs'
 
 // The sum behind one call: each token count under its name in the trace, times its list price. Then where both were read.
-export const FIELD = {
-  claude: ['cache_read_input_tokens', 'ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens', 'input_tokens', 'output_tokens'],
-  codex: ['cached_input_tokens', 'cache_write_input_tokens', '', 'input_tokens', 'output_tokens'],
-}
-export const ROW = { claude: ['Cache read', 'Cache write, 5min', 'Cache write, 1h', 'Input', 'Output'], codex: ['Cache read', 'Cache write', '', 'Input', 'Output'] }
 const aboutSum = tool => [
-  ['Trace', `The file ${APP[tool]} writes on this computer while it works, one line per step. The token counts are in the line of this call.`],
+  ['Trace', `The file ${TOOLS[tool].name} writes on this computer while it works, one line per step. The token counts are in the line of this call.`],
   ['List price', 'What the same tokens cost through the API. It is not what a subscription charges.'],
   tool === 'codex' ? ['Input re-sent', 'Has no row here: it costs the same as other input.'] : ['Cache re-write', 'Has no row here: it costs the same as other cache writes.'],
 ]
@@ -51,7 +47,7 @@ export function sumOf(c, tool) {
   const cached = tool === 'codex' ? c.tokens.cacheRead + c.tokens.cacheWrite5m : 0
   const named = (name, field, i) => el('span', '', name, el('small', '', i === 3 && cached ? `${field}: ${n(c.tokens.input + cached)}, less ${n(cached)} cached` : field))
   const table = el('table', '', row('th', 'Kind, and its name in the trace', 'Tokens', 'Price per million', 'Cost'))
-  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], field[i], i), n(c.tokens[k]), '$' + (Math.abs(c.rates[i] * 100 - Math.round(c.rates[i] * 100)) < 1e-9 ? c.rates[i].toFixed(2) : +c.rates[i].toFixed(5)), money(dollars[i]))) })
+  TOKENS.forEach((k, i) => { if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], field[i], i), n(c.tokens[k]), '$' + rate(c.rates[i]), money(dollars[i]))) })
   if (c.searches) table.append(row('td', named('Web searches', c.fields.searches ?? 'web_search_requests'), n(c.searches), `$${SEARCH_FEE * 1000} per 1,000`, money(dollars[5])))
   table.append(row('td', 'Cost of this call', '', '', money(cost)))
   if (unit.quota) table.append(row('td', 'In quota units', '', `× ${(unit.codex?.per ?? c.per).toFixed(3)} per $1`, usd(c.cost)))
@@ -63,10 +59,9 @@ export function sumOf(c, tool) {
   // Each count beside its text in the line, in the order they stand there.
   const included = i => c.tokens[TOKENS[i]] || (i === 3 && cached && c.rates[i] != null)
   const explain = codes => {
-    const counts = codes.flatMap(code => { const i = field.findIndex((f, i) => included(i) && code.startsWith(`"${f}"`)); return i < 0 ? [] : [{ kind: TOKENS[i], code, tokens: c.tokens[TOKENS[i]], rate: c.rates[i], cost: dollars[i] }] })
+    const counts = codes.flatMap(code => { const i = field.findIndex((f, i) => included(i) && code.startsWith(`"${f}"`)); return i < 0 ? [] : [{ kind: TOKENS[i], name: ROW[tool][i], code, tokens: c.tokens[TOKENS[i]], rate: c.rates[i], cost: dollars[i] }] })
     explainLine({ tool, cached, counts, searches: c.searches ? { code: `"${c.fields.searches ?? 'web_search_requests'}":${c.searches}`, count: c.searches, cost: dollars[5] } : null, cost })
   }
   return el('div', 'check', title, meaning, table, facts([['Price', el('span', '', source, `, ${c.model}, read ${c.priceRead}${c.notes.length ? ` (${c.notes.join('; ')})` : ''}`)]]),
     ...traceLine(c.file, c.line, field.filter((f, i) => included(i)), undefined, explain))
 }
-export const APP = { claude: 'Claude Code', codex: 'Codex' }

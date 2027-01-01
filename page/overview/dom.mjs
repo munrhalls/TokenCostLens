@@ -4,8 +4,6 @@ export const el = (tag, cls, ...kids) => { const e = document.createElement(tag)
 export const pct = (v, t) => { const p = 100 * v / t; return v > 0 && p < .05 ? '<0.1%' : v > 0 ? (p > 99.95 ? '100' : p.toFixed(1)) + '%' : '0%' }
 export const button = (text, click) => { const b = el('button', 'pill', text); b.type = 'button'; b.onclick = click; return b }
 
-export const n = v => v.toLocaleString('en-US')
-export const many = (v, word) => `${n(v)} ${word}${v === 1 ? '' : 's'}`
 export const facts = rows => el('dl', 'facts', ...rows.flatMap(([k, v]) => [el('dt', '', k), el('dd', '', v)]))
 export const head = (what, name, sub, close) => el('div', 'head', el('h2', '', el('span', '', what + ': '), name), button('Close', close), el('p', '', sub))
 export function titled(title, rows, tag = 'h2') {

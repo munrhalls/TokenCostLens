@@ -2,7 +2,8 @@
 // Data: { total, start, end, unpriced?, split, effort, projects, conversations, prompts }. A split is dollars by model, then by kind of cost; effort is a split per level.
 import { clearRanges, dollars, unit, usd } from '/costs/amounts.mjs'
 import { priceNews } from '/costs/costs.mjs'
-import { built, overview, peakDay, peakHour } from '/costs/data.mjs'
+import { built, overview, peakDay, peakHour, TOP } from '/costs/data.mjs'
+import { TOOLS as NAMED } from '/costs/words.mjs'
 import { codexQuota, convert, quotaOf } from '/costs/quota.mjs'
 import { TOOLS, charts, effortBars } from '/page/overview/charts.mjs'
 import { el, titled } from '/page/overview/dom.mjs'
@@ -150,7 +151,7 @@ const follow = s => {
   for (const e of document.querySelectorAll('.intro .total, .timebar .sum')) e.textContent = cost
 }
 // A time in which this tool made no calls.
-const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${id === 'codex' ? 'Codex' : 'Claude Code'} calls in this time.` + (other ? ` ${other.name} cost ${dollars(costIn(other, slice))}.` : '')) }
+const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${NAMED[id].name} calls in this time.` + (other ? ` ${other.name} cost ${dollars(costIn(other, slice))}.` : '')) }
 const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > document.querySelector('.appbar').offsetHeight }
 addEventListener('resize', away)
 addEventListener('scroll', away, { passive: true })
@@ -239,7 +240,7 @@ function show() {
   app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null, slice && !some && !d?.unpriced ? none(id) : null),
     ...(!progress && ever.some(t => t.id === id) ? [el('section', 'timeline', el('h2', '', 'Cost over time'))] : []),
     ...(some ? [section(d.spikes, id)] : []),
-    ...(some ? [['Top 25 projects', d.projects], ['Top 25 conversations', d.conversations], ['Top 25 prompts', d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
+    ...(some ? [[`Top ${TOP} projects`, d.projects], [`Top ${TOP} conversations`, d.conversations], [`Top ${TOP} prompts`, d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),
     ...(d?.incomplete.length || d?.timeless.length ? [gaps({ groups: d.incomplete, timeless: d.timeless }, d.total, d.spikes, id)] : []))
   placeTime(id, d?.total ?? 0)
 }
@@ -274,7 +275,7 @@ async function load() {
   const all = overview(records)
   quota.codex = codexQuota(built(records).codex, records.flatMap(r => r.readings ?? []))
   quota.claude = quotaOf(built(records).claude, records.flatMap(r => r.hits ?? []), plan)
-  ever = [['claude', 'Claude Code', '#a8431c'], ['codex', 'Codex', '#222a5e']].map(([k, name, color]) => ({ id: k, name, color, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
+  ever = Object.entries(NAMED).map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end })).filter(t => t.calls.length)
   update()
 }
 // From the details of a spike back to the section they were opened from, any other way to the top.

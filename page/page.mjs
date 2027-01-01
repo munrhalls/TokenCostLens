@@ -1,11 +1,7 @@
 // The older screens: every amount of both tools, from the total down to one call.
 import { build, KINDS, PRICE_PAGE, SEARCH_FEE, sum } from '../costs/costs.mjs'
+import { FIELD, lastPart, many, n, rate, TOOLS } from '../costs/words.mjs'
 
-const NAME = { claude: 'Claude Code', codex: 'Codex' }
-const FIELD = {
-  claude: ['cache_read_input_tokens', 'ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens', 'input_tokens', 'output_tokens'],
-  codex: ['cached_input_tokens', 'cache_write_input_tokens', '', 'input_tokens outside the cache', 'output_tokens'],
-}
 // Color class, name, and which dollars of a call it shows.
 const PARTS = [['cacheRead', 'Read from cache', [0]], ['cacheWrite', 'Written to cache', [1, 2]], ['input', 'Input outside the cache', [3]], ['output', 'Output', [4]], ['fee', 'Web search fees', [5]]]
 const FROM = { you: 'from you', tool: 'sent by the tool itself', agent: 'sent by a script or another agent' }
@@ -18,10 +14,7 @@ const byUrl = new Map(), opened = new Set()
 const el = (tag, cls, ...inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside.filter(v => v != null && v !== false)); return e }
 const link = (href, ...inside) => { const a = el('a', '', ...inside); a.href = href; if (href[0] !== '#') { a.target = '_blank'; a.rel = 'noopener noreferrer' } return a }
 const button = (text, onclick) => { const b = el('button', '', text); b.type = 'button'; b.onclick = onclick; return b }
-const n = v => v.toLocaleString('en')
-const many = (v, word) => n(v) + ' ' + word + (v === 1 ? '' : 's')
 const usd = v => '$' + (v >= 1000 ? n(Math.round(v)) : v >= .01 || !v ? v.toFixed(2) : v >= .0001 ? v.toFixed(4) : v.toFixed(7))
-const rate = v => '$' + (Math.abs(v * 100 - Math.round(v * 100)) < 1e-9 ? v.toFixed(2) : +v.toFixed(5))
 const span = s => s >= 86400 ? Math.floor(s / 86400) + ' d ' + Math.floor(s % 86400 / 3600) + ' h' : s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min' : s >= 60 ? Math.floor(s / 60) + ' min' : s + ' s'
 const partsOf = calls => PARTS.map(([, , at]) => sum(calls, c => c.dollars ? sum(at, i => c.dollars[i]) : 0))
 const gap = c => c.before?.time && c.time ? Math.max(0, Math.round((c.time - c.before.time) / 1000)) : 0
@@ -85,7 +78,7 @@ const title = text => { const h = el('h1', '', text); h.tabIndex = -1; return h 
 function home(tool) {
   const s = sides[tool], i = s.incomplete, parts = i.noCall.length + i.noPrompt.length + i.noPrice.length + i.damaged.length
   const bottom = parts > 0 && el('div', 'incomplete', link(`#/${tool}/incomplete`, 'Incomplete traces: ' + usd(i.total)))
-  if (!s.calls.length) return [title(parts ? 'No ' + NAME[tool] + ' costs that open to a prompt' : 'No ' + NAME[tool] + ' traces'),
+  if (!s.calls.length) return [title(parts ? 'No ' + TOOLS[tool].name + ' costs that open to a prompt' : 'No ' + TOOLS[tool].name + ' traces'),
     el('div', 'sub', folders ? 'Looked in ' + folders[tool].join(' and ') + '.' : 'None so far, still reading.'), bottom]
   return [title(usd(s.total) + ' of tokens at API list price'),
     el('div', 'sub', many(s.conversations.length, 'conversation') + ' · not your bill: list price × the token counts in your traces'),
@@ -144,7 +137,7 @@ function check(tool, c) {
   const table = el('table', '', el('tr', '', ...['Written in the trace', 'Tokens', 'List price per million', 'Cost'].map(h => el('th', '', h))))
   const line = (...cells) => table.append(el('tr', '', ...cells.map(x => el('td', '', x))))
   const money = v => '$' + v.toFixed(6), priced = c.cost != null
-  KINDS.forEach((k, i) => { if (c.tokens[k]) line(FIELD[tool][i], n(c.tokens[k]), priced ? rate(c.rates[i]) : 'not published', priced ? money(c.dollars[i]) : '—') })
+  KINDS.forEach((k, i) => { if (c.tokens[k]) line(FIELD[tool][i] + (tool === 'codex' && k === 'input' ? ' outside the cache' : ''), n(c.tokens[k]), priced ? '$' + rate(c.rates[i]) : 'not published', priced ? money(c.dollars[i]) : '—') })
   if (c.searches && priced) line('web_search_requests', n(c.searches), usd(SEARCH_FEE * 1000) + ' per 1,000', money(c.dollars[5]))
   line('Cost of this call', '', '', priced ? money(c.cost) : 'no price')
   const [name, url] = PRICE_PAGE[tool]
@@ -173,7 +166,7 @@ function call(tool, c) {
 }
 
 function incomplete(tool) {
-  const i = sides[tool].incomplete, place = x => x.file.split(/[\\/]/).pop() + ' : line ' + x.line
+  const i = sides[tool].incomplete, place = x => lastPart(x.file) + ' : line ' + x.line
   const group = (name, items, noun, amount, there) => items.length > 0 && el('section', '', el('h2', '', name + ': ' + amount), el('div', 'sub', there), list(name, items, noun))
   const tokens = c => sum(KINDS, k => c.tokens[k]), models = [...new Set(i.noPrice.map(c => c.model || 'no model name'))].join(', ')
   return [crumbs(tool, 'Incomplete traces'), title(usd(i.total) + ' in incomplete traces'), el('div', 'sub', 'What the traces hold only in part. None of it is in the ' + usd(sides[tool].total) + ' under All costs.'),
@@ -199,7 +192,7 @@ function screen() {
 
 function draw() {
   const at = () => location.hash.split('/')[1] ?? ''
-  if (sides && !NAME[at()]) history.replaceState(null, '', '#/' + newest)
+  if (sides && !TOOLS[at()]) history.replaceState(null, '', '#/' + newest)
   document.querySelectorAll('#tabs a').forEach(a => a.hash.slice(2) === at() ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
   app.replaceChildren(...screen().filter(Boolean))
 }

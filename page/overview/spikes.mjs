@@ -1,7 +1,8 @@
 // Cost spikes: the section on the Costs page, and the details page behind it. The numbers come from spikes-data.mjs.
 import { usd } from '../../costs/amounts.mjs'
-import { HUE, anatomy, columns, room, txt } from './columns.mjs'
-import { button, el, facts, many, n, pct, titled } from './dom.mjs'
+import { many, n, TOOLS } from '../../costs/words.mjs'
+import { anatomy, columns, room, txt } from './columns.mjs'
+import { button, el, facts, pct, titled } from './dom.mjs'
 import { bring } from './smooth.mjs'
 import { projectView, talkView } from './talk.mjs'
 import { LEVEL, SORT, terms } from './terms.mjs'
@@ -11,7 +12,7 @@ export const detailsUrl = (tool, word, spike) => `#${tool}/${word}${spike == nul
 
 // Without spikes every column opens: the item it stands for, or the most expensive of several.
 const spectrum = (l, tool, pick) => columns(l.spikes.length ? l.cols : l.cols.map(([cost, , x]) => [cost, l.shown.indexOf(x)]), l.line, {
-  W: room(42), H: 260, hue: HUE[tool], mark: true, top: r => l.spikes.length && r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
+  W: room(42), H: 260, hue: TOOLS[tool].color, mark: true, top: r => l.spikes.length && r != null && r < 3 ? r + 1 : null, pick, label: `${many(l.all, l.one)} in order, ${many(l.spikes.length, 'spike')}`,
   foot: (step, H, W) => l.days.filter(([b, t], i, a) => b * step < W - 72 && (!i || date(a[i - 1][1]) !== date(t))).map(([b, t]) => txt(b * step, H + 34, date(t))).join(''),
 })
 

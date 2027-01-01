@@ -1,14 +1,18 @@
 // The charts of the Costs page: models, kinds of cost and thinking effort, with the colours and rows of each tool.
 import { usd } from '../../costs/amounts.mjs'
+import { kindName, partsOf } from '../../costs/kinds.mjs'
+import { TOOLS as NAMED } from '../../costs/words.mjs'
 import { el, pct, titled } from './dom.mjs'
 
+// A row: its name, then the kinds of cost in it.
+const rowsOf = (tool, kinds) => kinds.map(k => [kindName(k, tool), ...partsOf(k)])
 export const TOOLS = {
   claude: {
-    title: 'Your Claude Code costs', step: 60,
+    title: `Your ${NAMED.claude.name} costs`, step: 60,
     // Up to three slices: Opus, Sonnet and Haiku, or the biggest two and the rest when there are more. `label` is the colour of the name beside the pie.
     models: split => {
       const all = [
-        { name: 'Opus', color: '#a8431c', has: m => /opus/.test(m) },
+        { name: 'Opus', color: NAMED.claude.color, has: m => /opus/.test(m) },
         { name: 'Sonnet', color: '#54200b', has: m => /sonnet/.test(m) },
         { name: 'Haiku', color: '#dd8058', label: '#b4532c', has: m => /haiku/.test(m) },
         { name: 'Fable', color: '#7a6a62', has: m => !/opus|sonnet|haiku/.test(m) },
@@ -18,20 +22,20 @@ export const TOOLS = {
       if (used.length < 4) return used
       return [...used.slice(0, 2), { name: 'Other', color: '#dd8058', label: '#b4532c', has: m => !used[0].has(m) && !used[1].has(m) }]
     },
-    rows: [['Cache write', 'write'], ['Output', 'output'], ['Cache read', 'read'], ['1h cache re-write', 'exp1h'], ['Input, search', 'input', 'search'], ['5min cache re-write', 'exp5m']],
+    rows: rowsOf('claude', ['write', 'output', 'read', 'exp1h', 'input', 'exp5m']),
   },
   codex: {
-    title: 'Your Codex costs', step: 72,
+    title: `Your ${NAMED.codex.name} costs`, step: 72,
     // The model that cost the most, and all the others together.
     models: split => {
       const [first = ''] = Object.keys(split).sort((a, b) => costOf(split, m => m === b) - costOf(split, m => m === a))
       const short = first.replace(/^gpt-[\d.]+-/, '').replace(/[^\w.-]/g, '')
       return [
-        { name: short.startsWith('gpt') ? short.toUpperCase() : short.charAt(0).toUpperCase() + short.slice(1), color: '#222a5e', has: m => m === first },
+        { name: short.startsWith('gpt') ? short.toUpperCase() : short.charAt(0).toUpperCase() + short.slice(1), color: NAMED.codex.color, has: m => m === first },
         { name: 'Other', color: '#8592c4', label: '#4f5c94', has: m => m !== first },
       ]
     },
-    rows: [['Cache read', 'read'], ['Input', 'input'], ['Input re-sent', 'resent'], ['Output', 'output'], ['Cache write', 'write']],
+    rows: rowsOf('codex', ['read', 'input', 'resent', 'output', 'write']),
   },
 }
 const INK = '#191919'

@@ -1,4 +1,6 @@
 // Turns dollars into quota units, from the limits found in the traces.
+import { everyCall } from './costs.mjs'
+import { median } from './words.mjs'
 
 // One quota unit is 1% of the 5-hour window. A trace says when that window was used up: its dollars up to then are 100 units.
 // An amount takes the median of the 3 limit hits closest to it in time, because the limits change.
@@ -10,12 +12,11 @@ export const WEIGHT = { chat: 1, print: 1.5, agent: 1 }
 // Without enough hits of your own: the middle of the meter readings of that Pro account, 23 to 31 December 2026.
 const PRO = 1.98
 
-const median = l => { const s = [...l].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2 }
 
 // side: Claude Code from build(). found: the limit hits of all traces, { time, reset }.
 // Gives { hits, at(time, without): units per $1 of a chat, `without` one of the hits }, or null when there is nothing to go by.
 export function quotaOf(side, found, plan) {
-  const calls = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]).filter(c => c.time), hits = []
+  const calls = everyCall(side).filter(c => c.time), hits = []
   for (const h of [...found].sort((a, b) => a.time - b.time)) {
     // Every call after the limit is refused as well: only the first refusal of a window counts.
     if (hits.some(x => Math.abs(x.reset - h.reset) < 1800000)) continue
@@ -43,7 +44,7 @@ export function codexQuota(side, readings) {
   }
 
   // build() already removes duplicate calls. Use each interval once, including calls with no prompt.
-  const calls = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]).filter(c => c.time).sort((a, b) => a.time - b.time)
+  const calls = everyCall(side).filter(c => c.time).sort((a, b) => a.time - b.time)
   const samples = []
   let i = 0, end = 0
   for (const { first, last } of windows) {
@@ -63,7 +64,7 @@ export function codexQuota(side, readings) {
 // Puts the amounts of every Claude Code call in quota units, or back in the very dollars they had.
 export function convert(side, quota) {
   const known = new Map(), at = time => { const hour = Math.floor(time / 3600000); if (!known.has(hour)) known.set(hour, quota.at(time)); return known.get(hour) }
-  for (const c of new Set(side.priced.flatMap(c => [...c.calls, ...c.noPrompt]))) {
+  for (const c of new Set(everyCall(side))) {
     const from = c.spent ??= { cost: c.cost, dollars: c.dollars }
     c.per = quota ? at(c.time ?? 0) * (WEIGHT[c.by] ?? 1) : null
     c.cost = quota ? from.cost * c.per : from.cost

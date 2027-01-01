@@ -1,13 +1,15 @@
 // The costs as text in the terminal: tcl today, last and so on. Every amount comes from the code behind the Costs page.
 import path from 'node:path'
-import { sum } from './costs/costs.mjs'
-import { built, kinds, overview } from './costs/data.mjs'
+import { pricedCalls, sum, turnOf } from './costs/costs.mjs'
+import { built, overview } from './costs/data.mjs'
+import { kinds } from './costs/kinds.mjs'
 import { codexQuota, convert, quotaOf, SPREAD } from './costs/quota.mjs'
 import { dollars, number } from './costs/amounts.mjs'
+import { lastPart, many, TOOLS } from './costs/words.mjs'
 import { list as prices, refresh } from './costs/prices.mjs'
 import { claudePlan, readTraces } from './read/traces.mjs'
 
-const TOOLS = { claude: ['Claude Code', '38;5;173'], codex: ['Codex', '38;5;75'] }
+const CODE = { claude: '38;5;173', codex: '38;5;75' } // the colour of each tool in a terminal
 const KINDS = [['Output', 'output'], ['Cache write', 'write'], ['Cache rewrite', 'exp5m', 'exp1h'], ['Cache read', 'read'], ['Input', 'input'], ['Re-sent input', 'resent'], ['Web search', 'search']]
 const NAME = 26, AMOUNT = 12
 const colour = !process.env.NO_COLOR && process.stdout.isTTY
@@ -15,7 +17,6 @@ const paint = (code, s) => colour && s ? `\x1b[${code}m${s}\x1b[0m` : s, bold = 
 // Names and prompts are other people's text: without control characters they can't steer the terminal.
 const clean = s => s.replace(/<[^>]+>/g, ' ').replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim()
 const cut = (s, n) => { const all = [...clean(s)]; return all.length > n ? all.slice(0, n - 1).join('').trimEnd() + '…' : all.join('') }
-const many = (n, word) => n.toLocaleString('en-US') + ' ' + word + (n === 1 ? '' : 's')
 const day = (t, more) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...more })
 const row = (name, amount, rest = '') => (name.padEnd(NAME) + amount.padStart(AMOUNT) + (rest && '  ' + rest)).trimEnd()
 
@@ -83,7 +84,7 @@ export function period(name, records, now, quota) {
   if (!used.length) return [bold(title), `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your traces'}.`]
   const out = [bold(title) + dim(`  ${name === 'today' ? day(now) : day(from, year) + ' – ' + day(now)}. ${ruler(used.map(t => how[t]))}`)]
   for (const t of used) {
-    const { total, projects } = all[t], h = how[t], [label, code] = TOOLS[t]
+    const { total, projects } = all[t], h = how[t], { name: label } = TOOLS[t], code = CODE[t]
     // The page lists 25 projects, so the rest is what is left of the total.
     const shown = projects.length > room ? projects.slice(0, room - 1) : projects, rest = total - sum(shown, p => p.cost)
     const bar = v => barOf(code, v / total)
@@ -91,14 +92,14 @@ export function period(name, records, now, quota) {
     if (total > 0) for (const p of shown) out.push(row('  ' + cut(p.name, NAME - 4), h.of(p.cost), bar(p.cost)))
     if (projects.length > room) out.push(row('  Other projects', h.of(rest), bar(rest)))
   }
-  const last = notes(used.flatMap(t => [how.why[t], all[t].unpriced && `${TOOLS[t][0]}: ${all[t].unpriced}.`, lost(sum(sides[t].incomplete.noCall.filter(x => !slice || x.time >= slice.from), x => x.cost), how[t], slice)]))
+  const last = notes(used.flatMap(t => [how.why[t], all[t].unpriced && `${TOOLS[t].name}: ${all[t].unpriced}.`, lost(sum(sides[t].incomplete.noCall.filter(x => !slice || x.time >= slice.from), x => x.cost), how[t], slice)]))
   return last.length ? [...out, '', ...last] : out
 }
 
 export function conversation(name, records, { r, sure }, now, quota) {
   const tool = r.tool, sides = built(records), how = units(records, sides, quota), h = how[tool], files = sides[tool].priced.filter(c => (c.session || c.id) === (r.session || nameOf(r)))
-  const every = files.flatMap(f => [...f.calls, ...f.noPrompt]).sort((a, b) => a.time - b.time), turns = new Map()
-  for (const c of every) { const k = c.turn || c.prompt; if (k) turns.has(k) ? turns.get(k).push(c) : turns.set(k, [c]) }
+  const every = files.flatMap(pricedCalls).sort((a, b) => a.time - b.time), turns = new Map()
+  for (const c of every) { const k = turnOf(c); if (k) turns.has(k) ? turns.get(k).push(c) : turns.set(k, [c]) }
   // The prompts somebody typed. In a conversation a script started, all of them.
   const main = calls => calls.filter(c => c.file === r.file), typed = [...turns.values()].filter(l => main(l).some(c => c.prompt?.from === 'you'))
   const asked = typed.length ? typed : [...turns.values()].filter(l => main(l).length)
@@ -108,7 +109,7 @@ export function conversation(name, records, { r, sure }, now, quota) {
   const first = name === 'chat' ? r.start : main(calls).find(c => c.prompt)?.prompt.time ?? calls[0].time, talk = files.find(f => f.file === r.file) ?? files[0], total = cost(calls)
   const text = name === 'chat' ? talk.title : `“${cut(main(calls).find(c => c.prompt)?.prompt.text ?? 'No text', 46)}”`
   const at = (day(first) === day(now) ? '' : day(first) + ', ') + new Date(first).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  const [label, code] = TOOLS[tool], project = r.cwd.split(/[\\/]/).filter(Boolean).pop() ?? 'no folder'
+  const { name: label } = TOOLS[tool], code = CODE[tool], project = lastPart(r.cwd) ?? 'no folder'
   const parts = calls.map(c => kinds(c, tool)), split = KINDS.map(([label, ...keys]) => [label, sum(parts, d => sum(keys, k => d[k]))]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
   const range = h.range(total), unpriced = name === 'chat' ? sum(files, f => f.noPrice.length) : 0, own = sum(files, f => f.noCall)
   const out = [

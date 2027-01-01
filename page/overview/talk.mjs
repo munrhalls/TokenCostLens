@@ -1,13 +1,15 @@
 // One conversation or one project, opened in place: its columns, and what the chosen one was.
 import { usd } from '../../costs/amounts.mjs'
 import { sumOf } from './check.mjs'
-import { HUE, anatomy, columns, inside, podium, room, txt } from './columns.mjs'
-import { button, el, facts, head, many, n, titled } from './dom.mjs'
+import { mainPart } from '../../costs/spikes-data.mjs'
+import { many, n, TOOLS } from '../../costs/words.mjs'
+import { anatomy, columns, inside, podium, room, txt } from './columns.mjs'
+import { button, el, facts, head, titled } from './dom.mjs'
 import { bring } from './smooth.mjs'
 import { causes, terms } from './terms.mjs'
 import { isCut, wholePrompt } from '../../read/lines.mjs'
 
-const PART = ['read from cache', 'written to cache', 'written to cache', 'written to cache', 'of input outside the cache', 'of output', 'of input outside the cache']
+const PART = { read: 'read from cache', write: 'written to cache', exp1h: 'written to cache', exp5m: 'written to cache', input: 'of input outside the cache', output: 'of output', resent: 'of input outside the cache' }
 const BY = { you: 'Your prompt', agent: 'Prompt from an agent', tool: 'Automatic message', none: 'Prompt' }
 const chartTitle = (title, note) => el('div', 'chart-title', el('h3', '', title), el('p', '', note))
 
@@ -35,7 +37,7 @@ function wholeOf(list) {
 
 // One conversation as columns, one per call. The open call's surroundings are told below, in the order they happened.
 export function talkView(data, tool, start, close) {
-  const { talk } = start, { calls } = talk, line = data.line.Calls, hue = HUE[tool], spikes = calls.filter(c => c.cost >= line)
+  const { talk } = start, { calls } = talk, line = data.line.Calls, hue = TOOLS[tool].color, spikes = calls.filter(c => c.cost >= line)
   let at = start
   const chart = columns(calls.map(c => [c.cost, c.index]), line, {
     W: room(82), H: 120, bg: '#f5f5f5', hue, at: start.index, top: podium(calls, line), pick: i => go(calls[i]), label: `${many(calls.length, 'call')} in order, ${many(spikes.length, 'spike')}`,
@@ -56,14 +58,14 @@ export function talkView(data, tool, start, close) {
     next.disabled = !after()
     name.firstChild.textContent = `Call ${n(at.number)}, ${usd(at.cost)}`
     where.textContent = spikes.includes(at) ? `Spike ${spikes.indexOf(at) + 1} of ${spikes.length}` : 'Not a spike'
-    const { prompt, number, prior: previous } = at, rows = [], most = at.kinds.indexOf(Math.max(...at.kinds)), later = prompt.index > 0
+    const { prompt, number, prior: previous } = at, rows = [], { part, tokens } = mainPart(at), later = prompt.index > 0
     const asked = () => rows.push([later ? BY[prompt.by] : 'First prompt', prompt.text || 'No text in the trace'])
     const before = () => { if (previous) rows.push(['Call before', `Call ${n(previous.number)}, ${usd(previous.cost)}`]); if (at.before) rows.push(['Then', at.before]) }
     // The first prompt only when it is another one. A new prompt comes after the pause.
     if (later) rows.push(['First prompt', talk.first.text || 'No text in the trace'])
     if (previous?.prompt !== prompt) { before(); asked() } else { asked(); before() }
-    const list = facts(rows), tokens = at.tokens[[0, 1, 1, 1, 2, 3, 2][most]]
-    list.append(el('dt', 'now', `Call ${n(number)}`), el('dd', 'now', `${usd(at.cost)}, with ${many(tokens, 'token')} ${PART[most]}`, at.did ? el('span', '', at.did) : null), el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))
+    const list = facts(rows)
+    list.append(el('dt', 'now', `Call ${n(number)}`), el('dd', 'now', `${usd(at.cost)}, with ${many(tokens, 'token')} ${PART[part]}`, at.did ? el('span', '', at.did) : null), el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))
     // This call's prompt first: it is the one the button names.
     const texts = [...(later ? [[BY[prompt.by], prompt]] : []), ['First prompt of the conversation', talk.first]].filter(([, p]) => p.asked?.text).map(([title, p]) => [title, p.asked])
     // Only when the page shows less than the whole text.
@@ -91,7 +93,7 @@ export function projectView(data, tool, project, close) {
   let open = null
   const shut = () => { open?.remove(); open = null }
   const chart = columns(talks.map((t, i) => [t.cost, i]), line, {
-    W: room(82), H: 180, bg: '#f5f5f5', hue: HUE[tool], top: podium(talks, line), label: `${many(talks.length, 'conversation')} in order`,
+    W: room(82), H: 180, bg: '#f5f5f5', hue: TOOLS[tool].color, top: podium(talks, line), label: `${many(talks.length, 'conversation')} in order`,
     pick: i => {
       shut()
       chart.redraw(i)

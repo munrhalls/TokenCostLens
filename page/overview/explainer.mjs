@@ -3,10 +3,12 @@
 import { openDialog } from './dialog.mjs'
 import { el, pct } from './dom.mjs'
 import { dollars, number } from '../../costs/amounts.mjs'
+import { everyCall } from '../../costs/costs.mjs'
+import { ROW, TOOLS } from '../../costs/words.mjs'
 import { SPREAD, WEIGHT } from '../../costs/quota.mjs'
 
 const NAMES = { chat: 'Chat', print: 'claude -p', agent: 'Subagents' }
-const KINDS = ['Cache read', 'Cache write, 5min', 'Cache write, 1h', 'Input', 'Output', 'Web searches']
+const INK = TOOLS.claude.color, KINDS = [...ROW.claude, 'Web searches']
 const percent = v => `±${Math.round(v * 100)}%`
 const range = v => `${number(v * (1 - SPREAD))}–${number(v * (1 + SPREAD))}`
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -33,10 +35,10 @@ function points(hits, at) {
   for (let v = 0; v <= top; v += step) s += `<path d="M${LEFT} ${y(v)}H${W}" stroke="${v ? '#e6e4e0' : '#191919'}"/>` + text(LEFT - 10, y(v) + 5, +v.toFixed(1), 'end')
   if (at) {
     const line = Array.from({ length: 241 }, (_, i) => from + (to - from) * i / 240).map(t => [x(t), at(t)]), path = (l, f) => l.map(([a, v]) => `${a.toFixed(1)} ${y(v * f).toFixed(1)}`).join('L')
-    s += `<path d="M${path(line, 1 + SPREAD)}L${path([...line].reverse(), 1 - SPREAD)}Z" fill="#a8431c" opacity=".14"/><path d="M${path(line, 1)}" fill="none" stroke="#a8431c" stroke-width="2.5"/>`
+    s += `<path d="M${path(line, 1 + SPREAD)}L${path([...line].reverse(), 1 - SPREAD)}Z" fill="${INK}" opacity=".14"/><path d="M${path(line, 1)}" fill="none" stroke="${INK}" stroke-width="2.5"/>`
   } else {
     const low = Math.min(...hits.map(h => h.per)), high = Math.max(...hits.map(h => h.per))
-    s += [low, high].map(v => `<path d="M${LEFT} ${y(v)}H${W}" stroke="#a8431c" stroke-width="1.5" stroke-dasharray="5 5"/>`).join('')
+    s += [low, high].map(v => `<path d="M${LEFT} ${y(v)}H${W}" stroke="${INK}" stroke-width="1.5" stroke-dasharray="5 5"/>`).join('')
   }
   s += hits.map(h => `<circle cx="${x(h.time)}" cy="${y(h.per)}" r="6" fill="#191919" stroke="#fff" stroke-width="1.5"><title>${moment(h.time)}: ${number(h.per)} units</title></circle>`).join('')
   return drawing(W, H, `Units per dollar at each of ${hits.length} limit hits.`, s + text(x(first), H - 14, day(first)) + text(x(now), H - 14, 'Now', 'end'))
@@ -47,14 +49,14 @@ function spectrum(middle) {
   const rows = Object.keys(NAMES), most = Math.max(...rows.map(k => middle * WEIGHT[k])) * (1 + SPREAD), x = v => 130 + 720 * v / most
   return drawing(880, rows.length * 64, 'One dollar now in quota units, with its range.', rows.map((k, i) => {
     const v = middle * WEIGHT[k], y = i * 64 + 40, low = v * (1 - SPREAD), high = v * (1 + SPREAD)
-    return text(0, y + 6, NAMES[k], 'start', 'font-weight="700"') + `<path d="M130 ${y}H850" stroke="#dedede" stroke-width="2"/><rect x="${x(low)}" y="${y - 9}" width="${x(high) - x(low)}" height="18" rx="9" fill="#a8431c" opacity=".25"/><circle cx="${x(v)}" cy="${y}" r="7" fill="#a8431c"/>`
+    return text(0, y + 6, NAMES[k], 'start', 'font-weight="700"') + `<path d="M130 ${y}H850" stroke="#dedede" stroke-width="2"/><rect x="${x(low)}" y="${y - 9}" width="${x(high) - x(low)}" height="18" rx="9" fill="${INK}" opacity=".25"/><circle cx="${x(v)}" cy="${y}" r="7" fill="${INK}"/>`
       + text(x(low), y - 16, number(low)) + text(x(v), y - 16, number(v), 'middle', 'font-weight="700"') + text(x(high), y - 16, number(high), 'end')
   }).join(''))
 }
 
 // side: Claude Code from build().
 export function explain({ hits, at }, side) {
-  const calls = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]), cost = c => (c.spent ?? c).cost, middle = at(Date.now()), last = hits.at(-1), own = hits.length > 0
+  const calls = everyCall(side), cost = c => (c.spent ?? c).cost, middle = at(Date.now()), last = hits.at(-1), own = hits.length > 0
   const total = calls.reduce((t, c) => t + cost(c), 0), by = k => calls.reduce((t, c) => (c.by ?? 'chat') === k ? t + cost(c) : t, 0)
   const pers = hits.map(h => h.per), low = Math.min(...pers), high = Math.max(...pers), steps = []
   const step = (title, ...inside) => steps.push(el('section', 'step', el('h3', '', el('span', '', String(steps.length + 1)), title), ...inside))
@@ -128,7 +130,7 @@ export function explainCodex(quota, side) {
     el('p', '', 'The median sets the estimate for every call, even when you filter by time. Press and hold the range button to see each amount at the lowest and highest rates observed.'),
     fold('See the readings and dollars', table(['First reading', 'Last reading', 'Meter', 'List price', 'Units per $1'],
       [...samples].reverse().map(s => [moment(s.first.time), moment(s.last.time), `${s.first.used}% → ${s.last.used}%`, dollars(s.cost), number(s.per)]))))
-  const top = side.priced.flatMap(c => [...c.calls, ...c.noPrompt]).reduce((a, b) => b.cost > a.cost ? b : a)
+  const top = everyCall(side).reduce((a, b) => b.cost > a.cost ? b : a)
   const kinds = ['Cache read', 'Cache write (30 min)', 'Cache write (12 hours)', 'Input', 'Output', 'Web searches']
   step('Your most expensive call, worked out',
     chain([dollars(top.cost), 'tokens × list price'], '×', [number(per), 'median units per $1'], '=', [`${number(top.cost * per)} units`, `observed rates give ${number(top.cost * low)}–${number(top.cost * high)}`, true]),

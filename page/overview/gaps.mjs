@@ -1,16 +1,13 @@
 // Incomplete traces: what the total leaves out, and why. Each kind, and each item in it, opens in place. The numbers come from data.mjs.
 import { KINDS as TOKENS } from '../../costs/costs.mjs'
 import { button, el, head, titled } from './dom.mjs'
-import { FIELD, ROW, traceLine } from './check.mjs'
+import { traceLine } from './check.mjs'
 import { talkView } from './talk.mjs'
 import { usd } from '../../costs/amounts.mjs'
-
+import { FIELD, many, n, ROW, TOOLS } from '../../costs/words.mjs'
 import { bring } from './smooth.mjs'
 
 const SHOWN = 5, MOST = 25
-const n = v => v.toLocaleString('en-US')
-const many = (v, word) => `${n(v)} ${word}${v === 1 ? '' : 's'}`
-const APP = { claude: 'Claude Code', codex: 'Codex' }
 const REVIEW = 'https://developers.openai.com/codex/concepts/sandboxing/auto-review'
 const list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1)
 
@@ -119,7 +116,7 @@ export function gaps({ groups, timeless }, total, data, tool) {
     }
     return el('div', 'kind', b, inside)
   }
-  const words = [['Trace', `The file ${APP[tool]} writes on this computer while it works. Every cost on this page is read from these files.`], ...groups.map(g => [WHAT[g.kind](g, tool)[0], meaning(g, tool)])]
+  const words = [['Trace', `The file ${TOOLS[tool].name} writes on this computer while it works. Every cost on this page is read from these files.`], ...groups.map(g => [WHAT[g.kind](g, tool)[0], meaning(g, tool)])]
   return el('section', 'list gaps', ...titled('Incomplete traces', words),
     groups.length ? el('p', 'lead', out.length ? `Not in the total of ${usd(total)}: ${list(left)}.` : `Nothing here is missing from the total of ${usd(total)}.`) : null,
     timeless.length ? el('p', 'rule', `Only under All time, because the trace gives them no time: ${list(timeless.map(k => WHAT[k]({}, tool)[0].toLowerCase()))}.`) : null,

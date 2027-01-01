@@ -2,6 +2,7 @@
 // Click a column for that day, drag for a range, pull an end to change it.
 import { el } from '/page/overview/dom.mjs'
 import { dollars, unit, usd } from '/costs/amounts.mjs'
+import { within } from '/costs/data.mjs'
 
 const dayOf = (t, add = 0) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime() }
 const text = (t, o) => new Date(t).toLocaleString('en-US', o)
@@ -17,8 +18,6 @@ const FIT = 45 // days side by side with room for their numbers
 let nudged = false // the ends move once per visit, to show that they can be pulled
 let view = null // the days shown when there are more
 
-// { from, to }: `to` is not in it any more. null is all time.
-export const within = (slice, t) => !slice || (t >= slice.from && t < slice.to)
 export function named({ from, to }) {
   const last = dayOf(to - 1), whole = dayOf(from) === from && dayOf(to) === to
   if (whole) return dayOf(from) === last ? long(from) : `${date(from)} – ${date(last)}`

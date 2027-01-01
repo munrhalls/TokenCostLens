@@ -11,7 +11,7 @@ const HEADERS = {
 const PAGE = {
   // The code of the page, each file under its own path.
   ...Object.fromEntries([
-    ['costs', 'costs', 'kinds', 'words'], ['costs/units', 'amounts', 'quota'], ['costs/overview', 'data', 'spikes-data'], ['costs/trends', 'trends-data'], ['page/trends', 'trends'],
+    ['costs', 'costs', 'groups', 'kinds', 'words'], ['costs/units', 'amounts', 'quota'], ['costs/overview', 'data', 'spikes-data'], ['costs/trends', 'trends-data'], ['page/trends', 'trends'],
     ['read', 'lines'], ['page', 'traces'], ['page/overview', 'overview'],
     ['page/overview/sections/totals', 'charts', 'gaps', 'list'], ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
     ['page/overview/sections/time', 'time'], ['page/overview/sections/quota', 'explainer', 'quota'],

@@ -1,36 +1,13 @@
 // The charts of the Costs page: models, kinds of cost and thinking effort, with the colours and rows of each tool.
 import { usd } from '../../../../costs/units/amounts.mjs'
-import { kindName, partsOf } from '../../../../costs/kinds.mjs'
+import { claudeModels, codexName, costOf, LEVELS, ROWS } from '../../../../costs/groups.mjs'
 import { TOOLS as NAMED } from '../../../../costs/words.mjs'
 import { el, pct, titled } from '../../elements/dom.mjs'
 
-// A row: its name, then the kinds of cost in it.
-const rowsOf = (tool, kinds) => kinds.map(k => [kindName(k, tool), ...partsOf(k)])
-// gpt-6.3-astra is Astra, gpt-5.4 is GPT-5.4.
-const codexName = model => {
-  const short = model.replace(/^gpt-[\d.]+-/, '').replace(/[^\w.-]/g, '')
-  return short.startsWith('gpt') ? short.toUpperCase() : short.charAt(0).toUpperCase() + short.slice(1)
-}
 export const TOOLS = {
-  claude: {
-    title: `Your ${NAMED.claude.name} costs`, step: 60,
-    // Up to three slices: Opus, Sonnet and Haiku, or the biggest two and the rest when there are more. `label` is the colour of the name beside the pie.
-    models: split => {
-      const all = [
-        { name: 'Opus', color: NAMED.claude.color, has: m => /opus/.test(m) },
-        { name: 'Sonnet', color: '#54200b', has: m => /sonnet/.test(m) },
-        { name: 'Haiku', color: '#dd8058', label: '#b4532c', has: m => /haiku/.test(m) },
-        { name: 'Fable', color: '#7a6a62', has: m => !/opus|sonnet|haiku/.test(m) },
-      ]
-      const used = all.map(m => [m, costOf(split, m.has)]).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([m]) => m)
-      if (!used.includes(all[3])) return all.slice(0, 3)
-      if (used.length < 4) return used
-      return [...used.slice(0, 2), { name: 'Other', color: '#dd8058', label: '#b4532c', has: m => !used[0].has(m) && !used[1].has(m) }]
-    },
-    rows: rowsOf('claude', ['write', 'output', 'read', 'exp1h', 'input', 'exp5m']),
-  },
+  claude: { title: `Your ${NAMED.claude.name} costs`, step: 60, models: claudeModels, rows: ROWS.claude },
   codex: {
-    title: `Your ${NAMED.codex.name} costs`, step: 72,
+    title: `Your ${NAMED.codex.name} costs`, step: 72, rows: ROWS.codex,
     // The model that cost the most, and all the others together.
     models: split => {
       const [first = ''] = Object.keys(split).sort((a, b) => costOf(split, m => m === b) - costOf(split, m => m === a))
@@ -39,15 +16,7 @@ export const TOOLS = {
         { name: 'Other', color: '#8592c4', label: '#4f5c94', has: m => m !== first },
       ]
     },
-    rows: rowsOf('codex', ['read', 'input', 'resent', 'output', 'write']),
   },
-}
-// The same for the Simple page: Codex's models by family, as Claude's are. Up to three, or the biggest two and the rest.
-const BLUES = [NAMED.codex.color, '#6f7fc0', '#b9c2e3']
-export function codexFamilies(split) {
-  const names = [...new Set(Object.keys(split).map(codexName))].map(name => ({ name, has: m => codexName(m) === name }))
-  const all = names.sort((a, b) => costOf(split, b.has) - costOf(split, a.has)), top = all.slice(0, 2)
-  return (all.length > 3 ? [...top, { name: 'Other', has: m => !top.some(f => f.has(m)) }] : all).map((f, i) => ({ ...f, color: BLUES[i] }))
 }
 const INK = '#191919'
 
@@ -99,7 +68,6 @@ function place(slices) {
   })
 }
 
-const costOf = (split, has) => sum(Object.entries(split).filter(([k]) => has(k)).map(([, kinds]) => sum(Object.values(kinds))))
 const byModel = (tool, split) => tool.slices.map(m => ({ ...m, v: costOf(split, m.has) }))
 
 function modelPie(tool, split) {
@@ -135,7 +103,6 @@ function costBars(tool, split, words) {
   return el('div', 'cache', ...(words ? titled('Cache and output', words, 'h3') : [el('h3', '', 'Cache and output')]), svg(`0 0 ${W} ${H}`, W, H, rows.map(([name, v]) => `${name} ${usd(v)}`).join(', '), body))
 }
 // The levels of both tools, highest first. A level that isn't here yet is shown under its own name, after these.
-export const LEVELS = { persistent: 'Persistent', ultra: 'Ultra', max: 'Max', xhigh: 'Extra high', high: 'High', medium: 'Medium', low: 'Low', minimal: 'Minimal', none: 'None' }
 const EFFORT = [
   ['Thinking effort', 'How much the model is asked to think before it answers. Each call is counted at the level written in its trace.'],
   ['Amount', 'The whole cost of the calls at that level, not only their thinking.'],

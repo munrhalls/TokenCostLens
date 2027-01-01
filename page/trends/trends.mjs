@@ -1,10 +1,9 @@
 // The Trends page: this day, week and month next to the ones before, and what the chosen one is made of.
 import { built, isReview, overview } from '/costs/overview/data.mjs'
-import { measure, parts, period, samePoint, typed } from '/costs/trends/trends-data.mjs'
+import { before, clock, compare, hour, label, made, measure, named, parts, period, say, short, span, typed } from '/costs/trends/trends-data.mjs'
 import { dollars } from '/costs/units/amounts.mjs'
-import { many, TOOLS as NAMED } from '/costs/words.mjs'
+import { many, TOOLS } from '/costs/words.mjs'
 import { el, pct, titled } from '/page/overview/elements/dom.mjs'
-import { codexFamilies, LEVELS, TOOLS } from '/page/overview/sections/totals/charts.mjs'
 import { newestTool, readAll } from '/page/traces.mjs'
 
 const KINDS = ['day', 'week', 'month']
@@ -12,20 +11,6 @@ const app = document.querySelector('#app'), now = Date.now()
 const back = { day: 0, week: 0, month: 0 }
 let sides = null, records = [], chosen = null, picked = null, newest = 'claude', progress = 'Reading your traces'
 
-const say = (t, how) => new Date(t).toLocaleDateString('en-US', how)
-const short = t => say(t, { month: 'short', day: 'numeric' })
-const span = (a, b) => `${short(a)}–${new Date(a).getMonth() === new Date(b).getMonth() ? new Date(b).getDate() : short(b)}`
-const clock = new Date(now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-const named = p => p.back === 0 ? { day: 'Today', week: 'This week', month: 'This month' }[p.kind]
-  : p.kind === 'month' ? say(p.from, { month: 'long' }) : p.kind === 'week' ? span(p.from, p.to - 1) : p.back === 1 ? 'Yesterday' : say(p.from, { weekday: 'short', month: 'short', day: 'numeric' })
-// What a period is compared with. One that still runs: the one before, up to the same point.
-const before = p => {
-  const prev = period(p.kind, now, p.back + 1), end = samePoint(prev, now) - 1, day = t => say(t, { weekday: 'short' })
-  if (p.back) return p.kind === 'month' ? say(prev.from, { month: 'long' }) : p.kind + ' before'
-  if (p.kind === 'day') return `yesterday by ${clock}`
-  const [from, to] = p.kind === 'week' ? [day(prev.from), day(end)] : [short(prev.from), new Date(end).getDate()]
-  return (p.kind === 'week' ? 'last ' : '') + (new Date(prev.from).getDate() === new Date(end).getDate() ? from : `${from}–${to}`)
-}
 const svg = (tag, at, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); e.append(...kids); return e }
 
 function change(a, b) {
@@ -59,11 +44,6 @@ function graph(places, lines, height, { on = -1, running = -1, click } = {}) {
 const money = v => v == null ? 'no prompts' : dollars(v)
 const go = (kind, to) => { back[kind] = to; picked = kind; show() }
 
-const hour = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric' })
-const label = (kind, x) => {
-  const a = new Date(x.from).getDate(), b = new Date(x.to - 1).getDate()
-  return kind === 'day' ? hour(x.from).replace(/\s/, '') : kind === 'week' ? say(x.from, { weekday: 'short' }) : a === b ? String(a) : `${a}–${b}`
-}
 const whole = (kind, x) => kind === 'day' ? `${short(x.from)}, ${hour(x.from)} – ${hour(x.to)}` : kind === 'week' ? say(x.from, { weekday: 'short', month: 'short', day: 'numeric' }) : span(x.from, x.to - 1)
 
 // One box, one number, read from the top: what it is and how much it changed, the two amounts behind that, and where in
@@ -78,8 +58,7 @@ function box(title, mineRow, was, difference, drawing, axis) {
 }
 
 function column(kind, d) {
-  const first = d.start, p = period(kind, now, back[kind]), prev = period(kind, now, back[kind] + 1)
-  const a = d.at(p.from, p.to), full = first <= prev.from || (kind === 'day' && first < prev.to), b = full ? d.at(prev.from, p.back ? prev.to : samePoint(prev, now)) : null
+  const { first } = d, { p, prev, a, b } = compare(kind, now, back[kind], d)
   const button = (cls, text, title, click) => { const e = el('button', cls, text); e.type = 'button'; e.title = title; e.onclick = x => { x.stopPropagation(); click() }; return e }
 
   const mine = parts(p), theirs = parts(prev), places = Array.from({ length: Math.max(mine.length, theirs.length) }, (_, i) => i)
@@ -92,7 +71,7 @@ function column(kind, d) {
   const axis = () => el('div', 'axis places', ...places.map(i => el(i === running ? 'b' : 'span', '', label(kind, mine[i] ?? theirs[i]))))
 
   const other = p.back ? kind === 'day' ? say(prev.from, { weekday: 'short' }) : named(prev) : { day: 'yesterday', week: 'last week', month: named(prev) }[kind]
-  const until = p.back || !b ? named(prev) : { day: `Yesterday by ${clock}`, week: before(p).replace('last ', 'Last week, '), month: before(p) }[kind]
+  const until = p.back || !b ? named(prev) : { day: `Yesterday by ${clock(now)}`, week: before(p, now).replace('last ', 'Last week, '), month: before(p, now) }[kind]
   const missing = b ? null : first < prev.to ? `from ${short(first)}` : 'no traces'
   const pick = button('pick', '', 'Show what it is made of', () => { picked = kind; show() })
   pick.append(named(p), el('span', '', ' vs ' + other))
@@ -131,19 +110,12 @@ const GREYS = ['#262626', '#6b6b6b', '#a3a3a3', '#cfcfcf', '#e6e6e6']
 // What a period is made of, now and before. Model and effort are a few parts of one whole: pies. Cache and output has more
 // parts of about the same size, which are hard to tell apart as slices: bars on one scale.
 function anatomy(id, { p, a, b, other, until }) {
-  const tool = TOOLS[id], total = split => has => Object.entries(split).filter(([m]) => has(m)).reduce((t, [, k]) => t + Object.values(k).reduce((x, y) => x + y, 0), 0)
-  const kind = (s, keys) => Object.values(s.split).reduce((t, m) => t + keys.reduce((x, k) => x + (m[k] ?? 0), 0), 0)
-  const union = Object.fromEntries([...Object.entries(b?.split ?? {}), ...Object.entries(a.split)])
-  const levels = [...new Set([...Object.keys(LEVELS), ...Object.keys(a.effort), ...Object.keys(b?.effort ?? {})])]
-  const used = l => l.filter(x => x.v > 0 || x.was > 0), down = (x, y) => y.v - x.v || y.was - x.was
-  const models = used((id === 'codex' ? codexFamilies : tool.models)(union).map(m => ({ name: m.name, color: m.color, v: total(a.split)(m.has), was: total(b?.split ?? {})(m.has) }))).sort(down)
-  let efforts = used(levels.map(k => ({ name: LEVELS[k] ?? (k || 'Not recorded'), v: a.effort[k] ?? 0, was: b?.effort[k] ?? 0 })))
+  let { models, efforts, sorts } = made(id, a, b)
   if (efforts.length > GREYS.length) { // the smallest levels together, so that every slice can be seen
     const top = [...efforts].sort((x, y) => y.v + y.was - x.v - x.was).slice(0, GREYS.length - 1), rest = efforts.filter(x => !top.includes(x))
     efforts = [...efforts.filter(x => top.includes(x)), { name: 'Other', v: rest.reduce((t, x) => t + x.v, 0), was: rest.reduce((t, x) => t + x.was, 0) }]
   }
   efforts.forEach((x, i) => { x.color = GREYS[i] })
-  const sorts = used(tool.rows.map(([name, ...keys]) => ({ name, v: kind(a, keys), was: b ? kind(b, keys) : 0 }))).sort(down)
   // The head of a narrow column: a short name. The whole one stands beside the title, with the calls.
   const head = x => p.kind === 'month' ? say(x.from, { month: 'short' }) : x.back > 1 || p.back ? short(x.from) : x.back ? { day: 'Yesterday', week: 'Last week' }[p.kind] : named(x)
   const key = (cls, name, calls) => el('span', 'key2 ' + cls, el('i'), name + ' ', el('b', '', many(calls, 'call')))
@@ -169,18 +141,18 @@ const meaning = id => [
   ['What it is made of', 'The pies show how the cost was shared out; both are equally big, whatever the total. The bars share one scale, so a bar twice as long is twice the cost, now or before.'],
   ['Amounts', 'API list price, as on the Costs page. Calls not priced: their model has no published price, so no amount here has them.'],
 ]
-const head = id => titled(`${NAMED[id].name}: more or less than before?`, meaning(id), 'h1')
+const head = id => titled(`${TOOLS[id].name}: more or less than before?`, meaning(id), 'h1')
 let intro = null
 function show() {
   const hash = location.hash.slice(1).split('/')[0], id = TOOLS[hash] ? hash : newest, s = sides?.[id]
   document.documentElement.dataset.tool = id
-  document.title = `Simple · ${NAMED[id].name} · TokenCostLens`
+  document.title = `Simple · ${TOOLS[id].name} · TokenCostLens`
   for (const a of document.querySelectorAll('.switch a')) a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   for (const a of document.querySelectorAll('#menu [data-page]')) a.href = a.dataset.page + '#' + id
   if (intro?.id !== id) intro = { id, parts: head(id) }
-  if (progress || !s?.calls.length) return app.replaceChildren(...intro.parts, el('p', 'wait', progress || `No ${NAMED[id].name} calls found in your traces.`))
+  if (progress || !s?.calls.length) return app.replaceChildren(...intro.parts, el('p', 'wait', progress || `No ${TOOLS[id].name} calls found in your traces.`))
   const calls = s.calls.filter(c => c.time), prompts = typed(s.calls)
-  const d = { start: s.start, at: (from, to) => measure(id, calls, prompts, from, to) }
+  const d = { first: s.start, at: (from, to) => measure(id, calls, prompts, from, to) }
   // A day without calls has nothing to take apart, so the page starts with the first period that has some.
   chosen = picked ?? KINDS.find(k => d.at(period(k, now, 0).from, Infinity).calls) ?? 'day'
   const cards = Object.fromEntries(KINDS.map(k => [k, column(k, d)])), c = cards[chosen]

@@ -1,5 +1,6 @@
 // Days, weeks and months next to the ones before. Every dollar comes from build() in costs.mjs. No page access.
 import { sum, turnOf } from '../costs.mjs'
+import { claudeModels, codexFamilies, LEVELS, ROWS } from '../groups.mjs'
 import { kinds } from '../kinds.mjs'
 
 // Calendar periods in local time; a week starts on Monday. `back` 0 is the one that is still running.
@@ -51,4 +52,47 @@ export function measure(tool, calls, prompts, from, to) {
     effort[c.effort] = (effort[c.effort] ?? 0) + c.cost
   }
   return { cost, calls: l.length, prompts: count, each: count ? cost / count : null, split, effort }
+}
+
+// How a period and its parts are named, in local time.
+export const say = (t, how) => new Date(t).toLocaleDateString('en-US', how)
+export const short = t => say(t, { month: 'short', day: 'numeric' })
+export const span = (a, b) => `${short(a)}–${new Date(a).getMonth() === new Date(b).getMonth() ? new Date(b).getDate() : short(b)}`
+export const hour = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric' })
+export const clock = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+export const named = p => p.back === 0 ? { day: 'Today', week: 'This week', month: 'This month' }[p.kind]
+  : p.kind === 'month' ? say(p.from, { month: 'long' }) : p.kind === 'week' ? span(p.from, p.to - 1) : p.back === 1 ? 'Yesterday' : say(p.from, { weekday: 'short', month: 'short', day: 'numeric' })
+export const label = (kind, x) => {
+  const a = new Date(x.from).getDate(), b = new Date(x.to - 1).getDate()
+  return kind === 'day' ? hour(x.from).replace(/\s/, '') : kind === 'week' ? say(x.from, { weekday: 'short' }) : a === b ? String(a) : `${a}–${b}`
+}
+// What a period is compared with. One that still runs: the one before, up to the same point.
+export const before = (p, now) => {
+  const prev = period(p.kind, now, p.back + 1), end = samePoint(prev, now) - 1, day = t => say(t, { weekday: 'short' })
+  if (p.back) return p.kind === 'month' ? say(prev.from, { month: 'long' }) : p.kind + ' before'
+  if (p.kind === 'day') return `yesterday by ${clock(now)}`
+  const [from, to] = p.kind === 'week' ? [day(prev.from), day(end)] : [short(prev.from), new Date(end).getDate()]
+  return (p.kind === 'week' ? 'last ' : '') + (new Date(prev.from).getDate() === new Date(end).getDate() ? from : `${from}–${to}`)
+}
+
+// A period, `a`, next to the one before, `b`, up to the time `until`. `b` is null when the traces don't reach back to its start.
+// `first` is the time of the first call there is, `at` measures a stretch of time.
+export function compare(kind, now, back, { first, at }) {
+  const p = period(kind, now, back), prev = period(kind, now, back + 1), until = back ? prev.to : samePoint(prev, now)
+  const full = first <= prev.from || (kind === 'day' && first < prev.to)
+  return { p, prev, until, a: at(p.from, p.to), b: full ? at(prev.from, until) : null }
+}
+
+// What two measured times are made of: rows with the amount now, `v`, and before, `was`. The biggest first; thinking levels keep their own order.
+export function made(id, a, b) {
+  const total = split => has => Object.entries(split).filter(([m]) => has(m)).reduce((t, [, k]) => t + Object.values(k).reduce((x, y) => x + y, 0), 0)
+  const kind = (s, keys) => Object.values(s.split).reduce((t, m) => t + keys.reduce((x, k) => x + (m[k] ?? 0), 0), 0)
+  const union = Object.fromEntries([...Object.entries(b?.split ?? {}), ...Object.entries(a.split)])
+  const levels = [...new Set([...Object.keys(LEVELS), ...Object.keys(a.effort), ...Object.keys(b?.effort ?? {})])]
+  const used = l => l.filter(x => x.v > 0 || x.was > 0), down = (x, y) => y.v - x.v || y.was - x.was
+  return {
+    models: used((id === 'codex' ? codexFamilies : claudeModels)(union).map(m => ({ name: m.name, color: m.color, v: total(a.split)(m.has), was: total(b?.split ?? {})(m.has) }))).sort(down),
+    efforts: used(levels.map(k => ({ name: LEVELS[k] ?? (k || 'Not recorded'), v: a.effort[k] ?? 0, was: b?.effort[k] ?? 0 }))),
+    sorts: used(ROWS[id].map(([name, ...keys]) => ({ name, v: kind(a, keys), was: b ? kind(b, keys) : 0 }))).sort(down),
+  }
 }

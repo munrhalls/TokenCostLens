@@ -43,8 +43,7 @@
   "files": [
     "start.mjs",
     "server.mjs",
-    "json.mjs",
-    "print.mjs",
+    "terminal/",
     "read/",
     "costs/",
     "prices.json",

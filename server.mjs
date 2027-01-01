@@ -11,25 +11,28 @@ const HEADERS = {
 const PAGE = {
   // The code of both pages, each file under its own path.
   ...Object.fromEntries([
-    ...['amounts', 'costs', 'data', 'kinds', 'quota', 'spikes-data', 'words'].map(f => `costs/${f}.mjs`),
-    ...['charts', 'check', 'columns', 'dialog', 'dom', 'explain', 'explainer', 'gaps', 'list', 'overview', 'quota', 'smooth', 'spike-facts', 'spikes', 'talk', 'terms', 'time'].map(f => `page/overview/${f}.mjs`),
-    'page/page.mjs', 'page/traces.mjs', 'read/lines.mjs',
-  ].map(f => ['/' + f, [f, 'text/javascript']])),
-  '/': ['page/index.html', 'text/html'],
-  '/page/page.css': ['page/page.css', 'text/css'],
-  '/page/logo.svg': ['page/logo.svg', 'image/svg+xml'], '/page/icon.svg': ['page/icon.svg', 'image/svg+xml'],
-  '/page/local.svg': ['page/local.svg', 'image/svg+xml'], '/page/jost.woff2': ['page/jost.woff2', 'font/woff2'],
+    ['costs', 'costs', 'kinds', 'words'], ['costs/units', 'amounts', 'quota'], ['costs/overview', 'data', 'spikes-data'],
+    ['read', 'lines'], ['page', 'traces'], ['page/older', 'page'], ['page/overview', 'overview'],
+    ['page/overview/sections/totals', 'charts', 'gaps', 'list'], ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
+    ['page/overview/sections/time', 'time'], ['page/overview/sections/quota', 'explainer', 'quota'],
+    ['page/overview/call', 'check', 'explain', 'talk'], ['page/overview/elements', 'columns', 'dialog', 'dom', 'smooth', 'terms'],
+  ].flatMap(([folder, ...names]) => names.map(name => `${folder}/${name}.mjs`)).map(f => ['/' + f, [f, 'text/javascript']])),
+  // Pages, styles and pictures: an address stays when its file moves. The styles find the font and pictures by address.
+  '/': ['page/older/index.html', 'text/html'],
+  '/page/page.css': ['page/older/page.css', 'text/css'],
+  '/page/logo.svg': ['page/look/images/logo.svg', 'image/svg+xml'], '/page/icon.svg': ['page/look/images/icon.svg', 'image/svg+xml'],
+  '/page/local.svg': ['page/look/images/local.svg', 'image/svg+xml'], '/page/jost.woff2': ['page/look/font/jost.woff2', 'font/woff2'],
   // The Costs page, the first thing the app opens. '/' keeps the older screens.
-  '/costs': ['page/overview/index.html', 'text/html'], '/page/overview/overview.css': ['page/overview/overview.css', 'text/css'],
-  '/page/overview/time.css': ['page/overview/time.css', 'text/css'],
-  '/page/overview/clock.svg': ['page/overview/clock.svg', 'image/svg+xml'], '/page/overview/grip.svg': ['page/overview/grip.svg', 'image/svg+xml'],
-  '/page/overview/clean.css': ['page/overview/clean.css', 'text/css'],
-  '/page/overview/spikes.css': ['page/overview/spikes.css', 'text/css'],
-  '/page/jost-bold.woff2': ['page/jost-bold.woff2', 'font/woff2'],
+  '/costs': ['page/overview/index.html', 'text/html'], '/page/overview/overview.css': ['page/overview/style/overview.css', 'text/css'],
+  '/page/overview/time.css': ['page/overview/sections/time/time.css', 'text/css'],
+  '/page/overview/clock.svg': ['page/overview/sections/time/clock.svg', 'image/svg+xml'], '/page/overview/grip.svg': ['page/overview/sections/time/grip.svg', 'image/svg+xml'],
+  '/page/overview/clean.css': ['page/overview/style/clean.css', 'text/css'],
+  '/page/overview/spikes.css': ['page/overview/sections/spikes/spikes.css', 'text/css'],
+  '/page/jost-bold.woff2': ['page/look/font/jost-bold.woff2', 'font/woff2'],
   // How it works, also on the website.
-  '/page/how.html': ['page/how.html', 'text/html'], '/page/how.css': ['page/how.css', 'text/css'], '/page/how.js': ['page/how.js', 'text/javascript'],
+  '/page/how.html': ['page/guides/how/how.html', 'text/html'], '/page/how.css': ['page/guides/how/how.css', 'text/css'], '/page/how.js': ['page/guides/how/how.js', 'text/javascript'],
   // About, also on the website.
-  '/page/about.html': ['page/about.html', 'text/html'], '/page/about.css': ['page/about.css', 'text/css'], '/page/about.js': ['page/about.js', 'text/javascript'],
+  '/page/about.html': ['page/guides/about/about.html', 'text/html'], '/page/about.css': ['page/guides/about/about.css', 'text/css'], '/page/about.js': ['page/guides/about/about.js', 'text/javascript'],
 }
 
 function sendTraces(res) {

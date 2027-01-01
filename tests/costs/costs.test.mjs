@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
 import { build, price } from '../../costs/costs.mjs'
-import { summary } from '../../json.mjs'
+import { summary } from '../../terminal/json.mjs'
 import { list as prices } from '../../costs/prices.mjs'
 import { conversations, MODELS, read, readAll, textOf, write } from '../tools/invent.mjs'
 

@@ -216,46 +216,35 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   figure:not(:fullscreen) #play svg { width: 32px; height: 32px; }
   figure:not([data-paused], :fullscreen) #play:not(:focus-visible) { opacity: 0; pointer-events: none; }
 }
-/* On its side, from 380 x 280 up. The movie takes the whole height, and the logo, the title and the button stand beside it.
-   Without room for the wide cut beside them, it is the square one. */
+/* On its side, from 380 x 280 up: one slim bar with the logo and the title on one line, and the movie across the screen under it. */
 @media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape), (hover: none) and (pointer: coarse) and (orientation: landscape) {
   :root {
+    --head: 36px;
     --bars: 28px;
-    --least: 128px;
-    --col: 100vw;
-    --fit: min(calc(100vw - var(--least)), calc((100svh - var(--bars)) * var(--shape)));
-    --words: calc(100vw - var(--fit) - 32px);
-    --title: clamp(16px, calc(var(--words) / 6.3), 60px);
+    --fit: min(100vw, calc((100svh - var(--head) - var(--bars)) * var(--shape)));
+    --title: clamp(15px, calc(var(--fit) / 25), 26px);
   }
-  .appbar { position: absolute; left: 16px; top: 8px; width: var(--words); height: auto; }
-  .appbar .col { width: auto; height: auto; }
-  .appbar img { display: block; width: 34px; height: 34px; }
-  .brand b { font-size: clamp(16px, calc(var(--words) / 9), 22px); letter-spacing: .03em; }
-  main { display: grid; grid-template-columns: minmax(0, 1fr) var(--fit); column-gap: 0; align-items: start; }
-  .intro { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; height: 100svh; padding: 48px 16px 8px; }
-  h1 { margin: 0; text-align: left; text-wrap: wrap; }
-  figure { margin: 0; width: auto; }
-  .go { box-sizing: border-box; width: 100%; max-width: 280px; margin: 16px 0 0; padding: 9px 8px; text-align: center; text-wrap: balance; font-size: clamp(14px, calc(var(--words) / 11), 20px); line-height: 1.2; }
-  .runs { margin-top: 10px; max-width: 280px; font-size: 14px; line-height: 1.3; }
-  #run, .links { grid-column: 1 / -1; }
-  #run { margin: 24px 16px 0; }
+  .appbar .col { box-sizing: border-box; width: var(--fit); padding: 0 12px; }
+  .appbar img { display: block; width: 28px; height: 28px; }
+  .brand b { font-size: clamp(14px, calc(var(--fit) / 29), 22px); letter-spacing: .03em; }
+  h1 { position: absolute; top: 0; right: calc((100vw - var(--fit)) / 2 + 12px); margin: 0; line-height: var(--head); white-space: nowrap; }
+  .go { width: fit-content; margin: 12px auto 0; }
+  #run { margin-top: 32px; }
   /* Full screen: the same thin row, so the movie is never smaller than on the page. */
   figure:fullscreen video { width: min(100vw, calc((100vh - 32px) * var(--shape))); }
   figure:fullscreen .controls { height: 32px; padding-right: 110px; background: none; }
   figure:fullscreen .bar { position: absolute; right: 12px; bottom: 0; display: block; height: 32px; padding: 0; background: none; line-height: 32px; }
   figure:fullscreen :is(#timer, #caption) { display: none; }
 }
-@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-aspect-ratio: 19/10), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-width: 639px), (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10) {
-  :root { --shape: 1; }
-  video { aspect-ratio: 1; }
+/* Phones on their side get a lower cut, filmed closer. */
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape), (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  :root { --shape: 2.2009; }
+  video { aspect-ratio: 1008 / 458; }
 }
-/* The logo above the name, where they don't fit side by side. */
 @media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-width: 439px) {
-  .appbar .col { display: block; }
-  .brand b { font-size: 15px; letter-spacing: 0; }
-  .intro { padding-top: 60px; }
-  .go { margin-top: 12px; padding-inline: 4px; }
-  .runs { font-size: 12px; margin-top: 8px; }
+  .appbar .col { gap: 6px; }
+  .brand b { letter-spacing: 0; }
+  .go { margin-top: 5px; padding: 5px 20px; font-size: 16px; }
 }
 /* Tablets: the same two layouts, with larger words and controls. */
 @media (hover: none) and (pointer: coarse) and (min-width: 701px) and (min-height: 501px) {
@@ -277,13 +266,10 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   .go { margin-top: 14px; }
 }
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (min-height: 501px) {
-  .appbar { top: 20px; left: 24px; }
-  .intro { padding-inline: 24px; }
-  :root { --least: 260px; --words: calc(100vw - var(--fit) - 48px); }
-  .brand b { font-size: clamp(22px, calc(var(--words) / 9), 30px); }
-  .go, .runs { max-width: 340px; }
-  .go { margin-top: 28px; padding-block: 12px; font-size: clamp(20px, calc(var(--words) / 12), 26px); }
-  .runs { margin-top: 16px; }
+  :root { --head: 56px; --title: 32px; }
+  .appbar .col { padding: 0 20px; }
+  .appbar img { width: 44px; height: 44px; }
+  h1 { right: calc((100vw - var(--fit)) / 2 + 20px); }
 }
 /* No mouse: a phone or a tablet, where the app can't run. The button sends the page to the computer, and there is no terminal to copy for. */
 @media (hover: none) and (pointer: coarse) {
@@ -372,11 +358,11 @@ const $ = id => document.getElementById(id), movie = $('movie'), play = $('play'
 // Seconds in the movie.
 const { end, chapters, timer } = {"end":46.25,"chapters":[["The question",0],["Total",2.5],["Cost over time",4.5],["The biggest day",10.5],["More or less",14.5],["Cost spikes",20],["Prompts",22.25],["Calls",25],["The cause",27.75],["Codex",32],["In the terminal",35],["Your turn",42.25]],"timer":{"show":20,"start":20,"stop":30,"hide":32}}
 // The host sends the movie only as a whole, and jumping needs parts of it. So the page loads all of it, then plays it from memory.
-// Tall screens get the tall cut, those without room for it or the wide one the square cut. All have the same seconds, so turning the phone goes on where it was.
-const tall = matchMedia('(max-width: 700px) and (max-aspect-ratio: 13/20)'), square = matchMedia('(max-width: 700px) and (orientation: portrait) and (min-aspect-ratio: 651/1000), (hover: none) and (pointer: coarse) and (orientation: portrait) and (min-width: 701px), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-aspect-ratio: 19/10), (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) and (max-width: 639px), (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-aspect-ratio: 19/10)'), loaded = {}
+// Tall screens get the tall cut, shorter ones and tablets the square cut, phones on their side the low one. All have the same seconds, so turning the phone goes on where it was.
+const tall = matchMedia('(max-width: 700px) and (max-aspect-ratio: 13/20)'), square = matchMedia('(max-width: 700px) and (orientation: portrait) and (min-aspect-ratio: 651/1000), (hover: none) and (pointer: coarse) and (orientation: portrait) and (min-width: 701px)'), low = matchMedia('(max-width: 1000px) and (max-height: 500px) and (orientation: landscape), (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px)'), loaded = {}
 // Tablets get the square cut with more pixels.
 const large = matchMedia('(hover: none) and (pointer: coarse) and (min-width: 701px) and (min-height: 501px)')
-const cut = () => tall.matches ? '-tall' : square.matches ? '-square' + (large.matches ? '-large' : '') : ''
+const cut = () => tall.matches ? '-tall' : square.matches ? '-square' + (large.matches ? '-large' : '') : low.matches ? '-low' : ''
 const load = async () => {
   const name = 'movie' + cut(), at = movie.currentTime
   movie.poster = 'poster' + cut().replace('-large', '') + '.jpg'
@@ -420,7 +406,7 @@ full.onclick = movie.ondblclick = () => document.fullscreenElement ? document.ex
 document.onfullscreenchange = () => { full.ariaLabel = full.title = document.fullscreenElement ? 'Exit full screen' : 'Full screen' }
 let seen = false
 load()
-tall.onchange = square.onchange = load
+tall.onchange = square.onchange = low.onchange = load
 changed()
 new IntersectionObserver(([e]) => { seen = e.intersectionRatio >= .5; if (!theirs && movie.src) seen ? movie.play().catch(() => {}) : movie.pause() }, { threshold: [0, .5] }).observe(movie)
 // The phone's own share menu. Without one, the address is copied.

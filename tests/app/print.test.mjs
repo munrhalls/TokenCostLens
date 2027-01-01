@@ -7,6 +7,9 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { sliceOf } from '../../terminal/print.mjs'
+import { readClaude } from '../../read/read-claude.mjs'
+import { simple } from '../../terminal/simple.mjs'
+import * as codex from '../tools/codex-trace.mjs'
 import { openChrome, startApp } from '../tools/app.mjs'
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url)), now = Date.now(), MIN = 60000, DAY = 24 * 60 * MIN
@@ -67,6 +70,35 @@ test('Costs without calls are named, only for the time asked about.', t => {
   assert.match(tcl(home, 'all').line('Not counted'), /: \$8\.25 /)
 })
 
+test('simple: now and before, up to the same point, for both tools; the parts of a period add up to both totals.', () => {
+  // Wednesday 16 December 2026, noon. Yesterday's call at 1 PM is after the same point, so it is not compared.
+  const at = (date, hour) => new Date(2026, 11, date, hour).getTime(), noon = at(16, 12)
+  const claude = readClaude([prompt(at(1, 9), 'Start'), call(at(1, 9), 'a', 1), prompt(at(15, 9), 'Plant'), call(at(15, 9), 'b', 2), prompt(at(15, 13), 'Late'), call(at(15, 13), 'c', 8),
+    prompt(at(16, 1), 'Water'), call(at(16, 1), 'd', 3), prompt(at(16, 9), 'Weed'), call(at(16, 9), 'e', 4)].map(l => JSON.stringify(l)).join('\n'), 'talk.jsonl')
+  const timed = (t, row) => ({ ...row, timestamp: iso(t) })
+  // Output of Astra costs $40 per million.
+  const other = codex.trace([timed(at(15, 9), codex.prompt('t', [{ type: 'text', text: 'Dig' }])), timed(at(15, 9), codex.call('t', 'r', { input_tokens: 0, output_tokens: 25000 }))])
+  const words = (kind, name) => simple(kind, [claude, other], noon).filter(l => l.trim().startsWith(name)).map(l => l.trim().split(/ {2,}/).slice(1))
+  assert.deepEqual(words(undefined, 'Today'), [
+    ['$7.00', '$2.00', '▲ $5.00 more', 'yesterday by 12:00 PM'], ['$3.50', '$2.00', '▲ $1.50 more', '2 vs 1'],
+    ['$0.00', '$1.00', '▼ $1.00 less', 'yesterday by 12:00 PM'], ['–', '$1.00', '0 vs 1']])
+  assert.deepEqual(words(undefined, 'This month')[0], ['$18.00', '–', 'no traces'])
+  assert.deepEqual(words('day', 'Opus'), [['$7.00', '100%', '$2.00', '100%', '█'.repeat(20)]])
+  assert.deepEqual(words('day', '12 AM'), [['$3.00', '42.9%', '$0.00', '0%', '█'.repeat(9)]])
+  assert.deepEqual(words('day', '8 AM'), [['$4.00', '57.1%', '$2.00', '100%', '█'.repeat(11)]])
+  assert.deepEqual(words('day', '12 PM'), [])
+  assert.ok([undefined, 'day', 'week', 'month'].flatMap(k => simple(k, [claude, other], noon)).every(l => l.length <= 80))
+})
+
+test('simple: an old file without calls is no reason to compare with a month the traces don’t hold; an old call is.', t => {
+  const home = logs(t), month = () => tcl(home, 'simple').line('This month')
+  save(home, 'claude/projects/a/now.jsonl', prompt(now, 'Little'), call(now, 'b', 2))
+  save(home, 'claude/projects/a/empty.jsonl', prompt(now - 100 * DAY, 'Never answered'))
+  assert.match(month(), / \$2\.00 +– +no traces/)
+  save(home, 'claude/projects/a/old.jsonl', prompt(now - 100 * DAY, 'Older'), call(now - 100 * DAY, 'a', 1))
+  assert.match(month(), / \$2\.00 +\$0\.00 +▲ \$2\.00 more/)
+})
+
 test('last skips a prompt still running and counts subagents; chat counts all; a copied call stays with its first conversation.', t => {
   const home = logs(t), at = now - 40 * MIN
   const old = [prompt(at, 'Before'), call(at + MIN, 'old', 8)]
@@ -120,9 +152,9 @@ test('Without a limit hit there are dollars and the reason; without logs, a sent
   const { stdout, line } = tcl(home, 'today --quota')
   assert.match(line('Claude Code '), / \$2\.00$/)
   assert.match(stdout, /No quota units for Claude Code yet/)
-  for (const wrong of ['tody', '--quota', 'open --quota', 'today --json', 'today week']) assert.equal(tcl(home, wrong).status, 2, wrong)
+  for (const wrong of ['tody', '--quota', 'open --quota', 'simple --quota', 'simple all', 'today --json', 'today week']) assert.equal(tcl(home, wrong).status, 2, wrong)
   const help = tcl(home, '--help').stdout
-  for (const name of ['open', 'last', 'chat', 'today', 'week', 'month', 'all']) assert.match(help, new RegExp('^  tcl ' + name + ' ', 'm'))
+  for (const name of ['simple', 'open', 'last', 'chat', 'today', 'week', 'month', 'all']) assert.match(help, new RegExp('^  tcl ' + name + ' ', 'm'))
   assert.ok(help.split('\n').every(l => l.length <= 80))
 })
 

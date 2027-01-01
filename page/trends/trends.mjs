@@ -1,5 +1,5 @@
 // The Trends page: this day, week and month next to the ones before, and what the chosen one is made of.
-import { built, isReview, overview } from '/costs/overview/data.mjs'
+import { built, overview, unpricedWords } from '/costs/overview/data.mjs'
 import { before, clock, compare, difference, hour, label, made, measure, named, parts, period, say, short, span, typed } from '/costs/trends/trends-data.mjs'
 import { dollars } from '/costs/units/amounts.mjs'
 import { many, TOOLS } from '/costs/words.mjs'
@@ -155,7 +155,7 @@ function show() {
   const unpriced = built(records)[id].incomplete.noPrice.filter(x => x.time >= c.p.from && x.time < c.p.to)
   app.replaceChildren(...intro.parts, el('div', 'periods', ...Object.values(cards).map(c => c.e)), anatomy(id, c))
   intro.parts[0].querySelector('.left')?.remove()
-  if (unpriced.length) intro.parts[0].append(el('span', 'left', `${named(c.p)}: ${many(unpriced.length, unpriced.every(x => isReview(x.model)) ? 'reviewer call' : 'call')} not priced`))
+  if (unpriced.length) intro.parts[0].append(el('span', 'left', `${named(c.p)}: ${unpricedWords(unpriced)} not priced`))
 }
 
 async function load() {

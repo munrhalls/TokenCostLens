@@ -1,6 +1,6 @@
 // The costs as text in the terminal: tcl today, last and so on. Every amount comes from the code behind the Costs page.
 import { pricedCalls, sum, turnOf } from '../costs/costs.mjs'
-import { built, overview } from '../costs/overview/data.mjs'
+import { built, overview, unpricedWords } from '../costs/overview/data.mjs'
 import { kinds } from '../costs/kinds.mjs'
 import { codexQuota, convert, quotaOf } from '../costs/units/quota.mjs'
 import { dollars, number } from '../costs/units/amounts.mjs'
@@ -66,12 +66,15 @@ function units(records, sides, quota) {
 export const barOf = (code, share) => paint(code, share < .025 ? '▏' : '█'.repeat(Math.round(share * 20)))
 export const ruler = used => [used.some(h => h.quota) && '1 unit = 1% of a 5-hour window', used.some(h => !h.quota) && 'API list price, not your bill'].filter(Boolean).join('. ')
 export const notes = lines => lines.concat(prices.fresh ? [] : 'Offline: prices of ' + day(prices.checked) + '.').filter(Boolean).map(dim)
-const lost = (cost, how, slice) => cost > 0 && `Not counted: ${slice ? 'up to ' : ''}${how.of(cost)} with no calls in the traces.`
+// Claude Code's own total may hold calls that are in the traces but have no price here.
+export const NO_CALLS = noCall => 'with no calls in the traces' + (noCall.some(x => x.unpriced) ? ', or no price' : '')
+const lost = (noCall, how, slice) => { const cost = sum(noCall, x => x.cost); return cost > 0 && `Not counted: ${slice ? 'up to ' : ''}${how.of(cost)} ${NO_CALLS(noCall)}.` }
 
 export function period(name, records, now, quota) {
   const slice = sliceOf(name, now), sides = built(records), how = units(records, sides, quota), all = overview(records, slice)
   const used = Object.keys(TOOLS).filter(t => all[t].calls.length || all[t].unpriced), room = used.length > 1 ? 3 : 6
-  const from = slice?.from ?? Math.min(...used.map(t => all[t].start)), year = new Date(from).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }
+  // All time starts at the first call, also when no call has a price.
+  const from = slice?.from ?? used.flatMap(t => [all[t].start, ...sides[t].incomplete.noPrice.map(c => c.time ?? Infinity)]).reduce((a, b) => Math.min(a, b), now), year = new Date(from).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }
   const title = { today: 'Today', week: 'This week', month: 'This month', all: 'All time' }[name]
   if (!used.length) return [bold(title), `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your traces'}.`]
   const out = [bold(title) + dim(`  ${name === 'today' ? day(now) : day(from, year) + ' – ' + day(now)}. ${ruler(used.map(t => how[t]))}`)]
@@ -84,13 +87,14 @@ export function period(name, records, now, quota) {
     if (total > 0) for (const p of shown) out.push(row('  ' + cut(p.name, NAME - 4), h.of(p.cost), bar(p.cost)))
     if (projects.length > room) out.push(row('  Other projects', h.of(rest), bar(rest)))
   }
-  const last = notes(used.flatMap(t => [how.why[t], all[t].unpriced && `${TOOLS[t].name}: ${all[t].unpriced}.`, lost(sum(sides[t].incomplete.noCall.filter(x => !slice || x.time >= slice.from), x => x.cost), how[t], slice)]))
+  const last = notes(used.flatMap(t => [how.why[t], all[t].unpriced && `${TOOLS[t].name}: ${all[t].unpriced}.`, lost(sides[t].incomplete.noCall.filter(x => !slice || x.time >= slice.from), how[t], slice)]))
   return last.length ? [...out, '', ...last] : out
 }
 
 export function conversation(name, records, { r, sure }, now, quota) {
-  const tool = r.tool, sides = built(records), how = units(records, sides, quota), h = how[tool], files = sides[tool].priced.filter(c => (c.session || c.id) === (r.session || nameOf(r)))
-  const every = files.flatMap(pricedCalls).sort((a, b) => a.time - b.time), turns = new Map()
+  const tool = r.tool, sides = built(records), how = units(records, sides, quota), h = how[tool], session = r.session || nameOf(r), files = sides[tool].priced.filter(c => (c.session || c.id) === session)
+  // Calls without a price too: they can be the newest prompt, or a part of it.
+  const every = [...files.flatMap(pricedCalls), ...sides[tool].incomplete.noPrice.filter(c => c.session === session)].sort((a, b) => a.time - b.time), turns = new Map()
   for (const c of every) { const k = turnOf(c); if (k) turns.has(k) ? turns.get(k).push(c) : turns.set(k, [c]) }
   // The prompts somebody typed. In a conversation a script started, all of them.
   const main = calls => calls.filter(c => c.file === r.file), typed = [...turns.values()].filter(l => main(l).some(c => c.prompt?.from === 'you'))
@@ -98,19 +102,20 @@ export function conversation(name, records, { r, sure }, now, quota) {
   const over = l => !['', 'tool_use', 'pause_turn'].includes(main(l).at(-1).stop ?? ''), cost = l => sum(l, c => c.cost)
   const newest = asked.at(-1), waiting = name === 'last' && newest && !over(newest), calls = name === 'chat' ? every : asked.at(waiting ? -2 : -1)
   if (!calls?.length) return [waiting ? 'The first prompt of this conversation isn’t answered yet.' : 'No answered prompt in this conversation.']
-  const first = name === 'chat' ? r.start : main(calls).find(c => c.prompt)?.prompt.time ?? calls[0].time, talk = files.find(f => f.file === r.file) ?? files[0], total = cost(calls)
+  const first = name === 'chat' ? r.start : main(calls).find(c => c.prompt)?.prompt.time ?? calls[0].time, talk = files.find(f => f.file === r.file) ?? files[0] ?? calls[0], total = cost(calls)
+  const priced = calls.filter(c => c.cost != null), unpriced = calls.filter(c => c.cost == null)
   const text = name === 'chat' ? talk.title : `“${cut(main(calls).find(c => c.prompt)?.prompt.text ?? 'No text', 46)}”`
   const at = (day(first) === day(now) ? '' : day(first) + ', ') + new Date(first).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   const { name: label } = TOOLS[tool], code = CODE[tool], project = folderName(r.cwd, 'no folder')
-  const parts = calls.map(c => kinds(c, tool)), split = KINDS.map(([label, ...keys]) => [label, sum(parts, d => sum(keys, k => d[k]))]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
-  const range = h.range(total), unpriced = name === 'chat' ? sum(files, f => f.noPrice.length) : 0, own = sum(files, f => f.noCall)
+  const parts = priced.map(c => kinds(c, tool)), split = KINDS.map(([label, ...keys]) => [label, sum(parts, d => sum(keys, k => d[k]))]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+  const range = h.range(total), gone = quota ? [] : sides[tool].incomplete.noCall.filter(x => every.some(c => c.file === x.file))
   const out = [
-    bold(h.of(total)) + (range && ' ' + range) + '  ' + cut(text, 48),
-    [paint(code, label), cut(project, 20), ...(name === 'chat' ? [many(asked.length, 'prompt')] : []), many(calls.length, 'call'), (name === 'chat' ? 'since ' : 'at ') + at].join(', '),
-    '', ...split.map(([label, v]) => row(label, h.of(v), barOf(code, v / total))), '',
+    bold(priced.length ? h.of(total) : 'No price yet') + (range && ' ' + range) + '  ' + cut(text, 48),
+    [paint(code, label), cut(project, 20), ...(name === 'chat' ? [many(asked.length, 'prompt')] : []), ...(priced.length ? [many(priced.length, 'call')] : []), (name === 'chat' ? 'since ' : 'at ') + at].join(', '),
+    '', ...split.map(([label, v]) => row(label, h.of(v), barOf(code, v / total))), ...(split.length ? [''] : []),
   ]
-  return [...out, ...notes([ruler([h]) + '.', !sure && 'This is the newest conversation on this computer.', how.why[tool], waiting && `A newer prompt isn’t finished: ${h.of(cost(newest))} so far.`,
-    unpriced && many(unpriced, 'call') + ' not priced.', name === 'chat' && lost(quota ? 0 : own, h)])]
+  return [...out, ...notes([ruler([h]) + '.', !sure && 'This is the newest conversation on this computer.', how.why[tool], waiting && `A newer prompt isn’t finished${newest.some(c => c.cost != null) ? `: ${h.of(cost(newest))} so far` : ''}.`,
+    unpriced.length && unpricedWords(unpriced) + ' not priced.', name === 'chat' && lost(gone, h)])]
 }
 
 export async function print(name, quota) {

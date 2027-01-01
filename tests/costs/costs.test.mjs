@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
 import { build, price } from '../../costs/costs.mjs'
+import { overview } from '../../costs/overview/data.mjs'
+import { readClaude } from '../../read/read-claude.mjs'
 import { summary } from '../../terminal/json.mjs'
 import { list as prices } from '../../costs/prices.mjs'
 import { conversations, MODELS, read, readAll, textOf, write } from '../tools/invent.mjs'
@@ -174,4 +176,11 @@ test('A damaged trace never disappears silently and never changes another trace\
     const others = s => add(s.conversations.filter(y => y.file !== c.file), y => y.total)
     same(others(after), others(before), 'the other traces')
   }), RUNS)
+})
+
+test('A conversation without any priced call keeps its name in the list of gaps, and its own total says that it may hold that call.', () => {
+  const lines = [{ type: 'user', message: { role: 'user', content: 'Plant' } }, { type: 'assistant', requestId: 'r', message: { id: 'm', model: 'an-unknown-model', usage: { input_tokens: 5, output_tokens: 0 } } }, { type: 'cost-state', totalCostUSD: 2 }]
+  const record = readClaude(lines.map(l => JSON.stringify({ cwd: '/work/garden', ...l })).join('\n'), 'talk.jsonl')
+  assert.deepEqual(overview([record]).claude.incomplete.flatMap(g => g.items.map(x => [g.kind, x.name, x.small])), [
+    ['noCall', 'Plant', 'garden · may include 1 call without a price'], ['noPrice', 'Plant', 'garden · 1 call']])
 })

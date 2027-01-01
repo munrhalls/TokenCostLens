@@ -99,6 +99,12 @@ const follow = s => {
 }
 // A time in which this tool made no calls.
 const none = id => { const other = ever.find(t => t.id !== id && costIn(t, slice)); return el('p', 'none', `No ${NAMED[id].name} calls in this time.` + (other ? ` ${other.name} cost ${dollars(costIn(other, slice))}.` : '')) }
+// No traces of this tool at all: what to do next, and the way to the other tool if it has costs.
+const start = id => {
+  const other = ever.find(t => t.id !== id), link = other && el('a', '', `See your ${other.name} costs`)
+  if (link) link.href = '#' + other.id
+  return el('p', 'none', `${other ? `No ${NAMED[id].name} traces found. ` : ''}Use ${NAMED[id].name} in the terminal, then reload this page. `, link ?? null)
+}
 const away = () => { const band = app.querySelector('.intro, .band'); timebar.hidden = !ever.length || !!progress || !band || band.getBoundingClientRect().bottom > document.querySelector('.appbar').offsetHeight }
 addEventListener('resize', away)
 addEventListener('scroll', away, { passive: true })
@@ -172,6 +178,7 @@ function show() {
     return
   }
   const range = progress || (ever.length ? when('band', slice ? period() : `All time, ${date(Math.min(...ever.map(t => t.start)))} – ${date(Date.now())}`) : some ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}` : d?.incomplete.length ? 'No costs to add up. What was found is listed below.' : 'No traces found in ' + (folders[id] ?? []).join(' and '))
+  // Quota is worked out from all traces, so nothing is said about it before the last one.
   const why = el('a', '', 'Why no quota?')
   why.href = `/page/how.html#${id}-quota`
   why.ariaHasPopup = 'dialog'
@@ -179,11 +186,11 @@ function show() {
   const unpriced = !progress && (some || slice) && d?.unpriced
     ? el('span', 'unpriced', id === 'codex' && !slice ? d.unpriced : ` · ${d.unpriced}`)
     : null
-  const intro = el('div', 'intro', el('h1', '', tool.title), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())), some || slice ? el('div', 'range price', unit.quota ? 'Estimate from list price' : 'API list price', canQuota ? unitSwitch(!!unit.quota, setUnit) : ' · ', canQuota ? null : why) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
+  const intro = el('div', 'intro', el('h1', '', tool.title + (progress && some ? ' so far' : '')), el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'), el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())), some || slice ? el('div', 'range price', unit.quota ? 'Estimate from list price' : 'API list price', canQuota ? unitSwitch(!!unit.quota, setUnit) : progress ? null : ' · ', canQuota || progress ? null : why) : null, some && !progress ? el('div', 'checked', priceLine(id)) : null)
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
   if (rows) app.style.setProperty('--effort', rows * 60 + 'px')
-  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null, slice && !some && !d?.unpriced ? none(id) : null),
+  app.replaceChildren(el('section', 'top', intro, some ? charts(tool, d.split, terms(id)) : null, some ? effortBars(tool, d.effort) : null, slice && !some && !d?.unpriced ? none(id) : null, !progress && !slice && !some && !d?.unpriced && !d?.incomplete.length && !d?.timeless.length ? start(id) : null),
     ...(!progress && ever.some(t => t.id === id) ? [el('section', 'timeline', el('h2', '', 'Cost over time'))] : []),
     ...(some ? [section(d.spikes, id)] : []),
     ...(some ? [[`Top ${TOP} projects`, d.projects], [`Top ${TOP} conversations`, d.conversations], [`Top ${TOP} prompts`, d.prompts]].filter(([, l]) => l.length).map(([title, l]) => list(tool, title, l, d.spikes, id)) : []),

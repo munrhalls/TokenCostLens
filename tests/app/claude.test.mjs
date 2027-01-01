@@ -133,6 +133,8 @@ test('While the logs are still being read, the page says that its total is not t
   assert.equal((await page.locator('.total').innerText()).trim(), '', 'no total before it means something')
   await page.getByText('$2.00', { exact: true }).first().waitFor({ timeout: 15000 })
   assert.equal(await page.locator('.range').first().innerText(), 'Reading your traces: 2 of 3')
+  assert.equal(await page.getByText('Why no quota?').count(), 0, 'nothing about quota before every trace is read')
+  await page.getByRole('heading', { name: 'Your Claude Code costs so far' }).waitFor()
   last()
   await page.getByText(/^All time, Dec 3/).waitFor()
   assert.equal(await page.locator('.total').innerText(), '$3.00')

@@ -54,11 +54,11 @@ test('Codex --json prices active and archived calls once at the rate in effect f
   // Check all of stdout, including fields added to the summary in the future.
   assert.doesNotMatch(output, /private-prompt|private-workspace|codex-costs-/)
   const { codex } = JSON.parse(output)
-  assert.equal(codex.total, 0.18)
+  assert.equal(codex.total, 0.22)
   assert.equal(codex.found, 0.22)
-  assert.deepEqual(codex.incomplete, { total: 0.04, noCall: 0, noPrompt: 1, noPrice: 1, damaged: 0 })
+  assert.deepEqual(codex.incomplete, { total: 0, noCall: 0, noPrompt: 1, noPrice: 1, damaged: 0 })
 
-  assert.deepEqual(codex.projects.map(p => [p.name, p.total]), [['garden', 0.16], ['shop', 0.02]])
+  assert.deepEqual(codex.projects.map(p => [p.name, p.total]), [['garden', 0.16], ['No folder in the trace', 0.04], ['shop', 0.02]])
   const [garden, shop] = codex.conversations
   assert.deepEqual([garden.total, shop.total], [0.16, 0.02])
   assert.deepEqual(garden.mostExpensiveCall, { number: 2, model: 'gpt-6.3-astra', cost: 0.12 })

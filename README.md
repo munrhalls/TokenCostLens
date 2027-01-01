@@ -33,6 +33,10 @@ All pictures and amounts here are made from invented conversations.
 
 Claude Code and Codex each have their own side, with the same views.
 
+**Simple** puts today, this week and this month next to the same stretch before, in total and per prompt:
+
+![The Simple page: today against yesterday, this week against last week and this month against December, each with its total cost and its cost per prompt, and what today is made of](docs/simple.png)
+
 **Cost spikes** finds the few things that cost at least 5x the average. Each one opens in its conversation, with the prompt and the pause before it.
 
 ![Cost spikes: 3 of 51 conversations cost 68% of the total. The same total is split on four levels, projects, conversations, prompts and calls, with the biggest spikes named next to each](docs/spikes.png)

@@ -24,11 +24,12 @@ html[data-tool] {
   .period svg { display: block; width: 100%; margin-top: 8px; border-bottom: 1px solid #8c8c8c; }
   .period rect.hit { fill: transparent; }
   .period g:hover .hit { fill: #efeeec; }
-  .period .done { fill: #8c8c8c; }
-  .period .rest { fill: #d0d0d0; }
-  .period .on .done { fill: var(--band); }
-  .period .on .rest { fill: var(--tint); }
-  .period .line { white-space: nowrap; }
+  .period svg path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+  .trend { stroke-width: 2; }
+  .dot { stroke-width: 5; }
+  .period .done { stroke: #4a4a4a; }
+  .period .rest { stroke: #c4c4c4; }
+  .dot.on { stroke: var(--band); stroke-width: 10; }
   .period .each { margin-top: 12px; flex-wrap: wrap; row-gap: 0; }
   /* A narrow card has no room for a long total and its change side by side. */
   @media (width < 1200px) { .period .line:has(.sum) { display: block; } }

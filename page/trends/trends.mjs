@@ -32,18 +32,26 @@ function change(a, b) {
   return el('span', 'change', Math.abs(d) < .005 ? 'the same' : `${d > 0 ? '▲' : '▼'} ${dollars(Math.abs(d))} ${d > 0 ? 'more' : 'less'}`)
 }
 
-// One column per period, the newest on the right. The two graphs of a card share their columns.
+// One point per period, the newest on the right. The two graphs of a card share their places.
+// With `part`, the dark line is the cost up to this same point of each period and the pale line the whole of the finished ones.
 function graph(all, value, part, kind, height) {
-  const slots = KINDS[kind], W = 100 / slots, max = Math.max(...all.map(x => value(x.whole) ?? 0)) || 1, H = height - 2
+  const slots = all.length, W = 100 / slots, PAD = 6, max = Math.max(...all.map(x => value(x.whole) ?? 0)) || 1
+  const X = x => (slots - .5 - x.p.back) * W, Y = v => height - PAD - (height - 2 * PAD) * v / max
   const box = svg('svg', { viewBox: `0 0 100 ${height}`, preserveAspectRatio: 'none', height, role: 'img', 'aria-label': all.map(x => `${named(x.p)} ${value(x.whole) == null ? 'none' : dollars(value(x.whole))}`).join(', ') })
-  for (const x of all) {
-    const at = (slots - 1 - x.p.back) * W, on = x.p.back === back[kind], v = value(x.whole) ?? 0, bar = (v, cls) => svg('rect', { x: at + W * .14, width: W * .72, y: height - H * v / max, height: H * v / max, class: cls })
-    const g = svg('g', { class: on ? 'on' : '' }, svg('rect', { x: at, width: W, y: 0, height, class: 'hit' }), bar(v, part ? 'rest' : 'done'))
-    if (part) g.append(bar(part(x), 'done'))
-    g.append(svg('title', {}, `${named(x.p)}: ${value(x.whole) == null ? 'no prompts' : dollars(v)}${x.cut ? ', from ' + x.cut : ''}`))
-    g.onclick = e => { e.stopPropagation(); back[kind] = x.p.back; chosen = kind; show() }
-    box.append(g)
+  const dot = (x, v, cls) => svg('path', { d: `M${X(x)} ${Y(v)}h0`, class: 'dot ' + cls })
+  // A period without a value breaks the line. A point with no neighbour is a dot.
+  const line = (list, of, cls) => {
+    const runs = [[]]
+    for (const x of list) of(x) == null ? runs.push([]) : runs.at(-1).push(x)
+    return runs.filter(r => r.length).map(r => r.length > 1 ? svg('path', { d: 'M' + r.map(x => `${X(x)} ${Y(of(x))}`).join('L'), class: 'trend ' + cls }) : dot(r[0], of(r[0]), cls))
   }
+  const whole = x => value(x.whole), hits = all.map(x => {
+    const g = svg('g', {}, svg('rect', { x: X(x) - W / 2, width: W, y: 0, height, class: 'hit' }), svg('title', {}, `${named(x.p)}: ${whole(x) == null ? 'no prompts' : dollars(whole(x))}${x.cut ? ', from ' + x.cut : ''}`))
+    g.onclick = e => { e.stopPropagation(); back[kind] = x.p.back; chosen = kind; show() }
+    return g
+  })
+  const on = all.find(x => x.p.back === back[kind])
+  box.append(...hits, ...(part ? line(all.filter(x => x.p.back), whole, 'rest') : []), ...line(all, part ?? whole, 'done'), ...(on && whole(on) != null ? [dot(on, whole(on), 'on')] : []))
   return box
 }
 
@@ -63,7 +71,7 @@ function card(kind, d) {
   if (p.back) last.onclick = e => { e.stopPropagation(); back[kind] = 0; chosen = kind; show() }
   const e = el('section', 'period', el('div', 'line', pick, than),
     el('div', 'line', el('div', 'sum', dollars(a.cost)), b && change(a.cost, b.cost)),
-    graph(all, x => x.cost, p.back ? null : x => x.part.cost, kind, 64),
+    graph(all, x => x.cost, x => x.part.cost, kind, 64),
     el('div', 'line each', el('span', '', el('b', '', a.each == null ? '–' : dollars(a.each)), ' per prompt'), b && change(a.each, b.each)),
     el('div', 'count', `${many(a.prompts, 'prompt')}${b ? `, ${n(b.prompts)} before` : ''}`),
     graph(all, x => x.each, null, kind, 40),
@@ -100,7 +108,7 @@ function anatomy(id, { p, a, b }) {
 const meaning = [
   ['More or less', 'A day, week or month that still runs is compared with the one before up to the same point. A finished one is compared with the whole one before.'],
   ['Cost per prompt', 'The whole cost divided by the prompts you typed. Messages from agents and automatic ones add cost, but are not counted as prompts.'],
-  ['Graphs', 'One column per day, week or month; click one to see it. In the cost graph the dark part is the cost up to this same point, the pale part is what came after.'],
+  ['Graphs', 'One point per day, week or month; click one to see it. In the cost graph the dark line is the cost up to this same point of each, the pale line the whole cost of the finished ones.'],
   ['Amounts', 'API list price, as on the Costs page.'],
 ]
 const head = id => titled(`${NAMES[id]}: more or less than before?`, meaning, 'h1')

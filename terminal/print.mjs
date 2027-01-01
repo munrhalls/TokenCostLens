@@ -31,8 +31,21 @@ export async function read(pick) {
   return records
 }
 
-// The conversation this runs in, else the newest one that somebody typed in.
-async function current() {
+// The prompts of a conversation, oldest first, each with its calls. `done`: the newest one that is answered, `waiting`: a newer one that isn't.
+function promptsOf(side, session, file) {
+  const files = side.priced.filter(c => (c.session || c.id) === session)
+  // Calls without a price too: they can be the newest prompt, or a part of it.
+  const every = [...files.flatMap(pricedCalls), ...side.incomplete.noPrice.filter(c => c.session === session)].sort((a, b) => a.time - b.time), turns = new Map()
+  for (const c of every) { const k = turnOf(c); if (k) turns.has(k) ? turns.get(k).push(c) : turns.set(k, [c]) }
+  // The prompts somebody typed. In a conversation a script started, all of them.
+  const main = calls => calls.filter(c => c.file === file), typed = [...turns.values()].filter(l => main(l).some(c => c.prompt?.from === 'you'))
+  const asked = typed.length ? typed : [...turns.values()].filter(l => main(l).length)
+  const newest = asked.at(-1), waiting = newest && ['', 'tool_use', 'pause_turn'].includes(main(newest).at(-1).stop ?? '') ? newest : null
+  return { files, every, main, asked, waiting, done: asked.at(waiting ? -2 : -1) }
+}
+
+// The conversation this runs in, else the newest one that somebody typed in. For last, the newest one with an answer.
+async function current(name) {
   const ids = [process.env.CLAUDE_CODE_SESSION_ID, process.env.CODEX_THREAD_ID].filter(Boolean)
   for (const id of ids) {
     const [r] = await read(files => files.filter(f => nameOf(f) === id || f.tool === 'codex' && nameOf(f).endsWith(id)))
@@ -40,10 +53,14 @@ async function current() {
   }
   let files
   await read(all => { files = all.filter(f => talkOf(f) === nameOf(f)); return [] })
+  let unanswered
   for (const f of files) {
     const [r] = await read(() => [f])
-    if (r.calls.length && r.prompts.some(p => p.from === 'you')) return { r, sure: false }
+    if (!r.calls.length || !r.prompts.some(p => p.from === 'you')) continue
+    if (name !== 'last' || promptsOf(built([r])[r.tool], r.session || nameOf(r), r.file).done) return { r, sure: false, skipped: !!unanswered }
+    unanswered ??= { r, sure: false }
   }
+  return unanswered
 }
 
 // How the amounts of each tool are written, and why a tool has no quota units.
@@ -91,16 +108,10 @@ export function period(name, records, now, quota) {
   return last.length ? [...out, '', ...last] : out
 }
 
-export function conversation(name, records, { r, sure }, now, quota) {
-  const tool = r.tool, sides = built(records), how = units(records, sides, quota), h = how[tool], session = r.session || nameOf(r), files = sides[tool].priced.filter(c => (c.session || c.id) === session)
-  // Calls without a price too: they can be the newest prompt, or a part of it.
-  const every = [...files.flatMap(pricedCalls), ...sides[tool].incomplete.noPrice.filter(c => c.session === session)].sort((a, b) => a.time - b.time), turns = new Map()
-  for (const c of every) { const k = turnOf(c); if (k) turns.has(k) ? turns.get(k).push(c) : turns.set(k, [c]) }
-  // The prompts somebody typed. In a conversation a script started, all of them.
-  const main = calls => calls.filter(c => c.file === r.file), typed = [...turns.values()].filter(l => main(l).some(c => c.prompt?.from === 'you'))
-  const asked = typed.length ? typed : [...turns.values()].filter(l => main(l).length)
-  const over = l => !['', 'tool_use', 'pause_turn'].includes(main(l).at(-1).stop ?? ''), cost = l => sum(l, c => c.cost)
-  const newest = asked.at(-1), waiting = name === 'last' && newest && !over(newest), calls = name === 'chat' ? every : asked.at(waiting ? -2 : -1)
+export function conversation(name, records, { r, sure, skipped }, now, quota) {
+  const tool = r.tool, sides = built(records), how = units(records, sides, quota), h = how[tool], session = r.session || nameOf(r)
+  const { files, every, main, asked, waiting: newest, done } = promptsOf(sides[tool], session, r.file), cost = l => sum(l, c => c.cost)
+  const waiting = name === 'last' && newest, calls = name === 'chat' ? every : done
   if (!calls?.length) return [waiting ? 'The first prompt of this conversation isn’t answered yet.' : 'No answered prompt in this conversation.']
   const first = name === 'chat' ? r.start : main(calls).find(c => c.prompt)?.prompt.time ?? calls[0].time, talk = files.find(f => f.file === r.file) ?? files[0] ?? calls[0], total = cost(calls)
   const priced = calls.filter(c => c.cost != null), unpriced = calls.filter(c => c.cost == null)
@@ -114,12 +125,12 @@ export function conversation(name, records, { r, sure }, now, quota) {
     [paint(code, label), cut(project, 20), ...(name === 'chat' ? [many(asked.length, 'prompt')] : []), ...(priced.length ? [many(priced.length, 'call')] : []), (name === 'chat' ? 'since ' : 'at ') + at].join(', '),
     '', ...split.map(([label, v]) => row(label, h.of(v), barOf(code, v / total))), ...(split.length ? [''] : []),
   ]
-  return [...out, ...notes([ruler([h]) + '.', !sure && 'This is the newest conversation on this computer.', how.why[tool], waiting && `A newer prompt isn’t finished${newest.some(c => c.cost != null) ? `: ${h.of(cost(newest))} so far` : ''}.`,
+  return [...out, ...notes([ruler([h]) + '.', !sure && (skipped ? 'A newer conversation isn’t answered yet.' : 'This is the newest conversation on this computer.'), how.why[tool], waiting && `A newer prompt isn’t finished${newest.some(c => c.cost != null) ? `: ${h.of(cost(newest))} so far` : ''}.`,
     unpriced.length && unpricedWords(unpriced) + ' not priced.', name === 'chat' && lost(gone, h)])]
 }
 
 export async function print(name, quota) {
-  const now = Date.now(), newest = refresh(), here = ['last', 'chat'].includes(name) ? await current() : null
+  const now = Date.now(), newest = refresh(), here = ['last', 'chat'].includes(name) ? await current(name) : null
   if (here === undefined) return console.log('No Claude Code or Codex conversation in your traces.')
   // Quota units need every limit hit there was, so then every trace is read.
   const from = quota || name === 'all' ? -Infinity : here ? here.r.start : sliceOf(name, now).from, records = await read(changedSince(from))

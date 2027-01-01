@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
-import { build, price } from '../costs.mjs'
+import { build, price } from '../costs/costs.mjs'
 import { summary } from '../json.mjs'
-import { list as prices } from '../prices.mjs'
+import { list as prices } from '../costs/prices.mjs'
 import { conversations, MODELS, read, readAll, textOf, write } from './invent.mjs'
 
 const RUNS = { numRuns: 500, seed: 20261230 }

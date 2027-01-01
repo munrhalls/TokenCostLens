@@ -2,8 +2,8 @@
 // The other tests use invented logs, so they can't notice that Claude Code writes its logs in a new way. This does.
 // It prints counts only, no names or text, and sends nothing. Not part of npm test: GitHub's machines have no logs.
 import fs from 'node:fs'
-import { price } from '../costs.mjs'
-import { readTraces } from '../server.mjs'
+import { price } from '../costs/costs.mjs'
+import { readTraces } from '../read/traces.mjs'
 
 const records = []
 readTraces(line => { const r = JSON.parse(line); if (r.tool === 'claude') records.push(r) }, () => {

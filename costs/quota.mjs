@@ -1,4 +1,5 @@
-// The unit of the amounts on the Costs page: dollars, or quota units. No page access when it is loaded.
+// Turns dollars into quota units, from the limits found in the traces.
+
 // One quota unit is 1% of the 5-hour window. A trace says when that window was used up: its dollars up to then are 100 units.
 // An amount takes the median of the 3 limit hits closest to it in time, because the limits change.
 // SPREAD held 11 of 12 limit hits, each left out in turn, and 95% of 97 meter readings of one Claude Pro account, November and December 2026.
@@ -8,7 +9,6 @@ const WINDOW = 5 * 3600000, NEAR = 3
 export const WEIGHT = { chat: 1, print: 1.5, agent: 1 }
 // Without enough hits of your own: the middle of the meter readings of that Pro account, 23 to 31 December 2026.
 const PRO = 1.98
-export const unit = { quota: false, codex: null }
 
 const median = l => { const s = [...l].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2 }
 
@@ -74,32 +74,4 @@ export function convert(side, quota) {
     x.cost = from.cost * per
     x.own = from.own * per
   }
-}
-
-export const dollars = v => v > 0 && v < .005 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-export const number = v => { const d = v >= 100 || !v ? 0 : v >= 10 ? 1 : 2; return v > 0 && v < .005 ? '<0.01' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) }
-// Quota amounts stand between two invisible marks, so that their ranges can take their place without drawing the page again.
-const MARK = '\u2063', AMOUNT = /\u2063<?[\d,.]+ units\u2063+/g
-const ranges = new Map()
-export const clearRanges = () => ranges.clear()
-// Calculate the endpoints before rounding the displayed middle. Two equal labels
-// can have different ranges, so give the second one an extra invisible mark.
-export function usd(v) {
-  if (!unit.quota) return dollars(v)
-  const q = unit.codex
-  const low = q?.low ?? 1 - SPREAD, high = q?.high ?? 1 + SPREAD
-  const range = v ? `${number(v * low)}–${number(v * high)}` : '0'
-  let label = `${MARK}${number(v * (q?.per ?? 1))} units${MARK}`
-  while (ranges.has(label) && ranges.get(label) !== range) label += MARK
-  ranges.set(label, range)
-  return label
-}
-export const ranged = s => s.replace(AMOUNT, label => ranges.get(label) ?? label)
-
-// Shows the range of every amount on the page, and returns how to go back.
-export function showRanges() {
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), changed = []
-  while (walk.nextNode()) { const node = walk.currentNode, was = node.data, now = ranged(was); if (now !== was) changed.push([node, was, now]) }
-  for (const [node, , now] of changed) node.data = now
-  return () => { for (const [node, was, now] of changed) if (node.data === now) node.data = was }
 }

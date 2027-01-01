@@ -1,7 +1,7 @@
 // "Why no quota?" answered in place: a drawing in the style of the About page, over the page it was asked on.
+import { ranged } from '../../costs/amounts.mjs'
 import { openDialog } from './dialog.mjs'
 import { button, el } from './dom.mjs'
-import { showRanges } from './unit.mjs'
 
 const drawingFor = codex => `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. ${codex ? 'Account usage does not tell us how much quota each conversation used.' : 'These logs don’t show a reached limit yet, so there is no quota for each conversation.'}">
 <defs><marker id="quota-tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -54,4 +54,12 @@ export function unitBar(leave, explain) {
   bar.hidden = true
   document.body.append(bar)
   return bar
+}
+
+// Shows the range of every amount on the page, and returns how to go back.
+function showRanges() {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), changed = []
+  while (walk.nextNode()) { const node = walk.currentNode, was = node.data, now = ranged(was); if (now !== was) changed.push([node, was, now]) }
+  for (const [node, , now] of changed) node.data = now
+  return () => { for (const [node, was, now] of changed) if (node.data === now) node.data = was }
 }

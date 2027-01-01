@@ -1,5 +1,5 @@
 // Turns the app's records into what the Costs page draws. Every dollar comes from build() in costs.mjs.
-import { build, KINDS as TOKENS, sum } from '../../costs.mjs'
+import { build, KINDS as TOKENS, sum } from './costs.mjs'
 import { spikesOf } from './spikes-data.mjs'
 
 const KINDS = ['read', 'write', 'exp5m', 'exp1h', 'input', 'resent', 'output', 'search']

@@ -4,15 +4,15 @@
 
 | Changed | Run | It protects |
 |---|---|---|
-| `costs.mjs`, a price, `json.mjs` | `costs` | tokens x list price, every total = its parts, no call twice, damaged lines listed |
-| `prices.json`, `prices.mjs`, `.github/read-prices.mjs` | `prices`, `costs` | a new price never changes an earlier call; an odd price page changes nothing |
-| `read-claude.mjs` | `claude-prompts`, `claude-page` | which lines are prompts; every Claude Code amount on the page |
-| `read-codex.mjs` | `codex`, `effort`, `costs`, `browser` | Codex's own forms; effort per turn; every Codex amount down to its call |
-| `server.mjs`, `start.mjs`, `json.mjs`, `prices.mjs` | `claude-app` | only this computer can open the app; `--json` and its privacy; an unreadable or half-read log, or old prices, never look fine |
+| `costs/costs.mjs`, a price, `json.mjs` | `costs` | tokens x list price, every total = its parts, no call twice, damaged lines listed |
+| `prices.json`, `costs/prices.mjs`, `.github/read-prices.mjs` | `prices`, `costs` | a new price never changes an earlier call; an odd price page changes nothing |
+| `read/read-claude.mjs` | `claude-prompts`, `claude-page` | which lines are prompts; every Claude Code amount on the page |
+| `read/read-codex.mjs` | `codex`, `effort`, `costs`, `browser` | Codex's own forms; effort per turn; every Codex amount down to its call |
+| `server.mjs`, `start.mjs`, `json.mjs`, `costs/prices.mjs` | `claude-app` | only this computer can open the app; `--json` and its privacy; an unreadable or half-read log, or old prices, never look fine |
 | `print.mjs`, `start.mjs` | `print` | each print's amounts, which prompt is the last answered one, copied calls, no titles in the period prints |
-| `read-claude.mjs`, a price, or a new version of Claude Code | `npm run check-logs` | the app against Claude Code's own totals, on your own logs. Prints counts only; not on GitHub |
-| `page/overview/spikes-data.mjs` | `spikes` | which items are spikes, what stands beside them |
-| `page/overview/time.mjs`, the slice in `data.mjs` | `time` | parts of the time add up to the whole; a call keeps its number and prompt; clicks on the strip |
+| `read/read-claude.mjs`, a price, or a new version of Claude Code | `npm run check-logs` | the app against Claude Code's own totals, on your own logs. Prints counts only; not on GitHub |
+| `costs/spikes-data.mjs` | `spikes` | which items are spikes, what stands beside them |
+| `page/overview/time.mjs`, the slice in `costs/data.mjs` | `time` | parts of the time add up to the whole; a call keeps its number and prompt; clicks on the strip |
 | `page/`, `server.mjs` | `claude-page`, `spikes-page`, `browser` | amounts as shown, clicks, nothing sent out |
 
 - Expected amounts are typed in by hand or summed in the test, never taken from the app's own sums.

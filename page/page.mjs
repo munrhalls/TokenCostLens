@@ -1,4 +1,5 @@
-import { build, KINDS, PRICE_PAGE, SEARCH_FEE, sum } from '../costs.mjs'
+// The older screens: every amount of both tools, from the total down to one call.
+import { build, KINDS, PRICE_PAGE, SEARCH_FEE, sum } from '../costs/costs.mjs'
 
 const NAME = { claude: 'Claude Code', codex: 'Codex' }
 const FIELD = {

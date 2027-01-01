@@ -8,7 +8,7 @@ const NEWEST = process.env.TOKENCOSTLENS_PRICES ?? 'https://raw.githubuserconten
 
 // The list that came with the app, until refresh() gets a newer one. `fresh`: the last refresh worked.
 // In the browser this module is one line that the server writes: the list as it is now.
-export const list = { ...JSON.parse(fs.readFileSync(new URL('prices.json', import.meta.url), 'utf8')), fresh: false }
+export const list = { ...JSON.parse(fs.readFileSync(new URL('../prices.json', import.meta.url), 'utf8')), fresh: false }
 
 const rate = v => v === null || (Number.isFinite(v) && v >= 0)
 export function valid(l) {

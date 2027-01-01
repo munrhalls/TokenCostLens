@@ -45,10 +45,8 @@
     "server.mjs",
     "json.mjs",
     "print.mjs",
-    "read-claude.mjs",
-    "read-codex.mjs",
-    "costs.mjs",
-    "prices.mjs",
+    "read/",
+    "costs/",
     "prices.json",
     "llms.txt",
     "page/"

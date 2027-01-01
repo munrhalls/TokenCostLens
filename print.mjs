@@ -1,10 +1,11 @@
 // The costs as text in the terminal: tcl today, last and so on. Every amount comes from the code behind the Costs page.
 import path from 'node:path'
-import { sum } from './costs.mjs'
-import { built, kinds, overview } from './page/overview/data.mjs'
-import { codexQuota, convert, dollars, number, quotaOf, SPREAD } from './page/overview/unit.mjs'
-import { list as prices, refresh } from './prices.mjs'
-import { claudePlan, readTraces } from './server.mjs'
+import { sum } from './costs/costs.mjs'
+import { built, kinds, overview } from './costs/data.mjs'
+import { codexQuota, convert, quotaOf, SPREAD } from './costs/quota.mjs'
+import { dollars, number } from './costs/amounts.mjs'
+import { list as prices, refresh } from './costs/prices.mjs'
+import { claudePlan, readTraces } from './read/traces.mjs'
 
 const TOOLS = { claude: ['Claude Code', '38;5;173'], codex: ['Codex', '38;5;75'] }
 const KINDS = [['Output', 'output'], ['Cache write', 'write'], ['Cache rewrite', 'exp5m', 'exp1h'], ['Cache read', 'read'], ['Input', 'input'], ['Re-sent input', 'resent'], ['Web search', 'search']]

@@ -1,5 +1,5 @@
 // Reads the text of one Codex CLI trace into the same simple record as read-claude.mjs. No file access here.
-import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './read-claude.mjs'
+import { between, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './lines.mjs'
 
 export function readCodex(text, file) {
   const readings = [], calls = new Map(), prompts = [], damaged = [], tools = new Map(), efforts = new Map()

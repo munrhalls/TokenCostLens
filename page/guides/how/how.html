@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>How it works · TokenCostLens</title>
-<meta name="description" content="How TokenCostLens works out what Claude Code and Codex used: tokens in your logs times the list price, and the estimated share of your 5-hour limit.">
+<meta name="description" content="How TokenCostLens works out what Claude Code and Codex used: the tokens in your traces times the official price, and the estimated share of your 5-hour limit.">
 <link rel="canonical" href="https://tokencostlens.com/how">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="how.css">
@@ -19,11 +19,29 @@
 </div></header>
 <main class="col">
 <div class="side" data-for="claude">
-<h1>Where the dollar amounts come from</h1>
-<p class="lead">Claude Code keeps a log on your computer, with the number of tokens in each call to the AI model. TokenCostLens multiplies them by Anthropic’s list price.</p>
+<h1>How your costs are worked out</h1>
+<p class="lead">Claude Code writes down the tokens of each call to the AI model, in a file on your computer. TokenCostLens multiplies them by Anthropic’s official price. You can check every amount yourself.</p>
+<div class="flow">
+<div><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M14 5h26l12 12v42H14z"/><path d="M40 5v12h12M23 29h20M23 39h20M23 49h12"/></svg><b>Your tokens</b><span>from your computer</span></div><span class="sign" aria-hidden="true">×</span>
+<div><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M6 34V10h24l28 28-24 24z"/><circle cx="18" cy="22" r="4"/></svg><b>Official price</b><span>from Anthropic</span></div><span class="sign" aria-hidden="true">=</span>
+<div><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path class="full" d="M8 30h11v28H8zM27 8h11v50H27zM46 40h11v18H46z"/></svg><b>Your costs</b><span>down to each call</span></div>
+</div>
+
+<p class="part">The basics</p>
+<section>
+<h2><span class="n">1</span>Claude Code writes down every call</h2>
+<p>Each prompt you send leads to one or more calls to the AI model. Each call leaves its token counts in a file called a trace.</p>
+<figure class="trace"><figcaption>~/.claude/projects/garden/5f2c….jsonl</figcaption><pre tabindex="0">{"type":"assistant","timestamp":"2026-12-30T14:02:11Z","message":{"model":"claude-opus-5-6",
+ "usage":{"cache_read_input_tokens":<b>150000</b>,"ephemeral_5m_input_tokens":<b>10000</b>,
+          "input_tokens":<b>5000</b>,"output_tokens":<b>2000</b>}}}</pre></figure>
+<p class="note">One call, shortened. All amounts on this page are example data.</p>
+</section>
+<section>
+<h2><span class="n">2</span>Its tokens are multiplied by the official price</h2>
+<p>Each kind of token has its own price, on <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener noreferrer">Anthropic’s price list</a>.</p>
 <table>
 <caption>One call to Claude Opus 5.6, with example data</caption>
-<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the log</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
+<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the trace</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
 <tbody>
 <tr><th scope="row">Cache read<small>Earlier conversation, read again at a low price</small></th><td>150,000<small><code>cache_read_input_tokens</code></small></td><td><i>×</i>$0.20</td><td><i>=</i>$0.03</td></tr>
 <tr><th scope="row">Cache write<small>Stored for the next calls, here for 5 minutes</small></th><td>10,000<small><code>ephemeral_5m_input_tokens</code></small></td><td><i>×</i>$5.00</td><td><i>=</i>$0.05</td></tr>
@@ -32,42 +50,66 @@
 </tbody>
 <tfoot><tr><th scope="row" colspan="2">This call</th><td colspan="2">$0.14</td></tr></tfoot>
 </table>
+</section>
 <section>
-<h2>Calls add up to your total</h2>
-<ol class="up"><li><span>This call</span><b>$0.14</b></li><li><span>Its prompt</span><b>$1.06</b></li><li><span>Its conversation</span><b>$9.80</b></li><li><span>Its project</span><b>$41.50</b></li><li><span>Your total</span><b>$163.20</b></li></ol>
+<h2><span class="n">3</span>Calls add up to your total</h2>
+<p>The colored part of each bar is the amount above it.</p>
+<ol class="up">
+<li><span>This call</span><div class="bar" style="--f:100.0%"></div><b>$0.14</b></li>
+<li class="join" aria-hidden="true"><i style="--f:13.2%"></i></li><li><span>Its prompt</span><div class="bar" style="--f:13.2%"></div><b>$1.06</b></li>
+<li class="join" aria-hidden="true"><i style="--f:10.8%"></i></li><li><span>Its conversation</span><div class="bar" style="--f:10.8%"></div><b>$9.80</b></li>
+<li class="join" aria-hidden="true"><i style="--f:23.6%"></i></li><li><span>Its project</span><div class="bar" style="--f:23.6%"></div><b>$41.50</b></li>
+<li class="join" aria-hidden="true"><i style="--f:25.4%"></i></li><li><span>Your total</span><div class="bar" style="--f:25.4%"></div><b>$163.20</b></li>
+</ol>
+</section>
+
+<p class="part">What it means for you</p>
+<section>
+<h2><span class="n">4</span>Is this what I paid?</h2>
+<div class="two cards">
+<div><h3>On a subscription: no</h3><p>You pay a fixed price. The dollars show what the same tokens would cost through Anthropic’s API, so you can see what used the most.</p></div>
+<div><h3>With an API key: an estimate</h3><p>The dollars are the list price, so your bill can differ, for example by a discount or tax.</p></div>
+</div>
+<details><summary>Which day’s price is used</summary><p>Each call keeps the list price of its own time. Prices are checked daily, and a new price only counts for calls after it. Calls before <span class="read">27 December 2026</span> use the prices of that day.</p></details>
 </section>
 <section id="claude-quota">
-<h2>How much of my quota did each conversation use?</h2>
-<p>The Costs page can estimate it. Switch from Dollars to <b>Quota units</b>: 1 unit is 1% of your 5-hour window.</p>
-<p>The logs don’t give the quota of a call. They do show when you reached the limit, and by then all 100 units were used. That gives the units for $1, and each amount uses the median of the 3 such moments closest to it in time. <code>claude -p</code> counts 1.5 times.</p>
-<p><b>It is an estimate, with a range of ±55%.</b> The range was tested on one Claude Pro account. Use outside these logs, such as claude.ai, can’t be seen, and the weekly limit is not covered.</p>
-<p>You can switch once your logs show one reached limit. On Claude Pro you always can: below three, a rate measured on another Pro account is used.</p>
+<h2><span class="n">5</span>How much of my limit did a conversation use?</h2>
+<p>On the Costs page, switch from Dollars to <b>Quota units</b>. 1 unit is 1% of your 5-hour window. The conversation above, $9.80, used about <b>20 units</b>:</p>
+<svg class="window" viewBox="0 0 960 112" role="img" aria-label="A 5-hour window as 100 units. The example conversation used about 20, and between 9 and 30."><g><rect x="0.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="9.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="19.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="28.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="38.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="48.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="57.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="67.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="76.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="86.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="96.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="105.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="115.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="124.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="134.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="144.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="153.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="163.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="172.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="182.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="192.0" width="7.6" height="44" rx="1.5"/><rect x="201.6" width="7.6" height="44" rx="1.5"/><rect x="211.2" width="7.6" height="44" rx="1.5"/><rect x="220.8" width="7.6" height="44" rx="1.5"/><rect x="230.4" width="7.6" height="44" rx="1.5"/><rect x="240.0" width="7.6" height="44" rx="1.5"/><rect x="249.6" width="7.6" height="44" rx="1.5"/><rect x="259.2" width="7.6" height="44" rx="1.5"/><rect x="268.8" width="7.6" height="44" rx="1.5"/><rect x="278.4" width="7.6" height="44" rx="1.5"/><rect x="288.0" width="7.6" height="44" rx="1.5"/><rect x="297.6" width="7.6" height="44" rx="1.5"/><rect x="307.2" width="7.6" height="44" rx="1.5"/><rect x="316.8" width="7.6" height="44" rx="1.5"/><rect x="326.4" width="7.6" height="44" rx="1.5"/><rect x="336.0" width="7.6" height="44" rx="1.5"/><rect x="345.6" width="7.6" height="44" rx="1.5"/><rect x="355.2" width="7.6" height="44" rx="1.5"/><rect x="364.8" width="7.6" height="44" rx="1.5"/><rect x="374.4" width="7.6" height="44" rx="1.5"/><rect x="384.0" width="7.6" height="44" rx="1.5"/><rect x="393.6" width="7.6" height="44" rx="1.5"/><rect x="403.2" width="7.6" height="44" rx="1.5"/><rect x="412.8" width="7.6" height="44" rx="1.5"/><rect x="422.4" width="7.6" height="44" rx="1.5"/><rect x="432.0" width="7.6" height="44" rx="1.5"/><rect x="441.6" width="7.6" height="44" rx="1.5"/><rect x="451.2" width="7.6" height="44" rx="1.5"/><rect x="460.8" width="7.6" height="44" rx="1.5"/><rect x="470.4" width="7.6" height="44" rx="1.5"/><rect x="480.0" width="7.6" height="44" rx="1.5"/><rect x="489.6" width="7.6" height="44" rx="1.5"/><rect x="499.2" width="7.6" height="44" rx="1.5"/><rect x="508.8" width="7.6" height="44" rx="1.5"/><rect x="518.4" width="7.6" height="44" rx="1.5"/><rect x="528.0" width="7.6" height="44" rx="1.5"/><rect x="537.6" width="7.6" height="44" rx="1.5"/><rect x="547.2" width="7.6" height="44" rx="1.5"/><rect x="556.8" width="7.6" height="44" rx="1.5"/><rect x="566.4" width="7.6" height="44" rx="1.5"/><rect x="576.0" width="7.6" height="44" rx="1.5"/><rect x="585.6" width="7.6" height="44" rx="1.5"/><rect x="595.2" width="7.6" height="44" rx="1.5"/><rect x="604.8" width="7.6" height="44" rx="1.5"/><rect x="614.4" width="7.6" height="44" rx="1.5"/><rect x="624.0" width="7.6" height="44" rx="1.5"/><rect x="633.6" width="7.6" height="44" rx="1.5"/><rect x="643.2" width="7.6" height="44" rx="1.5"/><rect x="652.8" width="7.6" height="44" rx="1.5"/><rect x="662.4" width="7.6" height="44" rx="1.5"/><rect x="672.0" width="7.6" height="44" rx="1.5"/><rect x="681.6" width="7.6" height="44" rx="1.5"/><rect x="691.2" width="7.6" height="44" rx="1.5"/><rect x="700.8" width="7.6" height="44" rx="1.5"/><rect x="710.4" width="7.6" height="44" rx="1.5"/><rect x="720.0" width="7.6" height="44" rx="1.5"/><rect x="729.6" width="7.6" height="44" rx="1.5"/><rect x="739.2" width="7.6" height="44" rx="1.5"/><rect x="748.8" width="7.6" height="44" rx="1.5"/><rect x="758.4" width="7.6" height="44" rx="1.5"/><rect x="768.0" width="7.6" height="44" rx="1.5"/><rect x="777.6" width="7.6" height="44" rx="1.5"/><rect x="787.2" width="7.6" height="44" rx="1.5"/><rect x="796.8" width="7.6" height="44" rx="1.5"/><rect x="806.4" width="7.6" height="44" rx="1.5"/><rect x="816.0" width="7.6" height="44" rx="1.5"/><rect x="825.6" width="7.6" height="44" rx="1.5"/><rect x="835.2" width="7.6" height="44" rx="1.5"/><rect x="844.8" width="7.6" height="44" rx="1.5"/><rect x="854.4" width="7.6" height="44" rx="1.5"/><rect x="864.0" width="7.6" height="44" rx="1.5"/><rect x="873.6" width="7.6" height="44" rx="1.5"/><rect x="883.2" width="7.6" height="44" rx="1.5"/><rect x="892.8" width="7.6" height="44" rx="1.5"/><rect x="902.4" width="7.6" height="44" rx="1.5"/><rect x="912.0" width="7.6" height="44" rx="1.5"/><rect x="921.6" width="7.6" height="44" rx="1.5"/><rect x="931.2" width="7.6" height="44" rx="1.5"/><rect x="940.8" width="7.6" height="44" rx="1.5"/><rect x="950.4" width="7.6" height="44" rx="1.5"/></g><path class="range" d="M84 58v14M84 65H292M292 58v14"/><text x="84" y="100">Between 9 and 30 units</text><text x="958" y="100" text-anchor="end">100 units: the limit</text></svg>
+<p><b>It is an estimate, so it has a range:</b> ±55%.</p>
+</section>
+
+<p class="part">In depth</p>
+<section>
+<h2><span class="n">6</span>How the limit is estimated</h2>
+<p>The traces don’t give the quota of a call. They do show when you reached the limit, and by then all 100 units were used. That gives the units for $1.</p>
+<div class="chain"><div class="box"><b>$50</b><span>used when you reached the limit</span></div><span class="sign" aria-hidden="true">=</span><div class="box"><b>100 units</b><span>the whole 5-hour window</span></div><span class="sign" aria-hidden="true">→</span><div class="box"><b>2 units</b><span>for each $1</span></div></div>
+<details><summary>The exact rules, and what they can’t see</summary><ul>
+<li>Each amount uses the median of the 3 reached limits closest to it in time. <code>claude -p</code> counts 1.5 times.</li>
+<li>The ±55% was tested on one Claude Pro account. It held 11 of 12 reached limits.</li>
+<li>Use outside these traces, such as claude.ai, can’t be seen. The weekly limit is not covered.</li>
+<li>You can switch once your traces show one reached limit. On Claude Pro you always can: below three, a rate measured on another Pro account is used.</li>
+</ul></details>
 </section>
 <section>
-<h2>Is this what I paid?</h2>
-<p><b>On a subscription, no.</b> The dollars estimate what the same tokens would cost at Anthropic’s API list prices.</p>
-<p><b>With an API key, your bill can differ.</b> Each call keeps the list price of its own time. Prices are checked daily, and a new price only counts for calls after it. Calls before <span class="read">27 December 2026</span> use the prices of that day.</p>
-</section>
-<section>
-<h2>Is anything missing or counted twice?</h2>
+<h2><span class="n">7</span>Is anything missing or counted twice?</h2>
 <div class="two">
-<div><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second log</li><li>Subagents, with the prompt that started them</li><li>Web searches, $0.01 each</li></ul></div>
-<div><h3>Not in your total</h3><ul><li>Calls to a model without a public price</li><li>Costs in Claude Code’s own total that have no call in the log</li><li>Lines of a log that are damaged</li></ul></div>
+<div class="in"><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second trace</li><li>Subagents, with the prompt that started them</li><li>Web searches, $0.01 each</li></ul></div>
+<div class="out"><h3>Not in your total</h3><ul><li>Calls to a model without a public price</li><li>Costs in Claude Code’s own total that have no call in the trace</li><li>Damaged lines of a trace</li></ul></div>
 </div>
-<p>They are listed under Incomplete traces on the Costs page, each with its reason. One exception: when a conversation continues an earlier one, Claude Code’s own total may include the earlier cost, so it is not compared.</p>
+<p>What is not in your total is listed under Incomplete traces on the Costs page, each with its reason. One exception: when a conversation continues an earlier one, Claude Code’s own total may include the earlier cost, so it is not compared.</p>
 </section>
 <section>
-<h2>How can I trust these numbers?</h2>
-<p><b>You can check any call yourself.</b> On the Costs page, click a conversation or a prompt, then <b>Check this number</b>. You see this same table for your call, and its line in your log.</p>
-<p>The prices are on <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener noreferrer">Anthropic’s price list</a>. The logs are in <code>~/.claude/projects</code>.</p>
+<h2><span class="n">8</span>Check any amount yourself</h2>
+<div class="chain"><div class="box"><b>A conversation</b><span>click it on the Costs page</span></div><span class="sign" aria-hidden="true">→</span><div class="box"><b>One call</b><span>with the prompt behind it</span></div><span class="sign" aria-hidden="true">→</span><div class="box"><b>Check this number</b><span>the same sum as in step 2, and the line in your trace</span></div></div>
 <details>
 <summary>How the numbers are tested</summary>
 <ul>
 <li><b>Prices.</b> The first price of every Claude model was typed in a second time from Anthropic’s page, and the two lists must match. A program reads later changes from the page. It stops if the page looks different, and a new price must not change an earlier call.</li>
 <li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
-<li><b>The Costs page.</b> It is opened in a real browser with invented logs, and its amounts must match sums made by hand.</li>
+<li><b>The Costs page.</b> It is opened in a real browser with invented traces, and its amounts must match sums made by hand.</li>
 <li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
-<li><b>What tests can’t show</b> is whether a log is complete. So the app compares your calls with the total Claude Code itself wrote, and lists the difference as “Calls missing from the trace” under Incomplete traces.</li>
+<li><b>What tests can’t show</b> is whether a trace is complete. So the app compares your calls with the total Claude Code itself wrote, and lists the difference as “Calls missing from the trace” under Incomplete traces.</li>
 </ul>
 <p>The tests run on GitHub for every change. <a href="https://github.com/munrhalls/TokenCostLens/tree/main/tests" target="_blank" rel="noopener noreferrer">Read the tests</a>.</p>
 </details>
@@ -75,54 +117,95 @@
 </section>
 </div>
 <div class="side" data-for="codex">
-<h1>Where the dollar amounts come from</h1>
-<p class="lead">Codex keeps a log on your computer, with the number of tokens in each call to the AI model. TokenCostLens multiplies them by OpenAI’s list price.</p>
+<h1>How your costs are worked out</h1>
+<p class="lead">Codex writes down the tokens of each call to the AI model, in a file on your computer. TokenCostLens multiplies them by OpenAI’s official price. You can check every amount yourself.</p>
+<div class="flow">
+<div><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M14 5h26l12 12v42H14z"/><path d="M40 5v12h12M23 29h20M23 39h20M23 49h12"/></svg><b>Your tokens</b><span>from your computer</span></div><span class="sign" aria-hidden="true">×</span>
+<div><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M6 34V10h24l28 28-24 24z"/><circle cx="18" cy="22" r="4"/></svg><b>Official price</b><span>from OpenAI</span></div><span class="sign" aria-hidden="true">=</span>
+<div><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path class="full" d="M8 30h11v28H8zM27 8h11v50H27zM46 40h11v18H46z"/></svg><b>Your costs</b><span>down to each call</span></div>
+</div>
+
+<p class="part">The basics</p>
+<section>
+<h2><span class="n">1</span>Codex writes down every call</h2>
+<p>Each prompt you send leads to one or more calls to the AI model. Each call leaves its token counts in a file called a trace.</p>
+<figure class="trace"><figcaption>~/.codex/sessions/2026/12/30/rollout-….jsonl</figcaption><pre tabindex="0">{"timestamp":"2026-12-30T14:02:11Z","type":"event_msg","payload":{"type":"token_count","info":{
+ "last_token_usage":{"input_tokens":<b>160000</b>,"cached_input_tokens":<b>150000</b>,
+                     "cache_write_input_tokens":<b>0</b>,"output_tokens":<b>2000</b>}}}}</pre></figure>
+<p class="note">One call, shortened. All amounts on this page are example data.</p>
+</section>
+<section>
+<h2><span class="n">2</span>Its tokens are multiplied by the official price</h2>
+<p>Each kind of token has its own price, on <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">OpenAI’s price list</a>.</p>
 <table>
 <caption>One call to GPT-6.3 Astra, with example data</caption>
-<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the log</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
+<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the trace</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
 <tbody>
 <tr><th scope="row">Cache read<small>Earlier conversation, read again at a low price</small></th><td>150,000<small><code>cached_input_tokens</code></small></td><td><i>×</i>$0.40</td><td><i>=</i>$0.06</td></tr>
-<tr><th scope="row">Cache write<small>For the next calls. 0 in every log I read</small></th><td>0<small><code>cache_write_input_tokens</code></small></td><td><i>×</i>$10.00</td><td><i>=</i>$0.00</td></tr>
+<tr><th scope="row">Cache write<small>For the next calls. 0 in every trace I read</small></th><td>0<small><code>cache_write_input_tokens</code></small></td><td><i>×</i>$10.00</td><td><i>=</i>$0.00</td></tr>
 <tr><th scope="row">Input<small>Text sent without the cache</small></th><td>10,000<small><code>input_tokens: 160,000 − 150,000 cached</code></small></td><td><i>×</i>$8.00</td><td><i>=</i>$0.08</td></tr>
 <tr><th scope="row">Output<small>What the model wrote, its thinking included</small></th><td>2,000<small><code>output_tokens</code></small></td><td><i>×</i>$40.00</td><td><i>=</i>$0.08</td></tr>
 </tbody>
 <tfoot><tr><th scope="row" colspan="2">This call</th><td colspan="2">$0.22</td></tr></tfoot>
 </table>
+</section>
 <section>
-<h2>Calls add up to your total</h2>
-<ol class="up"><li><span>This call</span><b>$0.22</b></li><li><span>Its prompt</span><b>$1.54</b></li><li><span>Its conversation</span><b>$12.30</b></li><li><span>Its project</span><b>$52.80</b></li><li><span>Your total</span><b>$187.40</b></li></ol>
+<h2><span class="n">3</span>Calls add up to your total</h2>
+<p>The colored part of each bar is the amount above it.</p>
+<ol class="up">
+<li><span>This call</span><div class="bar" style="--f:100.0%"></div><b>$0.22</b></li>
+<li class="join" aria-hidden="true"><i style="--f:14.3%"></i></li><li><span>Its prompt</span><div class="bar" style="--f:14.3%"></div><b>$1.54</b></li>
+<li class="join" aria-hidden="true"><i style="--f:12.5%"></i></li><li><span>Its conversation</span><div class="bar" style="--f:12.5%"></div><b>$12.30</b></li>
+<li class="join" aria-hidden="true"><i style="--f:23.3%"></i></li><li><span>Its project</span><div class="bar" style="--f:23.3%"></div><b>$52.80</b></li>
+<li class="join" aria-hidden="true"><i style="--f:28.2%"></i></li><li><span>Your total</span><div class="bar" style="--f:28.2%"></div><b>$187.40</b></li>
+</ol>
+</section>
+
+<p class="part">What it means for you</p>
+<section>
+<h2><span class="n">4</span>Is this what I paid?</h2>
+<div class="two cards">
+<div><h3>On a subscription: no</h3><p>You pay a fixed price. The dollars show what the same tokens would cost through OpenAI’s API, so you can see what used the most.</p></div>
+<div><h3>With an API key: an estimate</h3><p>The dollars are the list price, so your bill can differ, for example by a discount or tax.</p></div>
+</div>
+<details><summary>Which day’s price is used</summary><p>Each call keeps the list price of its own time. Prices are checked daily, and a new price only counts for calls after it. Calls before <span class="read">27 December 2026</span> use the prices of that day.</p></details>
 </section>
 <section id="codex-quota">
-<h2>How much of my quota did each conversation use?</h2>
-<p>The Costs page can estimate it. Switch from Dollars to <b>Quota units</b>: 1 unit is 1% of your 5-hour window.</p>
-<p>Codex records how much of your account’s limit is used, but not by which conversation. The rise in each window, divided by the dollars of its calls, gives the units for $1. Each amount uses the median of your windows.</p>
-<p><b>It is an estimate.</b> Its range goes from your lowest window to your highest. Use on another computer can’t be seen, and the weekly limit is not covered.</p>
-<p>You can switch once your logs hold three 5-hour windows on one plan in which usage rose by at least 10 percentage points.</p>
+<h2><span class="n">5</span>How much of my limit did a conversation use?</h2>
+<p>On the Costs page, switch from Dollars to <b>Quota units</b>. 1 unit is 1% of your 5-hour window. The conversation above, $12.30, used about <b>25 units</b>:</p>
+<svg class="window" viewBox="0 0 960 112" role="img" aria-label="A 5-hour window as 100 units. The example conversation used about 25, and between 20 and 31."><g><rect x="0.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="9.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="19.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="28.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="38.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="48.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="57.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="67.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="76.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="86.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="96.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="105.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="115.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="124.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="134.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="144.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="153.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="163.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="172.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="182.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="192.0" width="7.6" height="44" rx="1.5" class="on"/><rect x="201.6" width="7.6" height="44" rx="1.5" class="on"/><rect x="211.2" width="7.6" height="44" rx="1.5" class="on"/><rect x="220.8" width="7.6" height="44" rx="1.5" class="on"/><rect x="230.4" width="7.6" height="44" rx="1.5" class="on"/><rect x="240.0" width="7.6" height="44" rx="1.5"/><rect x="249.6" width="7.6" height="44" rx="1.5"/><rect x="259.2" width="7.6" height="44" rx="1.5"/><rect x="268.8" width="7.6" height="44" rx="1.5"/><rect x="278.4" width="7.6" height="44" rx="1.5"/><rect x="288.0" width="7.6" height="44" rx="1.5"/><rect x="297.6" width="7.6" height="44" rx="1.5"/><rect x="307.2" width="7.6" height="44" rx="1.5"/><rect x="316.8" width="7.6" height="44" rx="1.5"/><rect x="326.4" width="7.6" height="44" rx="1.5"/><rect x="336.0" width="7.6" height="44" rx="1.5"/><rect x="345.6" width="7.6" height="44" rx="1.5"/><rect x="355.2" width="7.6" height="44" rx="1.5"/><rect x="364.8" width="7.6" height="44" rx="1.5"/><rect x="374.4" width="7.6" height="44" rx="1.5"/><rect x="384.0" width="7.6" height="44" rx="1.5"/><rect x="393.6" width="7.6" height="44" rx="1.5"/><rect x="403.2" width="7.6" height="44" rx="1.5"/><rect x="412.8" width="7.6" height="44" rx="1.5"/><rect x="422.4" width="7.6" height="44" rx="1.5"/><rect x="432.0" width="7.6" height="44" rx="1.5"/><rect x="441.6" width="7.6" height="44" rx="1.5"/><rect x="451.2" width="7.6" height="44" rx="1.5"/><rect x="460.8" width="7.6" height="44" rx="1.5"/><rect x="470.4" width="7.6" height="44" rx="1.5"/><rect x="480.0" width="7.6" height="44" rx="1.5"/><rect x="489.6" width="7.6" height="44" rx="1.5"/><rect x="499.2" width="7.6" height="44" rx="1.5"/><rect x="508.8" width="7.6" height="44" rx="1.5"/><rect x="518.4" width="7.6" height="44" rx="1.5"/><rect x="528.0" width="7.6" height="44" rx="1.5"/><rect x="537.6" width="7.6" height="44" rx="1.5"/><rect x="547.2" width="7.6" height="44" rx="1.5"/><rect x="556.8" width="7.6" height="44" rx="1.5"/><rect x="566.4" width="7.6" height="44" rx="1.5"/><rect x="576.0" width="7.6" height="44" rx="1.5"/><rect x="585.6" width="7.6" height="44" rx="1.5"/><rect x="595.2" width="7.6" height="44" rx="1.5"/><rect x="604.8" width="7.6" height="44" rx="1.5"/><rect x="614.4" width="7.6" height="44" rx="1.5"/><rect x="624.0" width="7.6" height="44" rx="1.5"/><rect x="633.6" width="7.6" height="44" rx="1.5"/><rect x="643.2" width="7.6" height="44" rx="1.5"/><rect x="652.8" width="7.6" height="44" rx="1.5"/><rect x="662.4" width="7.6" height="44" rx="1.5"/><rect x="672.0" width="7.6" height="44" rx="1.5"/><rect x="681.6" width="7.6" height="44" rx="1.5"/><rect x="691.2" width="7.6" height="44" rx="1.5"/><rect x="700.8" width="7.6" height="44" rx="1.5"/><rect x="710.4" width="7.6" height="44" rx="1.5"/><rect x="720.0" width="7.6" height="44" rx="1.5"/><rect x="729.6" width="7.6" height="44" rx="1.5"/><rect x="739.2" width="7.6" height="44" rx="1.5"/><rect x="748.8" width="7.6" height="44" rx="1.5"/><rect x="758.4" width="7.6" height="44" rx="1.5"/><rect x="768.0" width="7.6" height="44" rx="1.5"/><rect x="777.6" width="7.6" height="44" rx="1.5"/><rect x="787.2" width="7.6" height="44" rx="1.5"/><rect x="796.8" width="7.6" height="44" rx="1.5"/><rect x="806.4" width="7.6" height="44" rx="1.5"/><rect x="816.0" width="7.6" height="44" rx="1.5"/><rect x="825.6" width="7.6" height="44" rx="1.5"/><rect x="835.2" width="7.6" height="44" rx="1.5"/><rect x="844.8" width="7.6" height="44" rx="1.5"/><rect x="854.4" width="7.6" height="44" rx="1.5"/><rect x="864.0" width="7.6" height="44" rx="1.5"/><rect x="873.6" width="7.6" height="44" rx="1.5"/><rect x="883.2" width="7.6" height="44" rx="1.5"/><rect x="892.8" width="7.6" height="44" rx="1.5"/><rect x="902.4" width="7.6" height="44" rx="1.5"/><rect x="912.0" width="7.6" height="44" rx="1.5"/><rect x="921.6" width="7.6" height="44" rx="1.5"/><rect x="931.2" width="7.6" height="44" rx="1.5"/><rect x="940.8" width="7.6" height="44" rx="1.5"/><rect x="950.4" width="7.6" height="44" rx="1.5"/></g><path class="range" d="M189 58v14M189 65H296M296 58v14"/><text x="189" y="100">Between 20 and 31 units</text><text x="958" y="100" text-anchor="end">100 units: the limit</text></svg>
+<p><b>It is an estimate, so it has a range:</b> from your lowest window to your highest.</p>
+</section>
+
+<p class="part">In depth</p>
+<section>
+<h2><span class="n">6</span>How the limit is estimated</h2>
+<p>Codex records how much of your limit is used, but not by which conversation. The rise in a window, divided by the dollars of its calls, gives the units for $1.</p>
+<div class="chain"><div class="box"><b>$20</b><span>of calls in one window</span></div><span class="sign" aria-hidden="true">=</span><div class="box"><b>40 units</b><span>usage rose from 10% to 50%</span></div><span class="sign" aria-hidden="true">→</span><div class="box"><b>2 units</b><span>for each $1</span></div></div>
+<details><summary>The exact rules, and what they can’t see</summary><ul>
+<li>Each amount uses the median of your windows. The range goes from your lowest window to your highest. Here they gave 1.6 and 2.5 units for $1.</li>
+<li>Use on another computer can’t be seen. The weekly limit is not covered.</li>
+<li>You can switch once your traces hold three 5-hour windows on one plan in which usage rose by at least 10 percentage points.</li>
+</ul></details>
 </section>
 <section>
-<h2>Is this what I paid?</h2>
-<p><b>On a subscription, no.</b> The dollars estimate what the same tokens would cost at OpenAI’s API list prices.</p>
-<p><b>With an API key, your bill can differ.</b> Each call keeps the list price of its own time. Prices are checked daily, and a new price only counts for calls after it. Calls before <span class="read">27 December 2026</span> use the prices of that day.</p>
-</section>
-<section>
-<h2>Is anything missing or counted twice?</h2>
+<h2><span class="n">7</span>Is anything missing or counted twice?</h2>
 <div class="two">
-<div><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second log</li><li>Subagents, with the conversation that started them</li><li>Calls whose prompt Codex encrypted</li></ul></div>
-<div><h3>Not in your total</h3><ul><li>Calls to a model without a public price, such as Codex’s own reviewer</li><li>Web searches: OpenAI’s list price is $0.01 each</li><li>Lines of a log that are damaged</li></ul></div>
+<div class="in"><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second trace</li><li>Subagents, with the conversation that started them</li><li>Calls whose prompt Codex encrypted</li></ul></div>
+<div class="out"><h3>Not in your total</h3><ul><li>Calls to a model without a public price, such as Codex’s own reviewer</li><li>Web searches: OpenAI’s list price is $0.01 each</li><li>Damaged lines of a trace</li></ul></div>
 </div>
 <p>All but the web searches are listed under Incomplete traces on the Costs page, each with its reason.</p>
 </section>
 <section>
-<h2>How can I trust these numbers?</h2>
-<p><b>You can check any call yourself.</b> On the Costs page, click a conversation or a prompt, then <b>Check this number</b>. You see this same table for your call, and its line in your log.</p>
-<p>The prices are on <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">OpenAI’s price list</a>. The logs are in <code>~/.codex/sessions</code>.</p>
+<h2><span class="n">8</span>Check any amount yourself</h2>
+<div class="chain"><div class="box"><b>A conversation</b><span>click it on the Costs page</span></div><span class="sign" aria-hidden="true">→</span><div class="box"><b>One call</b><span>with the prompt behind it</span></div><span class="sign" aria-hidden="true">→</span><div class="box"><b>Check this number</b><span>the same sum as in step 2, and the line in your trace</span></div></div>
 <details>
 <summary>How the numbers are tested</summary>
 <ul>
 <li><b>Prices.</b> The prices of six Codex models were typed in a second time from OpenAI’s page, and every test call must cost the same with both. A program reads later changes from the page. It stops if the page looks different, and a new price must not change an earlier call.</li>
 <li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
 <li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
-<li><b>What tests can’t show</b> is whether a log is complete. Codex writes no total in dollars, so there is nothing to compare your calls with.</li>
+<li><b>What tests can’t show</b> is whether a trace is complete. Codex writes no total in dollars, so there is nothing to compare your calls with.</li>
 </ul>
 <p>The tests run on GitHub for every change. <a href="https://github.com/munrhalls/TokenCostLens/tree/main/tests" target="_blank" rel="noopener noreferrer">Read the tests</a>.</p>
 </details>

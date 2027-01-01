@@ -1,9 +1,9 @@
 /* The How it works page. Black like the website's first page; in the app, white like the Costs page. Sizes: title 36, headings and amounts 24, text 18. */
 @font-face { font-family: Jost; src: url(jost.woff2) format('woff2'); font-weight: 300 500; size-adjust: 108%; }
 @font-face { font-family: Jost; src: url(jost-bold.woff2) format('woff2'); font-weight: 700; size-adjust: 108%; }
-:root { --bg: #000; --ink: #fff; --mute: #b4b4b4; --line: #3a3a3a; --band: #a8431c; --here: #dd8058; --col: 960px; --go: #fff; --on-go: #000; }
+:root { --bg: #000; --ink: #fff; --mute: #b4b4b4; --line: #3a3a3a; --band: #a8431c; --here: #dd8058; --col: 960px; --go: #fff; --on-go: #000; --fill: #3a3a3a; }
 [data-tool=codex] { --band: #2f36c9; --here: #7a9dff; }
-.app { --here: var(--band) !important; --bg: #fff; --ink: #191919; --mute: #555; --line: #d0d0d0; --col: 1072px; --go: #191919; --on-go: #fff; }
+.app { --here: var(--band) !important; --bg: #fff; --ink: #191919; --mute: #555; --line: #d0d0d0; --col: 1072px; --go: #191919; --on-go: #fff; --fill: #dedede; }
 .app[data-tool=codex] { --band: #222a5e; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.45 Jost, system-ui, sans-serif; font-synthesis: none; }
 .col { width: min(var(--col), calc(100vw - 96px)); margin: 0 auto; }
@@ -33,7 +33,8 @@ p { max-width: 44em; margin: 16px 0 0; }
 h2 + p { margin: 0; }
 code { font: .85em ui-monospace, monospace; }
 .app section:target { scroll-margin-top: 76px; }
-section { margin-top: 48px; padding-top: 48px; border-top: 1px solid var(--line); }
+section { margin-top: 56px; }
+.part + section { margin-top: 32px; }
 
 /* One call, from its token counts to its dollars. */
 table { width: 100%; table-layout: fixed; margin-top: 32px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -54,18 +55,53 @@ tfoot td { border-radius: 0 10px 10px 0; font-size: 36px; line-height: 1.1; }
 
 tbody::after { content: ''; display: block; height: 8px; }
 
-/* The same call inside its prompt, conversation, project and the total. */
-.up { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; }
-.up li { position: relative; }
-.up li + li::before { content: '→'; position: absolute; right: calc(100% + 24px); bottom: 0; font-size: 24px; line-height: 1.3; color: var(--mute); }
-.up span { display: block; color: var(--mute); }
-.up b { font-size: 24px; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.up li:first-child b { color: var(--here); }
+/* The same call inside its prompt, conversation, project and the total. Each bar is a whole, its colored part is the bar above. */
+.up { margin: 24px 0 0; padding: 0; list-style: none; }
+.up li { display: grid; grid-template-columns: 160px 1fr 110px; align-items: center; gap: 16px; margin: 0; }
+.up b { font-size: 24px; line-height: 1.3; text-align: right; font-variant-numeric: tabular-nums; }
+.bar { height: 30px; border-radius: 3px; background: linear-gradient(90deg, var(--band) var(--f), var(--fill) 0); }
+.join i { grid-column: 2; height: 22px; margin: 0; background: var(--band); opacity: .28; clip-path: polygon(0 0, 100% 0, var(--f) 100%, 0 100%); }
 
+/* The whole page in one picture. */
+.flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; margin-top: 40px; padding: 32px 24px; border: 1px solid var(--line); border-radius: 10px; text-align: center; }
+.flow b { display: block; margin-top: 12px; font-size: 24px; line-height: 1.3; }
+.flow div > span, .box span, .note { color: var(--mute); }
+.flow svg { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.flow .full { fill: var(--here); stroke: none; }
+.sign { font-size: 24px; line-height: 1; color: var(--mute); }
+
+/* Three parts, from basic to advanced, and numbered steps in them. */
+.part { max-width: none; margin-top: 72px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-weight: 700; }
+.n { display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: 12px; border-radius: 50%; background: var(--go); color: var(--on-go); font-size: 18px; line-height: 1; vertical-align: 2px; }
+
+.trace { margin: 24px 0 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.trace figcaption { padding: 8px 20px; border-bottom: 1px solid var(--line); color: var(--mute); font: 15px ui-monospace, monospace; }
+.trace pre { margin: 0; padding: 20px; overflow-x: auto; color: var(--mute); font: 15px/1.9 ui-monospace, monospace; }
+.trace b { padding: 2px 6px; border-radius: 4px; background: var(--band); color: #fff; }
+
+/* A 5-hour window as 100 units. */
+.window { display: block; width: 100%; margin-top: 24px; overflow: visible; font-size: 18px; }
+.window rect { fill: var(--fill); }
+.window .on { fill: var(--here); }
+.window text { fill: var(--ink); }
+.window .range { fill: none; stroke: var(--ink); stroke-width: 2; }
+
+.chain { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 16px; margin-top: 24px; }
+.box { align-self: stretch; padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; }
+.box b { display: block; font-size: 24px; line-height: 1.3; }
+.box span { display: block; margin-top: 4px; }
+
+.cards { gap: 24px !important; }
+.cards > div { padding: 20px 24px; border: 1px solid var(--line); border-radius: 10px; }
+.cards p { margin: 0; }
+.in ul, .out ul { padding: 0; list-style: none; }
+.in li, .out li { position: relative; padding-left: 32px; }
+.in li::before, .out li::before { position: absolute; left: 0; font-weight: 700; }
+.in li::before { content: '✓'; color: var(--here); }
+.out li::before { content: '–'; color: var(--mute); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
 ul { margin: 0; padding-left: 20px; }
 li + li { margin-top: 6px; }
-.up li { margin: 0; }
 /* The longer answer, for whoever doubts the short one. */
 details { max-width: 44em; margin-top: 16px; }
 summary { width: fit-content; font-weight: 500; cursor: pointer; }
@@ -90,8 +126,11 @@ details ul { margin-top: 16px; }
   tbody th, tbody td:nth-child(2) { grid-column: 1 / -1; text-align: left; }
   tbody td:nth-child(3) { text-align: left; }
   tfoot tr { display: flex; justify-content: space-between; align-items: center; border-radius: 10px; background: var(--band); }
-  .up { flex-direction: column; gap: 12px; }
-  .up li { display: flex; justify-content: space-between; }
-  .up li + li::before { content: none; }
+  .up li { grid-template-columns: 1fr auto; }
+  .up .bar { grid-column: 1 / -1; grid-row: 2; }
+  .join { display: none !important; }
+  .flow, .chain { grid-template-columns: 1fr; gap: 12px; }
+  .sign { text-align: center; }
+  .box { text-align: center; }
   .two { grid-template-columns: 1fr; gap: 24px; }
 }

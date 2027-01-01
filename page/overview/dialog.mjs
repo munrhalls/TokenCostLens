@@ -1,5 +1,5 @@
 // A window over the page. Close, Escape or a click beside it closes it, and it leaves the way it came.
-import { el } from './spikes.mjs'
+import { el } from './dom.mjs'
 
 export function openDialog(kind, title, ...inside) {
   const close = el('button', 'pill', 'Close'), name = el('h2', '', title), box = el('dialog', 'window ' + kind, el('div', 'inner', el('div', 'top-line', name, close), ...inside))

@@ -1,6 +1,6 @@
 // "Why no quota?" answered in place: a drawing in the style of the About page, over the page it was asked on.
 import { openDialog } from './dialog.mjs'
-import { button, el } from './spikes.mjs'
+import { button, el } from './dom.mjs'
 import { showRanges } from './unit.mjs'
 
 const drawingFor = codex => `<svg viewBox="0 0 680 324" role="img" aria-label="The logs hold the tokens of each call. Times the list price, they give dollars for each conversation. ${codex ? 'Account usage does not tell us how much quota each conversation used.' : 'These logs don’t show a reached limit yet, so there is no quota for each conversation.'}">

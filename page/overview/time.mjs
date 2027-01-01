@@ -1,6 +1,6 @@
 // The time slice: one for both tools. A strip of days, and of hours once one or two days are chosen.
 // Click a column for that day, drag for a range, pull an end to change it.
-import { el } from '/page/overview/spikes.mjs'
+import { el } from '/page/overview/dom.mjs'
 import { dollars, unit, usd } from '/page/overview/unit.mjs'
 
 const dayOf = (t, add = 0) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime() }

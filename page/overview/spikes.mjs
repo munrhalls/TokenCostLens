@@ -2,18 +2,15 @@
 import { KINDS as TOKENS, PRICE_PAGE, SEARCH_FEE } from '../../costs.mjs'
 import { isCut, wholePrompt } from '../../read-claude.mjs'
 
+import { button, el, pct } from './dom.mjs'
 import { explainLine } from './explain.mjs'
 import { bring, hold } from './smooth.mjs'
 import { unit, usd } from './unit.mjs'
 
-export const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null)); return e }
-export { usd }
-export const pct = (v, t) => { const p = 100 * v / t; return v > 0 && p < .05 ? '<0.1%' : v > 0 ? (p > 99.95 ? '100' : p.toFixed(1)) + '%' : '0%' }
 const n = v => v.toLocaleString('en-US')
 const many = (v, word) => `${n(v)} ${word}${v === 1 ? '' : 's'}`
 const date = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-export const button = (text, click) => { const b = el('button', 'pill', text); b.type = 'button'; b.onclick = click; return b }
 const RED = '#9e1030' // the three biggest, on every screen
 const HUE = { claude: '#a8431c', codex: '#222a5e' }
 export const detailsUrl = (tool, word, spike) => `#${tool}/${word}${spike == null ? '' : '/' + (spike + 1)}`

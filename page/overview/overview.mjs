@@ -5,8 +5,9 @@ import { gaps } from '/page/overview/gaps.mjs'
 import { bring, smooth, smoothClicks } from '/page/overview/smooth.mjs'
 import { showQuota, unitBar, unitSwitch } from '/page/overview/quota.mjs'
 import { costIn, date, named, strip } from '/page/overview/time.mjs'
-import { clearRanges, codexQuota, convert, dollars, quotaOf, unit } from '/page/overview/unit.mjs'
-import { details, detailsUrl, el, LEVEL, pct, projectView, section, talkView, terms, titled, usd } from '/page/overview/spikes.mjs'
+import { clearRanges, codexQuota, convert, dollars, quotaOf, unit, usd } from '/page/overview/unit.mjs'
+import { el, pct } from '/page/overview/dom.mjs'
+import { details, detailsUrl, LEVEL, projectView, section, talkView, terms, titled } from '/page/overview/spikes.mjs'
 
 // The Costs page: one screen per tool.
 // Data: { total, start, end, unpriced?, split, effort, projects, conversations, prompts }. A split is dollars by model, then by kind of cost; effort is a split per level.

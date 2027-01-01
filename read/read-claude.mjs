@@ -18,7 +18,7 @@ export function readClaude(text, file) {
   const calls = new Map(), prompts = [], damaged = [], tools = new Map(), asked = new Map(), searched = new Map(), done = new Map()
   let before = [], custom = '', auto = '', cwd = '', session = '', start = null, end = null, own = null, lastUsed = -1
   // Older versions write a subagent's lines into the same file, so each side keeps its own last prompt.
-  let latest = [-1, -1], mainBefore = -1
+  let latest = [-1, -1], mainBefore = -1, queued = 0
 
   eachLine(text, damaged, (d, line) => {
     const m = d.message && typeof d.message === 'object' ? d.message : {}, time = timeOf(d), side = d.isSidechain ? 1 : 0
@@ -36,6 +36,9 @@ export function readClaude(text, file) {
     const limit = d.quotaLimits ?? d.apiErrorParams?.rate_limit_info
     if (limit?.status === 'rejected' && limit.rateLimitType === 'five_hour' && limit.resetsAt > 0 && time) hits.push({ time, reset: limit.resetsAt * 1000 })
     if (d.subtype === 'compact_boundary') before.push({ line, text: 'The conversation was compacted' })
+
+    // What you send while Claude works is written as an attachment, not as a prompt.
+    if (!side && d.attachment?.type === 'queued_command' && d.attachment.origin?.kind === 'human') queued++
 
     if (m.usage && m.model !== '<synthetic>') {
       const u = m.usage, c = u.cache_creation, key = m.id ? m.id + ' ' + (d.requestId ?? '') : null, old = calls.get(key)
@@ -56,8 +59,9 @@ export function readClaude(text, file) {
       if (old) Object.assign(old, now)
       else {
         lastUsed = Math.max(lastUsed, latest[side])
-        calls.set(key ?? line, { ...now, time, prompt: latest[side], main: side ? latest[0] : undefined, ...between(before) })
+        calls.set(key ?? line, { ...now, time, prompt: latest[side], main: side ? latest[0] : undefined, ...(!side && queued ? { queued } : {}), ...between(before) })
         before = []
+        if (!side) queued = 0
       }
     } else if (d.type === 'user') {
       const results = blocks(m.content).filter(b => b.type === 'tool_result')

@@ -164,7 +164,7 @@ function anatomy(id, { p, a, b, other, until }) {
 const meaning = id => [
   ['More or less', 'A day, week or month that still runs is compared with the one before up to the same point. A finished one is compared with the whole one before.'],
   ['Cost per prompt', id === 'codex' ? 'The whole cost divided by the prompts you typed, also those you sent while Codex was working. Your answers to its questions and messages from agents add cost, but are not counted as prompts.'
-    : 'The whole cost divided by the prompts you typed. Messages from agents and automatic ones add cost, but are not counted as prompts.'],
+    : 'The whole cost divided by the prompts you typed, also those you sent while Claude was working. Messages from agents and automatic ones add cost, but are not counted as prompts.'],
   ['Graphs', 'A day is drawn by 4 hours, a week by its days, a month by its weeks, counted from the 1st. The coloured line is the chosen one, the grey line the one before. Dashed: not finished yet. Click a day of a week to see it.'],
   ['What it is made of', 'The pies show how the cost was shared out; both are equally big, whatever the total. The bars share one scale, so a bar twice as long is twice the cost, now or before.'],
   ['Amounts', 'API list price, as on the Costs page. Calls not priced: their model has no published price, so no amount here has them.'],

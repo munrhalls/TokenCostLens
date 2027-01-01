@@ -12,9 +12,10 @@ let sides = null, records = [], chosen = null, newest = 'claude', progress = 'Re
 
 const say = (t, how) => new Date(t).toLocaleDateString('en-US', how)
 const short = t => say(t, { month: 'short', day: 'numeric' })
+const week = (a, b) => `${short(a)}–${new Date(a).getMonth() === new Date(b).getMonth() ? new Date(b).getDate() : short(b)}`
 const clock = new Date(now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 const named = p => p.back === 0 ? { day: 'Today', week: 'This week', month: 'This month' }[p.kind]
-  : p.kind === 'month' ? say(p.from, { month: 'long' }) : p.kind === 'week' ? `Week of ${short(p.from)}` : p.back === 1 ? 'Yesterday' : say(p.from, { weekday: 'short', month: 'short', day: 'numeric' })
+  : p.kind === 'month' ? say(p.from, { month: 'long' }) : p.kind === 'week' ? week(p.from, p.to - 1) : p.back === 1 ? 'Yesterday' : say(p.from, { weekday: 'short', month: 'short', day: 'numeric' })
 // What a period is compared with. One that still runs: the one before, up to the same point.
 const before = p => {
   const prev = period(p.kind, now, p.back + 1), end = samePoint(prev, now) - 1, day = t => say(t, { weekday: 'short' })
@@ -66,7 +67,7 @@ function card(kind, d) {
     el('div', 'line each', el('span', '', el('b', '', a.each == null ? '–' : dollars(a.each)), ' per prompt'), b && change(a.each, b.each)),
     el('div', 'count', `${many(a.prompts, 'prompt')}${b ? `, ${n(b.prompts)} before` : ''}`),
     graph(all, x => x.each, null, kind, 40),
-    el('div', 'axis', el('span', '', all.length > 1 ? named(all[0].p).replace('Week of ', '') : ''), last))
+    el('div', 'axis', el('span', '', all.length > 1 ? named(all[0].p) : ''), last))
   e.classList.toggle('on', chosen === kind)
   e.onclick = () => { chosen = kind; show() }
   return { e, p, a, b }

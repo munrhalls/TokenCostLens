@@ -78,7 +78,6 @@
 .biggest .cost { margin-bottom: 16px; }
 .typical { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 24px; margin-top: 32px; }
 .typical .facts { grid-template-columns: 330px minmax(0, 1fr); align-content: start; }
-.dash { margin-left: auto; color: #555; }
 /* Kinds of spikes: the approved list, one bar per kind */
 .sorts { margin-top: 32px; }
 .sort { display: grid; grid-template-columns: 430px minmax(0, 1fr) 12px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 12px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 6px; cursor: pointer; }

@@ -103,14 +103,14 @@ function column(kind, d) {
     box('Total cost', [named(p), dollars(a.cost)], [until, missing ?? dollars(b.cost)], b && change(a.cost, b.cost), draw(m => m.cost), axis()),
     box('Cost per prompt', [named(p), a.each == null ? '–' : dollars(a.each), many(a.prompts, 'prompt')], [until, missing ?? (b.each == null ? '–' : dollars(b.each)), b && many(b.prompts, 'prompt')], b && change(a.each, b.each), draw(m => m.each), axis()))
   e.classList.toggle('now', kind === 'day' && !p.back)
-  e.classList.toggle('far', p.back > 1)
+  e.classList.toggle('far', p.back > (kind === 'week' ? 0 : 1))
   e.classList.toggle('on', chosen === kind)
   e.onclick = () => { chosen = kind; show() }
-  return { e, p, a, b }
+  return { e, p, a, b, other, until }
 }
 
-// Three lists with the same row: name, dollars, and how much that changed.
-function anatomy(id, { p, a, b }) {
+// Three lists with the same row: name, its dollars now, its dollars before. Both bars of a list share one scale.
+function anatomy(id, { p, a, b, other, until }) {
   const tool = TOOLS[id], total = split => has => Object.entries(split).filter(([m]) => has(m)).reduce((t, [, k]) => t + Object.values(k).reduce((x, y) => x + y, 0), 0)
   const kind = (s, keys) => Object.values(s.split).reduce((t, m) => t + keys.reduce((x, k) => x + (m[k] ?? 0), 0), 0)
   const union = Object.fromEntries([...Object.entries(b?.split ?? {}), ...Object.entries(a.split)])
@@ -120,16 +120,16 @@ function anatomy(id, { p, a, b }) {
     ['Thinking effort', levels.map(k => [LEVELS[k] ?? (k || 'Not recorded'), a.effort[k] ?? 0, b?.effort[k] ?? 0])],
     ['Cache and output', tool.rows.map(([name, ...keys]) => [name, kind(a, keys), b ? kind(b, keys) : 0])],
   ]
-  const delta = (x, y) => { const d = x - y; return Math.abs(d) < .005 ? '=' : (d > 0 ? '+' : '−') + dollars(Math.abs(d)) }
+  // The head of a narrow column: a short name. The whole one stands beside the title, with the calls.
+  const head = x => p.kind === 'month' ? say(x.from, { month: 'short' }) : x.back > 1 || p.back ? short(x.from) : x.back ? { day: 'Yesterday', week: 'Last week' }[p.kind] : named(x)
+  const key = (cls, name, calls) => el('span', 'key2 ' + cls, el('i'), name + ' ', el('b', '', many(calls, 'call')))
+  const cell = (cls, v, max) => { const bar = el('i'); bar.style.width = v ? `max(2px, ${100 * v / max}%)` : '0'; return el('div', 'cell ' + cls, bar, el('span', '', dollars(v))) }
   return el('section', b ? 'anatomy' : 'anatomy alone',
-    el('div', 'line', el('h2', '', `${named(p)}: what it is made of`), el('p', '', el('b', '', many(a.calls, 'call')), b ? `, ${n(b.calls)} ${p.back ? 'the ' + p.kind + ' before' : before(p)}` : '')),
+    el('div', 'line', el('h2', '', named(p), b && el('span', '', ' vs ' + other), ': what it is made of'), el('div', 'keys', key('this', named(p), a.calls), b && key('was', until, b.calls))),
     el('div', 'lists', ...lists.map(([title, rows]) => {
-      const used = rows.filter(r => r[1] > 0 || r[2] > 0).sort((x, y) => y[1] - x[1]), max = Math.max(...used.map(r => r[1])) || 1
-      return el('div', '', el('h3', '', title, b && used.length ? el('small', '', 'change') : null), ...used.map(([name, v, was]) => {
-        const bar = el('i')
-        bar.style.width = 100 * v / max + '%'
-        return el('div', 'part', bar, el('span', '', name), el('b', '', dollars(v)), el('small', '', b ? delta(v, was) : ''))
-      }), used.length ? null : el('p', 'change', 'No calls'))
+      const used = rows.filter(r => r[1] > 0 || r[2] > 0).sort((x, y) => y[1] - x[1] || y[2] - x[2]), max = Math.max(...used.flatMap(r => [r[1], r[2]])) || 1
+      return el('div', '', el('div', 'part', el('h3', '', title), el('span', 'head2', head(p)), b && el('span', 'head2', head(period(p.kind, now, p.back + 1)))),
+        ...used.map(([name, v, was]) => el('div', 'part', el('span', '', name), cell('this', v, max), b && cell('was', was, max))), used.length ? null : el('p', 'none2', 'No calls'))
     })))
 }
 
@@ -137,6 +137,7 @@ const meaning = [
   ['More or less', 'A day, week or month that still runs is compared with the one before up to the same point. A finished one is compared with the whole one before.'],
   ['Cost per prompt', 'The whole cost divided by the prompts you typed. Messages from agents and automatic ones add cost, but are not counted as prompts.'],
   ['Graphs', 'A day is drawn by 4 hours, a week by its days, a month by its weeks, counted from the 1st. The coloured line is the chosen one, the grey line the one before. Dashed: not finished yet. Click a day of a week to see it.'],
+  ['What it is made of', 'In each list all bars share one scale, so a bar twice as long is twice the cost, now or before.'],
   ['Amounts', 'API list price, as on the Costs page.'],
 ]
 const head = id => titled(`${NAMES[id]}: more or less than before?`, meaning, 'h1')

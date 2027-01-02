@@ -1,7 +1,16 @@
 # Tests
 
 The folders are those of the app: changed `costs/`, run `tests/costs/`. `tools/` holds helpers, no tests.
-`npm test` runs all (about 30 s, almost all of it `page/browser`). One folder: `node --test "tests/costs/**/*.test.mjs"`. All of Codex: `node --test "tests/**/codex.test.mjs"`.
+`npm test` runs all (on GitHub 41–45 s on Linux and 83–109 s on Windows, most of it `page/browser`).
+
+```bash
+# one folder
+node --test --import ./tests/tools/no-internet.mjs "tests/costs/**/*.test.mjs"
+# all of Codex
+node --test --import ./tests/tools/no-internet.mjs "tests/**/codex.test.mjs"
+```
+
+The import keeps the prices at those in the code. Without it the tests load today's list, and a price test in `app/` fails.
 
 | Changed | Run | It protects |
 |---|---|---|

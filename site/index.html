@@ -350,7 +350,7 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 </ol>
 <p class="stays"><b>Everything stays on your computer.</b> Nothing is sent out.</p>
 <p class="note">Only want a number? <code>npx tokencostlens today</code> prints today’s cost in the terminal, <code>last</code> your last prompt’s.</p>
-<p class="note">On a subscription? Switch the page from dollars to quota units: an estimate of how much of your 5-hour limit each conversation used. For Claude Code it needs a Pro plan, or one 5-hour limit reached in your logs. <a href="how#claude-quota">How it is estimated</a></p>
+<p class="note">On a subscription? Switch the page from dollars to quota units: an estimate of how much of your 5-hour limit each conversation used. For Claude Code it needs a Pro plan, or one 5-hour limit reached in your logs. <a href="claude-code-5-hour-limit">What used up my 5-hour limit?</a></p>
 <p class="note">No fabrications: incomplete logs are kept apart, for you to explore separately.</p>
 </section>
 <nav class="links" aria-label="More pages"><a href="how">How it works</a><a href="about">About</a></nav>
@@ -418,19 +418,7 @@ document.querySelector('.send').onclick = async e => {
   await navigator.clipboard.writeText(url)
   b.textContent = 'Link copied'
 }
-// Counts a visit, a copied command and a page sent to the computer: no cookie, and nothing that tells who it was. See stats/worker.mjs.
-const phone = matchMedia('(hover: none) and (pointer: coarse)').matches, noted = {}
-const from = (() => { try { return new URLSearchParams(location.search).get('utm_source') || new URL(document.referrer).hostname } catch { return '' } })()
-const count = event => {
-  if (noted[event] || navigator.webdriver) return
-  try { if (localStorage.getItem('uncounted')) return } catch {}
-  noted[event] = true
-  navigator.sendBeacon('/e', [event, phone ? 'phone' : 'computer', from.replace(/\s/g, '-')].join(' '))
-}
-// Coming back from another page here, or reloading, is the same visit.
-if (from !== location.hostname && performance.getEntriesByType('navigation')[0]?.type === 'navigate') count('visit')
-document.querySelector('.cta button').addEventListener('click', () => count('copy'))
-document.addEventListener('copy', () => { if (/npx.*tokencostlens/.test(getSelection())) count('copy') })
+import { count } from './count.js'
 document.querySelector('.send').addEventListener('click', () => count('send'))
 </script>
 </body>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>What used up my Claude Code 5-hour limit? · TokenCostLens</title>
+<meta name="description" content="See which project, conversation and prompt used up your Claude Code 5-hour limit: one command on your computer, a worked example, and the usual causes.">
+<link rel="canonical" href="https://tokencostlens.com/claude-code-5-hour-limit">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://tokencostlens.com/claude-code-5-hour-limit">
+<meta property="og:title" content="What used up my Claude Code 5-hour limit?">
+<meta property="og:description" content="See which project, conversation and prompt used it up: one command on your computer, a worked example, and the usual causes.">
+<meta property="og:image" content="https://tokencostlens.com/limit-conversations.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="about.css">
+<style>
+.cta { display: flex; align-items: center; gap: 16px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 32px 0 0; padding: 10px 10px 10px 24px; border: 1px solid #666; border-radius: 99px; }
+.cta code { font-size: 20px; }
+.cta button { padding: 8px 28px; border: 0; border-radius: 99px; background: #fff; color: #000; font: 500 18px Jost, system-ui, sans-serif; cursor: pointer; }
+.cta + p { margin-top: 12px; color: var(--mute); }
+code, pre { font-family: ui-monospace, monospace; font-size: .88em; }
+pre { max-width: 100%; box-sizing: border-box; margin: 24px 0 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; line-height: 1.5; overflow-x: auto; }
+figure { margin: 32px 0 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
+figcaption { margin-top: 12px; color: var(--mute); }
+main ol, main ul { max-width: 44em; margin: 0; padding-left: 1.3em; }
+li + li { margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; }
+thead th { color: var(--mute); }
+/* On a phone the picture keeps a size you can read, and slides sideways. */
+@media (max-width: 700px) { .pic { overflow-x: auto; border-radius: 12px; } .pic img { width: 680px; max-width: none; } }
+@media (max-width: 400px) { .cta { padding-left: 16px; gap: 10px; } .cta code { font-size: 15px; } .cta button { padding-inline: 18px; } }
+</style>
+</head>
+<body>
+<header class="appbar"><div class="col">
+<a id="home" href="./"><img src="logo.svg" alt="" width="66" height="66"><span class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></span></a>
+<nav id="menu" aria-label="Pages"><a href="how">How it works</a><a href="about">About</a></nav>
+</div></header>
+<main class="col">
+<h1>What used up my Claude Code 5-hour limit?</h1>
+<p>Often it is one long conversation: each message sends the whole conversation again, so the same question costs more the longer you have been going. Claude Code keeps a log of every call on your computer. This free command reads it and shows which project, conversation and prompt took the most:</p>
+<div class="cta"><code>npx -y tokencostlens</code><button type="button">Copy</button></div>
+<p>Paste it in a terminal on the computer where you use Claude Code. It needs Node 22 or later, and no account. Your logs stay on your computer.</p>
+<figure><div class="pic" tabindex="0"><img src="limit-conversations.png" width="2100" height="626" alt="Top conversations in quota units. Move the weather map to the new tile service: 76.7 units. Add a wish list to the book page: 13.5. Search books by author: 6.19. Make the recipe page printable: 2.34. Add a dark theme: 1.29."></div><figcaption>One used-up limit, with example data. 1 unit is 1% of the 5-hour window, so one of these five conversations took about 77% of it.</figcaption></figure>
+<section>
+<h2>Find it in your own logs</h2>
+<ol>
+<li>Run the command. A page opens in your browser.</li>
+<li>At the top, switch from <b>Dollars</b> to <b>Quota units</b>.</li>
+<li>Under <b>Cost over time</b>, choose <b>Today</b>. To see only the 5-hour window, drag across its hours.</li>
+<li>Look at <b>Top 25 projects</b>, <b>conversations</b> and <b>prompts</b>. Click one to open it, down to each call.</li>
+</ol>
+<figure><div class="pic" tabindex="0"><img src="limit-prompts.png" width="2100" height="602" loading="lazy" alt="Top prompts in quota units. Now run the whole test suite and fix what fails: 26.4 units. Fix the tiles that load twice when you zoom: 24.0. Load only the tiles you can see: 16.8. Move the weather map to the new tile service: 9.53. Add a wish list to the book page: 8.26."></div><figcaption>The prompts of the same window. The four biggest all belong to that one conversation.</figcaption></figure>
+<p>Or stay in the terminal:</p>
+<pre tabindex="0">$ npx tokencostlens today --quota
+Today  Jan 2. 1 unit = 1% of a 5-hour window
+
+Claude Code                  100 units  (45.0–155)
+  weather-app               76.7 units  ███████████████
+  bookshop                  19.7 units  ████
+  recipe-site               3.63 units  █</pre>
+</section>
+<section>
+<h2>Where to look for what</h2>
+<table>
+<thead><tr><th scope="col">Your question</th><th scope="col">Where</th></tr></thead>
+<tbody>
+<tr><td>How full is my limit now, and when does it reset?</td><td><code>/usage</code> in Claude Code</td></tr>
+<tr><td>How much went to skills, subagents, plugins and MCP servers?</td><td><code>/usage</code> in Claude Code</td></tr>
+<tr><td>Which project, conversation or prompt took the most?</td><td><code>npx -y tokencostlens</code></td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Why it runs out so fast</h2>
+<ul>
+<li><b>A long conversation.</b> Every message, and every step Claude takes with a tool, sends all of it again.</li>
+<li><b>A long break.</b> The stored copy of your conversation expires. The next message processes everything again at a higher price.</li>
+<li><b>Subagents.</b> Each one sends its own requests on top of yours.</li>
+<li><b>Claude outside Claude Code.</b> Chats on claude.ai and in the desktop app count toward <a href="https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work" target="_blank" rel="noopener noreferrer">the same limit</a>.</li>
+</ul>
+<p>To make it last longer, type <code>/clear</code> before you start something unrelated, and use a smaller model for simple work. Anthropic has <a href="https://code.claude.com/docs/en/costs#reduce-token-usage" target="_blank" rel="noopener noreferrer">the full list</a>.</p>
+</section>
+<section>
+<h2>How exact is it?</h2>
+<p>It is an estimate. Your logs don’t say what share of the limit a call used, but they do say when you reached it, and by then all 100 units were used. The range is ±55%, tested on one Claude Pro account, where it held 11 of 12 reached limits. <a href="how#claude-quota">How it is estimated</a></p>
+<p>It works after one 5-hour limit reached in your logs, or on a Claude Pro plan. It can’t see claude.ai or another computer, and it doesn’t cover the weekly limit.</p>
+<p>It covers Codex too, once your logs hold three 5-hour windows in which usage rose by at least 10 points.</p>
+</section>
+<p class="note">Free and open source: <a href="https://github.com/munrhalls/TokenCostLens">read the code</a>. Not made or endorsed by Anthropic or OpenAI.</p>
+</main>
+<script type="module">
+import './count.js'
+const button = document.querySelector('.cta button')
+button.onclick = async () => { await navigator.clipboard.writeText('npx -y tokencostlens'); button.textContent = 'Copied' }
+</script>
+</body>
+</html>

@@ -8,11 +8,11 @@
 - Cost of the current conversation: `npx -y tokencostlens chat`
 - Inside Claude Code or Codex, `last` and `chat` take the conversation they run in. Elsewhere they take the newest one on the computer, and say so.
 - Costs since midnight, since Monday, since the 1st, or all: `npx -y tokencostlens today`, `week`, `month`, `all`
-- More or less than before, and the cost per prompt: `npx -y tokencostlens simple` puts today, this week and this month next to the ones before, up to the same point. `simple today`, `simple week` or `simple month` shows what it is made of: models, thinking effort, cache and output, and when.
-- Any of these but `simple` as a share of the 5-hour limit, with its range: add `--quota`, as in `npx -y tokencostlens today --quota`
+- More or less than before, and the cost per prompt: `npx -y tokencostlens compare` puts today, this week and this month next to the ones before, up to the same point. `compare today`, `compare week` or `compare month` shows what it is made of: models, thinking effort, cache and output, and when.
+- Any of these but `compare` as a share of the 5-hour limit, with its range: add `--quota`, as in `npx -y tokencostlens today --quota`
 - As data: `npx -y tokencostlens --json` prints one JSON object: for each tool the totals of all time, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost.
 - Short name after `npm install -g tokencostlens`: `tcl`, as in `tcl today`
-- Privacy: `--json`, `today`, `week`, `month` and `all` hold project names, no prompt text, conversation titles or full paths. `last` shows the project name and the start of the prompt. `chat` shows the project name and the title, which can be the start of the first prompt. `simple` shows only amounts. An agent that runs them sends what it reads to its provider.
+- Privacy: `--json`, `today`, `week`, `month` and `all` hold project names, no prompt text, conversation titles or full paths. `last` shows the project name and the start of the prompt. `chat` shows the project name and the title, which can be the start of the first prompt. `compare` shows only amounts. An agent that runs them sends what it reads to its provider.
 - Answers: what a conversation, project or prompt cost; how much of the 5-hour limit it used, as an estimate with a range; which model, cache or output took the most; where costs spike.
 - The current 5-hour window and week, with their reset times: **5-hour limit** and **Week limit** under Cost over time on the page. A click on a column shows its conversations.
 - Quota units are not in `--json`: switch from Dollars to Quota units on the Costs page, or add `--quota` to a print. Claude Code needs one 5-hour limit reached in the logs, or a Claude Pro plan. Codex needs three 5-hour windows on one plan in which usage rose by at least 10 points.

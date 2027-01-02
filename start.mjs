@@ -17,7 +17,7 @@ tcl is short for tokencostlens: both names do the same.
   tcl open         open your costs in the browser, set to today
                    Both use http://127.0.0.1:4777, or a free port if it is
                    taken. In a terminal, one key then prints today, week,
-                   month, last or simple, or turns the live line on or off
+                   month, last or compare, or turns the live line on or off
 
   tcl last         cost of the last answered prompt
   tcl chat         cost of the current conversation. Outside Claude Code and
@@ -27,10 +27,10 @@ tcl is short for tokencostlens: both names do the same.
   tcl month        costs since the 1st
   tcl all          all costs in your logs
 
-  tcl simple       more or less than before? Today, this week and this month
+  tcl compare      more or less than before? Today, this week and this month
                    next to the ones before: cost, and cost per prompt
-  tcl simple week  what that cost is made of: models, thinking effort, cache
-                   and output, and when. Also: simple today, simple month
+  tcl compare week what that cost is made of: models, thinking effort, cache
+                   and output, and when. Also: compare today, compare month
 
   tcl line on      show context, limits, today's cost and cost spikes live in
                    Claude Code and Codex. tcl line off takes it out
@@ -55,7 +55,7 @@ and amounts in ~/.tokencostlens.
 --json has project names, no prompts, titles or full paths; an agent that
 runs it sends what it reads to its provider. The same goes for tcl today, week,
 month and all. tcl last shows the start of the prompt, tcl chat the title,
-tcl simple only amounts.`
+tcl compare only amounts.`
 
 const args = process.argv.slice(2)
 let port,
@@ -68,7 +68,7 @@ const PARTS = { today: 'day', week: 'week', month: 'month' },
   LINE = ['on', 'off', 'measure', 'codex'] // the last two are for the line itself
 let part = ''
 const PRINTS = ['last', 'chat', 'today', 'week', 'month', 'all']
-const COMMANDS = ['open', 'simple', 'line', ...PRINTS],
+const COMMANDS = ['open', 'compare', 'line', ...PRINTS],
   OPTIONS = ['--quota', '--json', '--no-open', '--port', '--version', '--help']
 const wrong = why => {
   console.error(why + '\nSee tcl --help.')
@@ -89,7 +89,8 @@ const meant = (arg, words) => {
   return best[0] <= 2 ? ' Did you mean ' + best[1] + '?' : ''
 }
 while (args.length) {
-  const arg = args.shift()
+  const next = args.shift(),
+    arg = next === 'simple' ? 'compare' : next // its name until 1.8
   if (arg === '--no-open') open = false
   else if (arg === '--json') json = true
   else if (arg === '--help' || arg === '-h' || (arg === 'help' && !command)) help = true
@@ -98,7 +99,7 @@ while (args.length) {
     process.exit()
   } else if (arg === '--quota') quota = true
   else if (!command && COMMANDS.includes(arg)) command = arg
-  else if (command === 'simple' && !part && Object.hasOwn(PARTS, arg)) part = arg
+  else if (command === 'compare' && !part && Object.hasOwn(PARTS, arg)) part = arg
   else if (command === 'line' && !part && LINE.includes(arg)) part = arg
   else if (arg === '--port' && /^\d+$/.test(args[0]) && args[0] < 65536) port = Number(args.shift())
   else if (arg === '--port') wrong('--port needs a number from 0 to 65535.')
@@ -109,7 +110,7 @@ while (args.length) {
       'Unknown command: ' +
         arg +
         '.' +
-        meant(arg, command === 'simple' ? Object.keys(PARTS) : command === 'line' ? LINE.slice(0, 2) : COMMANDS),
+        meant(arg, command === 'compare' ? Object.keys(PARTS) : command === 'line' ? LINE.slice(0, 2) : COMMANDS),
     )
 }
 
@@ -135,7 +136,7 @@ const failed = e =>
   )
 if (help) console.log(HELP)
 else if (json) import('./terminal/json.mjs').then(m => m.printJson()).catch(failed)
-else if (command === 'simple') import('./terminal/simple.mjs').then(m => m.print(PARTS[part])).catch(failed)
+else if (command === 'compare') import('./terminal/compare.mjs').then(m => m.print(PARTS[part])).catch(failed)
 else if (command === 'line')
   (part === 'codex'
     ? import('./terminal/line-codex.mjs').then(m => m.serveCodex())

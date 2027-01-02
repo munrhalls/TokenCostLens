@@ -85,11 +85,11 @@ test('One key runs one command, capitals too; none starts while one is printing;
   assert.equal(seen.out, MENU + '\n')
   await press('x', 'y', '\r', '\x1b[A')
   assert.deepEqual([seen.ran, seen.out], [[], MENU + '\n'])
-  for (const key of ['t', 'W', 'm', 'L', 's']) {
+  for (const key of ['t', 'W', 'm', 'L', 'c']) {
     await press(key, 't', 'w', 'i')
     await end()
   }
-  assert.deepEqual(seen.ran, ['today', 'week', 'month', 'last', 'simple'])
+  assert.deepEqual(seen.ran, ['today', 'week', 'month', 'last', 'compare'])
   assert.equal(seen.out.split(MENU).length, 7)
 })
 

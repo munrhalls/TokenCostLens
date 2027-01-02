@@ -1,4 +1,4 @@
-// The Compare page as text: tcl simple, and tcl simple today, week or month. Every amount comes from the code behind that page.
+// The Compare page as text: tcl compare, and tcl compare today, week or month. Every amount comes from the code behind that page.
 import { pricedCalls } from '../costs/costs.mjs'
 import { built, unpricedWords } from '../costs/overview/data.mjs'
 import {
@@ -150,7 +150,7 @@ function detail({ tool, d }, { p, prev, until, a, b }) {
   ]
 }
 
-export function simple(kind, records, now) {
+export function compared(kind, records, now) {
   const kinds = kind ? [kind] : KINDS,
     sides = sidesOf(records).map(s => ({ ...s, all: kinds.map(k => compare(k, now, 0, s.d)) }))
   const used = sides.filter(s => s.all.some(c => c.a.calls || c.b?.calls)),
@@ -172,7 +172,7 @@ export function simple(kind, records, now) {
           unreadNote(tool, i.damaged.filter(x => x.unread && x.time >= since).length),
         ]
       })
-      .concat(!kind && used.length && 'What it is made of: add today, week or month, as in tcl simple week.'),
+      .concat(!kind && used.length && 'What it is made of: add today, week or month, as in tcl compare week.'),
   )
   if (!used.length) return [title, `No Claude Code or Codex costs since ${day(since)}.`, ...(last.length ? ['', ...last] : [])]
   return [title, ...used.flatMap(s => (kind ? detail(s, s.all[0]) : overview(s, s.all, now))), ...(last.length ? ['', ...last] : [])]
@@ -192,5 +192,5 @@ export async function print(kind) {
   // Only a call made before the earlier period shows that the traces hold all of it. If none was read yet, the older files may have one.
   if ([...older].some(tool => !records.some(r => r.tool === tool && r.calls.some(c => c.time < from)))) records = await read()
   await newest
-  console.log(simple(kind, records, now).join('\n'))
+  console.log(compared(kind, records, now).join('\n'))
 }

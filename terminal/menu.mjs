@@ -3,8 +3,8 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 export const MENU = `t today   w week   m month   l last prompt
-s simple  i live line on/off   q quit`
-const COMMANDS = { t: 'today', w: 'week', m: 'month', l: 'last', s: 'simple' }
+c compare  i live line on/off   q quit`
+const COMMANDS = { t: 'today', w: 'week', m: 'month', l: 'last', c: 'compare' }
 const START = fileURLToPath(new URL('../start.mjs', import.meta.url))
 
 // The command in a process of its own: the same output, and its errors can't stop the app.

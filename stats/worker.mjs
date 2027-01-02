@@ -1,7 +1,7 @@
 // Behind https://tokencostlens.com. The pages are static files and never reach this.
-// POST /e notes one event from the landing page: no cookie, no IP address. GET /stats shows the counts, behind a password.
+// POST /e notes one event from a page of the site: no cookie, no IP address. GET /stats shows the counts, behind a password.
 // The app itself sends nothing.
-const EVENTS = ['visit', 'copy', 'send'],
+const EVENTS = ['visit', 'open', 'copy', 'send'],
   DEVICES = ['computer', 'phone']
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|python|curl|wget|axios|node/i
 const AI =
@@ -12,7 +12,7 @@ const DAY = 86400000,
 const note = async (request, env) => {
   const done = new Response(null, { status: 204 })
   if (request.headers.get('origin') !== new URL(request.url).origin || BOTS.test(request.headers.get('user-agent') ?? 'bot')) return done
-  const [event, device, from = ''] = (await request.text()).slice(0, 200).split(' ')
+  const [event, device, from = '', on = ''] = (await request.text()).slice(0, 200).split(' ')
   if (!EVENTS.includes(event) || !DEVICES.includes(device)) return done
   const name = from
     .toLowerCase()
@@ -20,7 +20,8 @@ const note = async (request, env) => {
     .replace(/[^a-z0-9._-]/g, '')
     .slice(0, 60)
   const source = name && name !== 'tokencostlens.com' ? name : 'direct or unknown'
-  env.EVENTS.writeDataPoint({ indexes: [event], blobs: [event, device, source] })
+  const page = /^[a-z0-9-]{1,60}$/.test(on) ? on : 'home'
+  env.EVENTS.writeDataPoint({ indexes: [event], blobs: [event, device, source, page] })
   return done
 }
 
@@ -60,7 +61,7 @@ const stats = async (request, env) => {
     orNull(
       env.SQL.query({
         query:
-          "SELECT toStartOfDay(timestamp) AS day, blob1 AS event, blob2 AS device, blob3 AS source, COUNT(*) AS n FROM events.analyticsEngine.tokencostlens_site WHERE timestamp >= $first AND blob3 != 'own-test' GROUP BY day, event, device, source LIMIT 10000",
+          "SELECT toStartOfDay(timestamp) AS day, blob1 AS event, blob2 AS device, blob3 AS source, blob4 AS page, COUNT(*) AS n FROM events.analyticsEngine.tokencostlens_site WHERE timestamp >= $first AND blob3 != 'own-test' GROUP BY day, event, device, source, page LIMIT 10000",
         params: { first: first + 'T00:00:00Z' },
       }).then(r => r.data.map(x => ({ ...x, n: Number(x.n), day: String(x.day).slice(0, 10) }))),
     ),
@@ -76,20 +77,24 @@ const stats = async (request, env) => {
   const visits = sum(on('visit')),
     computer = sum(on('visit', 'computer')),
     copies = sum(on('copy', 'computer')),
+    opens = sum(on('open', 'computer')),
     sends = sum(on('send'))
-  const rate = computer ? Math.min(100, Math.round((copies / computer) * 100)) + '%' : '–'
+  const rate = computer ? Math.min(100, Math.round(((copies + opens) / computer) * 100)) + '%' : '–'
   const npmDays = npm && list.filter(d => npm[d] > 0 || (d in npm && d < list[1]))
   const downloads = npmDays?.length ? npmDays.reduce((a, d) => a + npm[d], 0) : null
 
-  const sources = {}
-  for (const r of rows ?? []) {
-    const s = (sources[AI.test(r.source) ? 'AI assistants' : r.source] ??= { visit: 0, copy: 0, send: 0 })
-    s[r.event] += r.n
+  // Visits and copies by a name that each row gives.
+  const table = (title, nameOf) => {
+    const groups = {}
+    for (const r of rows ?? []) (groups[nameOf(r)] ??= { visit: 0, open: 0, copy: 0, send: 0 })[r.event] += r.n
+    const top = Object.entries(groups)
+      .sort((a, b) => b[1].visit - a[1].visit)
+      .slice(0, 15)
+    const most = Math.max(1, ...top.map(([, s]) => s.visit))
+    return top.length
+      ? `<table><tr><th>${title}<th class="bar"><th>Visits<th>Opened, copied or sent</tr>${top.map(([name, s]) => `<tr><td>${esc(name)}<td class="bar"><i style="width:${(s.visit / most) * 100}%"></i><td>${num(s.visit)}<td>${num(s.open + s.copy + s.send)}</tr>`).join('')}</table>`
+      : '<p class="note">No visits counted yet.</p>'
   }
-  const top = Object.entries(sources)
-    .sort((a, b) => b[1].visit - a[1].visit)
-    .slice(0, 15)
-  const most = Math.max(1, ...top.map(([, s]) => s.visit))
   const card = (name, value, about) => `<div><b>${value}</b><span>${name}</span><small>${about}</small></div>`
 
   return `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>TokenCostLens stats</title><link rel="icon" href="icon.svg">
@@ -116,9 +121,12 @@ th, td { text-align: right; padding: 7px 0 7px 16px; border-bottom: 1px solid #3
     .map(([d, t]) => `<a href="?days=${d}"${d === days ? ' aria-current="page"' : ''}>${t}</a>`)
     .join('')}</nav></header>
 ${rows ? '' : '<p class="bad">The visit counts could not be read. Reload in a minute.</p>'}
-<div class="cards">${card('Try rate', rate, `copied the command, of ${num(computer)} computer visits`)}${card('Visits', num(visits), 'computers and phones')}${card('Copies', num(copies), `and ${num(sends)} sent from a phone`)}${card('npm downloads', num(downloads), 'includes bots and mirrors')}</div>
+<div class="cards">${card('Try rate', rate, `opened a folder or copied the command, of ${num(computer)} computer visits`)}${card('Visits', num(visits), 'computers and phones')}${card('Opened', num(opens), 'a folder, in the browser')}${card('Copies', num(copies), `and ${num(sends)} sent from a phone`)}${card('npm downloads', num(downloads), 'includes bots and mirrors')}</div>
 <h2>Where from</h2>
-${top.length ? `<table><tr><th>Source<th class="bar"><th>Visits<th>Copied or sent</tr>${top.map(([name, s]) => `<tr><td>${esc(name)}<td class="bar"><i style="width:${(s.visit / most) * 100}%"></i><td>${num(s.visit)}<td>${num(s.copy + s.send)}</tr>`).join('')}</table>` : '<p class="note">No visits counted yet.</p>'}
+${table('Source', r => (AI.test(r.source) ? 'AI assistants' : r.source))}
+<h2>Which page</h2>
+<p class="note">The page they arrived on, and where they copied the command.</p>
+${table('Page', r => r.page || 'home')}
 <h2>By day</h2>
 <table><tr><th>Day<th>Visits<th>Copies<th>npm downloads<th>Released</tr>${list
     .map(

@@ -21,7 +21,7 @@ const PAGE = {
       ['costs/trends', 'trends-data'],
       ['page/trends', 'trends'],
       ['read', 'lines'],
-      ['page', 'traces'],
+      ['page', 'newest', 'traces'],
       ['page/overview', 'overview'],
       ['page/overview/sections/totals', 'charts', 'gaps', 'list'],
       ['page/overview/sections/spikes', 'spike-facts', 'spikes'],

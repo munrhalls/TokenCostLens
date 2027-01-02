@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
+import { ADDRESSES } from './page/addresses.mjs'
 
 const out = (from, to) => {
   fs.mkdirSync(path.dirname('dist/' + to), { recursive: true })
@@ -10,31 +11,17 @@ const out = (from, to) => {
 }
 fs.rmSync('dist', { recursive: true, force: true })
 fs.cpSync('site', 'dist', { recursive: true })
-const GUIDES = ['page/guides/how/how', 'page/guides/about/about'].flatMap(f => ['.html', '.css', '.js'].map(e => f + e)),
-  LOOK = [
-    'images/logo.svg',
-    'images/icon.svg',
-    'images/local.svg',
-    'images/check-claude.png',
-    'images/check-codex.png',
-    'font/jost.woff2',
-    'font/jost-bold.woff2',
-  ].map(f => 'page/look/' + f)
-for (const f of [...GUIDES, ...LOOK, 'page/look/font/OFL.txt', 'docs/screenshot.png', 'llms.txt']) out(f, path.basename(f))
+// The guides and the pictures also stand at the top of the website.
+const top = Object.values(ADDRESSES).filter(f => /^page\/(guides|look)\//.test(f))
+for (const f of [...top, 'page/look/font/OFL.txt', 'docs/screenshot.png', 'llms.txt']) out(f, path.basename(f))
 
-// The app. Addresses are the ones server.mjs gives.
-for (const f of [...GUIDES, ...LOOK]) out(f, 'page/' + path.basename(f))
-for (const f of fs.globSync('{costs,page}/**/*.mjs')) out(f, f)
-for (const f of ['lines', 'read-claude', 'read-codex']) out(`read/${f}.mjs`, `read/${f}.mjs`)
+// The app, each file at the address the app gives it. The two pages are written below.
+for (const [address, file] of Object.entries(ADDRESSES)) if (!file.endsWith('index.html')) out(file, address.slice(1))
+// What only the website has: the reading of the opened folder, and the modules that take the place of those that need Node.
 for (const [from, to] of Object.entries({
-  'page/overview/style/page.css': 'page/page.css',
-  'page/overview/style/overview.css': 'page/overview/overview.css',
-  'page/overview/style/clean.css': 'page/overview/clean.css',
-  'page/overview/sections/time/time.css': 'page/overview/time.css',
-  'page/overview/sections/time/clock.svg': 'page/overview/clock.svg',
-  'page/overview/sections/time/grip.svg': 'page/overview/grip.svg',
-  'page/overview/sections/spikes/spikes.css': 'page/overview/spikes.css',
-  'page/trends/trends.css': 'page/trends/trends.css',
+  'costs/price-list.mjs': 'costs/price-list.mjs',
+  'read/read-claude.mjs': 'read/read-claude.mjs',
+  'read/read-codex.mjs': 'read/read-codex.mjs',
   'site/open/traces.mjs': 'page/traces.mjs',
   'site/open/prices.mjs': 'costs/prices.mjs',
 }))
@@ -43,13 +30,10 @@ fs.writeFileSync(
   'dist/costs/published.mjs',
   'export const published = ' + JSON.stringify(JSON.parse(fs.readFileSync('prices.json', 'utf8'))),
 )
-for (const [from, to] of [
-  ['overview', 'costs'],
-  ['trends', 'simple'],
-])
+for (const address of ['/costs', '/simple'])
   fs.writeFileSync(
-    `dist/${to}.html`,
-    fs.readFileSync(`page/${from}/index.html`, 'utf8').replace('</head>', '<link rel="stylesheet" href="/open/open.css">\n</head>'),
+    `dist${address}.html`,
+    fs.readFileSync(ADDRESSES[address], 'utf8').replace('</head>', '<link rel="stylesheet" href="/open/open.css">\n</head>'),
   )
 
 // The browser itself stops these two pages from sending anything: the only address they may ask is the price list.

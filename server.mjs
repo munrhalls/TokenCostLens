@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import http from 'node:http'
 import { list, refresh } from './costs/prices.mjs'
+import { ADDRESSES } from './page/addresses.mjs'
 import { claudePlan, claudeUsage, folders, listed, readTraces } from './read/traces.mjs'
 
 const HEADERS = {
@@ -11,57 +12,17 @@ const HEADERS = {
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store',
 }
-const PAGE = {
-  // The code of the page, each file under its own path.
-  ...Object.fromEntries(
-    [
-      ['costs', 'costs', 'groups', 'kinds', 'words'],
-      ['costs/units', 'amounts', 'quota', 'windows'],
-      ['costs/overview', 'data', 'spikes-data', 'why'],
-      ['costs/trends', 'trends-data'],
-      ['page/trends', 'trends'],
-      ['read', 'lines'],
-      ['page', 'newest', 'traces'],
-      ['page/overview', 'overview'],
-      ['page/overview/sections/totals', 'charts', 'gaps', 'list'],
-      ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
-      ['page/overview/sections/time', 'limits', 'time'],
-      ['page/overview/sections/quota', 'explainer', 'quota'],
-      ['page/overview/call', 'check', 'explain', 'result', 'talk'],
-      ['page/overview/elements', 'columns', 'dialog', 'dom', 'smooth', 'terms'],
-    ]
-      .flatMap(([folder, ...names]) => names.map(name => `${folder}/${name}.mjs`))
-      .map(f => ['/' + f, [f, 'text/javascript']]),
-  ),
-  // Pages, styles and pictures: an address stays when its file moves. The styles find the font and pictures by address.
-  '/page/page.css': ['page/overview/style/page.css', 'text/css'],
-  '/page/logo.svg': ['page/look/images/logo.svg', 'image/svg+xml'],
-  '/page/icon.svg': ['page/look/images/icon.svg', 'image/svg+xml'],
-  '/page/local.svg': ['page/look/images/local.svg', 'image/svg+xml'],
-  '/page/jost.woff2': ['page/look/font/jost.woff2', 'font/woff2'],
-  // The Costs page, the first thing the app opens. '/' leads to it.
-  '/costs': ['page/overview/index.html', 'text/html'],
-  '/page/overview/overview.css': ['page/overview/style/overview.css', 'text/css'],
-  '/page/overview/time.css': ['page/overview/sections/time/time.css', 'text/css'],
-  '/page/overview/clock.svg': ['page/overview/sections/time/clock.svg', 'image/svg+xml'],
-  '/page/overview/grip.svg': ['page/overview/sections/time/grip.svg', 'image/svg+xml'],
-  '/page/overview/clean.css': ['page/overview/style/clean.css', 'text/css'],
-  '/page/overview/spikes.css': ['page/overview/sections/spikes/spikes.css', 'text/css'],
-  '/page/jost-bold.woff2': ['page/look/font/jost-bold.woff2', 'font/woff2'],
-  // Compare: this day, week and month next to the ones before.
-  '/simple': ['page/trends/index.html', 'text/html'],
-  '/page/trends/trends.css': ['page/trends/trends.css', 'text/css'],
-  // How it works, also on the website.
-  '/page/how.html': ['page/guides/how/how.html', 'text/html'],
-  '/page/how.css': ['page/guides/how/how.css', 'text/css'],
-  '/page/how.js': ['page/guides/how/how.js', 'text/javascript'],
-  '/page/check-claude.png': ['page/look/images/check-claude.png', 'image/png'],
-  '/page/check-codex.png': ['page/look/images/check-codex.png', 'image/png'],
-  // About, also on the website.
-  '/page/about.html': ['page/guides/about/about.html', 'text/html'],
-  '/page/about.css': ['page/guides/about/about.css', 'text/css'],
-  '/page/about.js': ['page/guides/about/about.js', 'text/javascript'],
+// Only these files are served, by the type their ending says.
+const TYPE = {
+  mjs: 'text/javascript',
+  js: 'text/javascript',
+  css: 'text/css',
+  html: 'text/html',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  woff2: 'font/woff2',
 }
+const PAGE = Object.fromEntries(Object.entries(ADDRESSES).map(([address, file]) => [address, [file, TYPE[file.split('.').pop()]]]))
 
 function sendTraces(res) {
   res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/x-ndjson; charset=utf-8' })

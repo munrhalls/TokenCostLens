@@ -11,6 +11,7 @@ function mark() {
   for (const a of document.querySelectorAll('.switch a'))
     a.dataset.tool === tool() ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   if (inApp) for (const a of document.querySelectorAll('#home, #costs, .go')) a.href = '/costs#' + tool()
+  if (inApp) document.getElementById('simple').href = '/simple#' + tool()
   if (inApp) document.getElementById('about').href = 'about.html#' + tool()
 }
 addEventListener('DOMContentLoaded', () => {
@@ -19,7 +20,10 @@ addEventListener('DOMContentLoaded', () => {
       costs = document.createElement('a')
     costs.id = 'costs'
     costs.textContent = 'Costs'
-    how.before(costs)
+    const simple = document.createElement('a')
+    simple.id = 'simple'
+    simple.textContent = 'Simple'
+    how.before(costs, simple)
     about.id = 'about'
     for (const a of document.querySelectorAll('.go')) a.textContent = 'Open your costs'
   }

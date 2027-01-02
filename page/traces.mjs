@@ -26,14 +26,13 @@ export async function readAll(progress) {
   return { records, folders: end.folders, plan: end.plan }
 }
 
-// The tool that was used last.
-export function newestTool(records) {
-  const last = tool => records.reduce((t, r) => (r.tool === tool && r.end > t ? r.end : t), 0)
-  return last('codex') > last('claude') ? 'codex' : 'claude'
-}
+export { newestTool } from './newest.mjs'
 
 // The text of one line. Not `ok`: the app refused, and the text says why.
 export async function lineOf(file, line) {
   const r = await fetch('/line?' + new URLSearchParams({ file, line }))
   return { ok: r.ok, text: await r.text() }
 }
+
+// Only on the website: how to add a folder, say the plan and read again. The app finds both by itself.
+export const website = null

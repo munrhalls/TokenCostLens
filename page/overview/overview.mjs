@@ -14,7 +14,7 @@ import { showQuota, unitBar, unitSwitch } from '/page/overview/sections/quota/qu
 import { bring, smooth, smoothClicks } from '/page/overview/elements/smooth.mjs'
 import { details, detailsUrl, section } from '/page/overview/sections/spikes/spikes.mjs'
 import { LEVEL, terms } from '/page/overview/elements/terms.mjs'
-import { newestTool, readAll } from '/page/traces.mjs'
+import { newestTool, readAll, website } from '/page/traces.mjs'
 import { costIn, date, named, strip } from '/page/overview/sections/time/time.mjs'
 
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -151,6 +151,12 @@ const start = id => {
   const other = ever.find(t => t.id !== id),
     link = other && el('a', '', `See your ${other.name} costs`)
   if (link) link.href = '#' + other.id
+  if (website) {
+    const add = el('button', 'pill', `Open your ${NAMED[id].name} folder`)
+    add.type = 'button'
+    add.onclick = () => website.add(id)
+    return el('p', 'none', `No ${NAMED[id].name} traces opened yet. `, add, ' ', link ?? null)
+  }
   return el(
     'p',
     'none',
@@ -276,7 +282,15 @@ function show() {
   why.onclick = e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return
     e.preventDefault()
-    showQuota(id)
+    showQuota(
+      id,
+      website &&
+        (() => {
+          website.pro()
+          claudeQuota('claude_pro')
+          setUnit(true)
+        }),
+    )
   }
   const unpriced =
     !progress && (some || slice) && d?.unpriced ? el('span', 'unpriced', id === 'codex' && !slice ? d.unpriced : ` · ${d.unpriced}`) : null
@@ -326,6 +340,14 @@ function show() {
   placeTime(id, d?.total ?? 0)
 }
 
+const claudeQuota = plan => {
+  quota.claude = quotaOf(
+    built(records).claude,
+    records.flatMap(r => r.hits ?? []),
+    plan,
+  )
+}
+
 // After 3 seconds the page shows what has been read so far.
 async function load() {
   const update = () => {
@@ -348,11 +370,7 @@ async function load() {
     built(records).codex,
     records.flatMap(r => r.readings ?? []),
   )
-  quota.claude = quotaOf(
-    built(records).claude,
-    records.flatMap(r => r.hits ?? []),
-    end.plan,
-  )
+  claudeQuota(end.plan)
   ever = Object.entries(NAMED)
     .map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end }))
     .filter(t => t.calls.length)
@@ -370,8 +388,15 @@ addEventListener('hashchange', e => {
 })
 progress = 'Reading your traces'
 show()
-load().catch(e => {
+const stopped = e => {
   console.error(e)
   progress = 'The app stopped before every trace was read. Start it again and reload this page.'
   show()
-})
+}
+if (website)
+  website.again = () => {
+    progress = 'Reading your traces'
+    show()
+    load().catch(stopped)
+  }
+load().catch(stopped)

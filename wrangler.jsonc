@@ -3,7 +3,7 @@
 {
   "name": "tokencostlens",
   "compatibility_date": "2026-12-28",
-  "build": { "command": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('site','dist',{recursive:true});for(const f of ['page/look/images/logo.svg','page/look/images/icon.svg','page/look/images/local.svg','page/look/images/check-claude.png','page/look/images/check-codex.png','page/guides/how/how.html','page/guides/how/how.css','page/guides/how/how.js','page/guides/about/about.html','page/guides/about/about.css','page/guides/about/about.js','page/look/font/jost.woff2','page/look/font/jost-bold.woff2','page/look/font/OFL.txt','docs/screenshot.png','llms.txt'])fs.copyFileSync(f,'dist/'+f.split('/').pop())\"" },
+  "build": { "command": "node build-site.mjs" },
   // Counts visits and shows them on /stats. Its password: npx wrangler secret put STATS_PASSWORD
   "main": "stats/worker.mjs",
   "analytics_engine_datasets": [{ "binding": "EVENTS", "dataset": "tokencostlens_site" }],

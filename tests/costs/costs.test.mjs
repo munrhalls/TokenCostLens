@@ -3,6 +3,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as fc from 'fast-check'
 import { build, price } from '../../costs/costs.mjs'
+import { ROWS } from '../../costs/groups.mjs'
+import { KINDS } from '../../costs/kinds.mjs'
+import { PARTS } from '../../costs/overview/spikes-data.mjs'
+import { SORT } from '../../page/overview/elements/terms.mjs'
 import { overview } from '../../costs/overview/data.mjs'
 import { readClaude } from '../../read/read-claude.mjs'
 import { summary } from '../../terminal/json.mjs'
@@ -184,4 +188,10 @@ test('A conversation without any priced call keeps its name in the list of gaps,
   const record = readClaude(lines.map(l => JSON.stringify({ cwd: '/work/garden', ...l })).join('\n'), 'talk.jsonl')
   assert.deepEqual(overview([record]).claude.incomplete.flatMap(g => g.items.map(x => [g.kind, x.name, x.small])), [
     ['noCall', 'Plant', 'garden · may include 1 call without a price'], ['noPrice', 'Plant', 'garden · 1 call']])
+})
+
+test('Every kind of cost has a row, and every part of a spike its words.', () => {
+  const shown = Object.values(ROWS).flatMap(rows => rows.flatMap(([, ...kinds]) => kinds))
+  for (const kind of Object.keys(KINDS)) assert.ok(shown.includes(kind), `${kind} is in no row`)
+  for (const part of PARTS) assert.ok(SORT[part]?.[1], `${part} has no words`)
 })

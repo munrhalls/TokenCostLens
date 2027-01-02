@@ -81,7 +81,7 @@ if (at > 0) {
     txt: 'text/plain',
     xml: 'text/xml',
   }
-  http
+  const server = http
     .createServer((req, res) => {
       const where = path.posix.normalize(decodeURIComponent(req.url.split('?')[0])),
         file = ['dist' + where, `dist${where}.html`, `dist${where}/index.html`].find(f =>
@@ -100,5 +100,5 @@ if (at > 0) {
       })
       fs.createReadStream(file, part).pipe(res)
     })
-    .listen(+process.argv[at + 1], '127.0.0.1')
+    .listen(+process.argv[at + 1], '127.0.0.1', () => console.log(`http://127.0.0.1:${server.address().port}/`))
 }

@@ -7,5 +7,5 @@
 
 No npm login, token or phone approval is needed, so never run `npm publish` by hand.
 If the run failed on a test that passes elsewhere: `gh run rerun <id> --failed`.
-The site is separate: `npx wrangler deploy` after a change to `site/`, `llms.txt`, `docs/screenshot.png` or the How it works and About pages in `page/`.
+The site is separate: `npx wrangler deploy` after a change to `site/`, `llms.txt`, `docs/screenshot.png` or `page/`, `costs/`, `read/` and `prices.json`: the website runs the app too (`build-site.mjs`). See it here: `node build-site.mjs --serve 4173`.
 Visits, copies and npm downloads: https://tokencostlens.com/stats (`stats/worker.mjs`; the password is the Cloudflare secret `STATS_PASSWORD`).

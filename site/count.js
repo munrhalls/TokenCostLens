@@ -1,4 +1,4 @@
-// Counts a visit, a copied command and a page sent to the computer: no cookie, and nothing that tells who it was. See stats/worker.mjs.
+// Counts a visit, an opened folder (only that it happened), a copied command and a page sent to the computer: no cookie, and nothing that tells who it was. See stats/worker.mjs.
 const phone = matchMedia('(hover: none) and (pointer: coarse)').matches, noted = {}, page = location.pathname.slice(1) || 'home'
 const from = (() => { try { return new URLSearchParams(location.search).get('utm_source') || new URL(document.referrer).hostname } catch { return '' } })()
 export const count = event => {

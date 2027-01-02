@@ -8,6 +8,7 @@ The folders are those of the app: changed `costs/`, run `tests/costs/`. `tools/`
 | `read/` | `read/`; for Codex also `costs/` | which lines are prompts; Codex's own forms; damaged lines listed |
 | `costs/`, a price, `.github/read-prices.mjs` | `costs/` | tokens x list price; every total = its parts; no call twice; a new price never changes an earlier call; effort, spikes, quota units and time; a day, week or month compared with the same stretch before |
 | `page/` | `page/`, `costs/units/quota` | amounts as shown, clicks, nothing sent out |
+| `site/open/`, `build-site.mjs` | `site/` | a folder opened on the website gives the right amounts, is kept until deleted, and nothing is sent out |
 | `server.mjs`, `start.mjs`, `terminal/`, `read/traces.mjs`, `costs/prices.mjs` | `app/` | only this computer can open the app; `--json` and its privacy; each print's amounts, `tcl simple` next to the period before; an unreadable or half-read log, or old prices, never look fine |
 | `read/read-claude.mjs`, `read/read-codex.mjs`, a price, or a new version of either tool | `npm run check-logs` | the app against both tools' own totals, on your own logs. Prints counts only; not on GitHub |
 

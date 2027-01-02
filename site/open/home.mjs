@@ -1,4 +1,5 @@
 // The website's first page: the place to open the logs, and the costs over it.
+import { count } from '/count.js'
 import { panel } from '/open/panel.mjs'
 import { open } from '/open/pages.mjs'
 import { logs } from '/open/reader.mjs'
@@ -6,6 +7,7 @@ import { load, moment } from '/open/store.mjs'
 import { el } from '/page/overview/elements/dom.mjs'
 
 const { zone } = panel(null, found => {
+  count('open')
   logs.keep(found)
   open('/costs')
 })

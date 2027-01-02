@@ -48,3 +48,15 @@ test('A call says what it did: the files it wrote, or else the tools it ran.', (
   assert.equal(did(['Write', { file_path: '/work/garden/apples.md' }], ['Bash', { command: 'ls' }]), 'Wrote apples.md')
   assert.equal(did(['Bash', { command: 'ls', description: 'List the files' }]), 'Ran: List the files')
 })
+
+const written = (total, cache_creation) => ({ ...call(), message: { ...call().message, usage: { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: total, cache_creation } } })
+
+test('Cache writes missing from the breakdown by duration make the line damaged, not free.', () => {
+  for (const breakdown of [{}, { ephemeral_24h_input_tokens: 1000000 }]) {
+    const { calls, damaged } = trace(typed('Plant the apples'), written(1000000, breakdown))
+    assert.equal(calls.length, 0)
+    assert.deepEqual(damaged.map(d => d.line), [2])
+  }
+  const { calls, damaged } = trace(typed('Plant the apples'), written(1, { ephemeral_5m_input_tokens: 2, ephemeral_1h_input_tokens: 3 }))
+  assert.deepEqual([damaged.length, calls[0].tokens.cacheWrite5m, calls[0].tokens.cacheWrite1h], [0, 2, 3])
+})

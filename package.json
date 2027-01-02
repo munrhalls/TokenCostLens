@@ -1,6 +1,6 @@
 {
   "name": "tokencostlens",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "description": "Claude Code usage tracker that covers Codex usage too. See your Claude Code cost and Codex cost by project, conversation and prompt, or as a share of your 5-hour limit.",
   "keywords": [
     "claude-code",

@@ -11,7 +11,7 @@ import { explain, explainCodex } from '/page/overview/sections/quota/explainer.m
 import { gaps } from '/page/overview/sections/totals/gaps.mjs'
 import { list } from '/page/overview/sections/totals/list.mjs'
 import { showQuota, unitBar, unitSwitch } from '/page/overview/sections/quota/quota.mjs'
-import { bring, smooth, smoothClicks } from '/page/overview/elements/smooth.mjs'
+import { bring, place, smooth, smoothClicks } from '/page/overview/elements/smooth.mjs'
 import { details, detailsUrl, section } from '/page/overview/sections/spikes/spikes.mjs'
 import { LEVEL, terms } from '/page/overview/elements/terms.mjs'
 import { newestTool, readAll, website } from '/page/traces.mjs'
@@ -43,7 +43,19 @@ document.querySelector('.appbar').after(timebar)
 const previous = []
 // Every chosen time is a step in the browser's history, kept in the entry itself, so Back, Forward and Reload bring it back.
 const same = (a, b) => a?.from === b?.from && a?.to === b?.to && a?.limit === b?.limit
-const note = how => history[how + 'State']({ time: slice, previous: [...previous] }, '')
+const note = how => history[how + 'State']({ time: slice, previous: [...previous], y: how === 'push' ? scrollY : history.state?.y }, '')
+// So is the place on the page: saved when scrolling stops, and before a click that may lead away.
+let resting = 0,
+  back = null // the place to return to, when Back or Forward brought us here
+const keep = () => {
+  clearTimeout(resting)
+  if (history.state && history.state.y !== scrollY) history.replaceState({ ...history.state, y: scrollY }, '')
+}
+addEventListener('scroll', () => {
+  clearTimeout(resting)
+  resting = setTimeout(keep, 200)
+})
+addEventListener('click', keep, true)
 // Both tools as they are shown: in dollars, or the chosen one in quota units.
 let inUnits = null
 const shownSides = () => inUnits ?? built(records)
@@ -72,6 +84,8 @@ if (!history.state && new URLSearchParams(location.search).get('time') === 'toda
 }
 note('replace')
 addEventListener('popstate', () => {
+  clearTimeout(resting)
+  back = history.state && (history.state.y ?? 0)
   if (!history.state) return note('replace') // a link: the same time on another page
   const time = recall()
   if (same(time, slice)) return
@@ -438,15 +452,20 @@ async function load() {
     .map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end }))
     .filter(t => t.calls.length)
   update(slice || inUnits ? undefined : all)
+  // After a reload, or Back from another page.
+  if (history.state?.y) scrollTo({ top: history.state.y, behavior: 'instant' })
 }
-// From the details of a spike back to the section they were opened from, any other way to the top.
+// Back and Forward return to the place that was left. A link leads to the top, and from the details of a spike to their section.
 addEventListener('hashchange', e => {
   const was = new URL(e.oldURL).hash.split('/'),
-    now = parts()
+    now = parts(),
+    y = back
+  back = null
   smooth(() => {
     scrollTo(0, 0)
     show()
-    if (was.length > 1 && now.length < 2 && was[0] === '#' + now[0]) app.querySelector('.spikes')?.scrollIntoView()
+    if (y !== null) place(y)
+    else if (was.length > 1 && now.length < 2 && was[0] === '#' + now[0]) app.querySelector('.spikes')?.scrollIntoView()
   })
 })
 progress = 'Reading your traces'

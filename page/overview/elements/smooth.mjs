@@ -18,6 +18,10 @@ export const bring = (first, block, to = first, behavior = 'smooth') => {
   if (active) wish = [first, to]
   else first.scrollIntoView({ block, behavior })
 }
+// Ends the change at this exact place on the page, whatever it opened.
+export const place = y => {
+  wish = y
+}
 
 // Every section has a name of its own, the same after the page is drawn again. So do the neighbours of what was clicked.
 const CARDS = {
@@ -101,7 +105,8 @@ export function smooth(change, clicked = null) {
       // What was clicked never moves up from under the pointer. What it opened is then scrolled into view, if it doesn't fit.
       const by = clicked?.isConnected ? Math.min(0, top(clicked) - y) : over !== null && timeline() ? top(timeline()) - over : 0
       scrollBy({ top: by, behavior: 'instant' })
-      if (wish?.[0].isConnected) {
+      if (typeof wish === 'number') scrollTo({ top: wish, behavior: 'instant' })
+      else if (wish?.[0].isConnected) {
         const head = page().querySelector('.bar-top') ? 156 : 108,
           room = top(wish[0]) - head,
           hidden = wish[1].getBoundingClientRect().bottom + 16 - innerHeight

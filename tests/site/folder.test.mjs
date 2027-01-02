@@ -73,6 +73,15 @@ for (const [name, type, options] of [['Chrome', chromium, { channel: 'chrome' }]
 
     await page.reload()
     await shows(page, CLAUDE)
+    // The limits work from the opened logs alone, and say what these don't have.
+    const time = page.locator('.timeline')
+    await time.getByRole('button', { name: '5-hour limit', exact: true }).click()
+    await time.locator('.parts button:enabled').click()
+    assert.deepEqual(await time.locator('.contents .item b').allInnerTexts(), [CLAUDE])
+    await time.getByText('The logs don’t have the exact time.').waitFor()
+    await time.getByRole('button', { name: 'Week limit', exact: true }).click()
+    await time.getByText('The last 7 days: the logs don’t say when your week resets.').waitFor()
+    await time.getByRole('button', { name: 'All time', exact: true }).click()
     await tab(page, 'Codex')
     await shows(page, CODEX)
 

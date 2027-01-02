@@ -38,16 +38,20 @@ export function named({ from, to }) {
 
 // tools: [{ name, color, calls: [{ time, cost }] }]. `follow` gets the slice while it is being dragged, `pick` the one chosen.
 export const costIn = (tool, slice) => tool.calls.reduce((a, c) => (within(slice, c.time) ? a + c.cost : a), 0)
-export function strip(tools, slice, pick, follow, history = tools) {
+// A window can begin before the first day on the strip and reset after the last one: the time picked is the part on it.
+const firstOf = tools => dayOf(tools.reduce((a, t) => Math.min(a, t.start), Date.now()))
+export const onStrip = (tools, w) => ({ from: Math.max(firstOf(tools), w.from), to: Math.min(dayOf(Date.now(), 1), w.to) })
+// `limits`: the buttons for the usage limits, { name, on, note, pick, whole, chart }. With a `chart`, the one that is on shows its own columns.
+export function strip(tools, slice, pick, follow, limits = [], history = tools) {
   const now = Date.now()
-  const first = dayOf(history.reduce((a, t) => Math.min(a, t.start), now)),
+  const first = firstOf(history),
     days = [first]
   while (days.at(-1) <= now) days.push(dayOf(days.at(-1), 1))
   const what = el('b'),
     amounts = el('span', 'amounts')
   // The time the amounts belong to: what the pointer is on, or else what is chosen.
   const say = s => {
-    what.textContent = s ? named(s) : 'All time'
+    what.textContent = s ? named(s === slice ? (on?.whole ?? s) : s) : 'All time'
     amounts.replaceChildren(
       ...tools.map(t => {
         const e = el('span', '', `${t.name} ${(t.id === unit.tool ? usd : dollars)(costIn(t, s))}`)
@@ -104,8 +108,15 @@ export function strip(tools, slice, pick, follow, history = tools) {
       box.classList.toggle('some', a >= 0)
       box.classList.toggle('all', a < 0)
       cols.forEach((c, i) => c.classList.toggle('on', i >= a && i <= b && a >= 0))
-      const positions =
-        initial && chosen && name === 'Hours' ? [chosen.from, chosen.to].map(t => (t - edges[0]) / 36e5) : a < 0 ? [0, count] : [a, b + 1]
+      // The ends stand where the chosen time begins and ends, also inside a column.
+      const place = t => {
+        const i = Math.min(
+          count - 1,
+          edges.findLastIndex(e => e <= t),
+        )
+        return i + (t - edges[i]) / (edges[i + 1] - edges[i])
+      }
+      const positions = a < 0 ? [0, count] : initial && chosen ? [chosen.from, chosen.to].map(place) : [a, b + 1]
       ends.forEach((e, i) => {
         e.style.left = `${(100 * positions[i]) / count}%`
       })
@@ -199,19 +210,34 @@ export function strip(tools, slice, pick, follow, history = tools) {
     const e = el('button', 'pill', name)
     e.type = 'button'
     e.onclick = () => pick(s)
-    e.setAttribute('aria-pressed', String(s?.from === slice?.from && s?.to === slice?.to))
+    e.setAttribute('aria-pressed', String(!slice?.limit && s?.from === slice?.from && s?.to === slice?.to))
     return e
   }
   const title = (name, how, ...more) => el('div', 'how', el('b', '', name), how, ...more.filter(Boolean))
   const out = el('div', 'strip', el('div', 'said', what, amounts))
+  const limit = l => {
+    const e = quick(l.name, null)
+    e.onclick = l.pick
+    e.setAttribute('aria-pressed', String(l.on))
+    return e
+  }
+  const on = limits.find(l => l.on)
+  if (on) out.append(el('p', 'limit', on.note))
   const quicks = el(
       'div',
       'quick',
+      ...limits.map(limit),
       quick('Today', { from: today, to: end }),
       quick('Last 7 days', { from: Math.max(first, dayOf(now, -6)), to: end }),
       quick('All time', null),
     ),
     many = days.length - 1 > FIT
+
+  if (on?.chart) {
+    out.append(title(`Cost per ${on.part}`, 'Click a column to see what it is made of.', quicks), ...on.chart())
+    say(slice)
+    return out
+  }
 
   // More days than fit side by side: months first, and under them the days around the chosen time, or the last ones.
   let shown = days
@@ -253,7 +279,7 @@ export function strip(tools, slice, pick, follow, history = tools) {
         (t, n) => text(t, { month: n > 4 ? 'long' : 'short' }),
         month,
       ),
-      row('Days', shown, whole, t => String(new Date(t).getDate()), pick),
+      row('Days', shown, whole && whole.to - whole.from > 2.5 * 864e5 ? slice : whole, t => String(new Date(t).getDate()), pick),
     )
   if (whole && Math.round((whole.to - whole.from) / 864e5) <= 2) {
     const hours = []

@@ -38,14 +38,35 @@ export function folders() {
 }
 
 // The kind of Claude plan, such as claude_pro. Nothing else in this file is kept or sent to the page.
-export function claudePlan() {
+const claudeSettings = () => {
   try {
-    const type = JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), '.claude.json'), 'utf8')).oauthAccount
-      ?.organizationType
-    return typeof type === 'string' ? type : ''
+    return JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), '.claude.json'), 'utf8')) ?? {}
   } catch {
-    return ''
+    return {}
   }
+}
+export function claudePlan() {
+  const type = claudeSettings().oauthAccount?.organizationType
+  return typeof type === 'string' ? type : ''
+}
+// The meter of the two limits, as Claude Code saved it when it last showed the usage: { five, week }, each { time, reset, used }.
+// Only numbers and times leave here. What another account saved is left out.
+export function claudeUsage() {
+  const { cachedUsageUtilization: saved, oauthAccount } = claudeSettings(),
+    time = saved?.fetchedAtMs,
+    out = {}
+  if (!Number.isFinite(time) || (saved.accountUuid && oauthAccount?.accountUuid && saved.accountUuid !== oauthAccount.accountUuid))
+    return out
+  for (const [name, key, length] of [
+    ['five', 'five_hour', 5 * 3600000],
+    ['week', 'seven_day', 7 * 24 * 3600000],
+  ]) {
+    const m = saved.utilization?.[key],
+      reset = Date.parse(m?.resets_at)
+    // A reset that this window can't have would only mislead.
+    if (Number.isFinite(m?.utilization) && reset >= time && reset - time <= length + 60000) out[name] = { time, reset, used: m.utilization }
+  }
+  return out
 }
 
 // Codex keeps its conversation names in one file next to the traces. The last line for an id is its current name.

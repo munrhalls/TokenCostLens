@@ -20,7 +20,7 @@
 .savedbar { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; color: #555; font-size: 15px; }
 .savedbar button { padding: 0; border: 0; background: none; color: #111; font: inherit; text-decoration: underline; cursor: pointer; }
 #run #open h2 { margin-top: 0; }
-#run #npx { margin-bottom: 12px; }
+#run #npx, #run #open h2 { margin-bottom: 12px; }
 .why { margin: 0 0 32px; color: #a6a6a6; font-size: 18px; }
 /* A phone has no logs to open. */
 @media (hover: none) and (pointer: coarse) { #open { display: none; } }

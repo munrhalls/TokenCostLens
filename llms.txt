@@ -1,7 +1,8 @@
 # TokenCostLens
 
-> See where your Claude Code and Codex CLI usage went, in dollars at API list price or in quota units (1 unit = 1% of the 5-hour window), and open any amount down to the prompt behind it. A local app, Node 22 or later.
+> See where your Claude Code and Codex CLI usage went, in dollars at API list price or in quota units (1 unit = 1% of the 5-hour window), and open any amount down to the prompt behind it. In the browser with nothing to install, or as a local app with Node 22 or later.
 
+- Without installing: on a computer, open https://tokencostlens.com/ and choose the `.claude` or `.codex` folder. The logs are read in the browser and are not uploaded. A person has to choose the folder.
 - Start: `npx -y tokencostlens` opens a page in the browser and keeps running. Ctrl+C stops it. Every command below prints and exits instead.
 - Cost of the last answered prompt: `npx -y tokencostlens last`
 - Cost of the current conversation: `npx -y tokencostlens chat`

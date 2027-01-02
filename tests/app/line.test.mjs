@@ -66,12 +66,14 @@ test('A broken-off measurement is taken over after a minute, and not before.', t
 test('On and off leave the settings as they were, byte for byte.', t => {
   for (const settings of [null, '{}', '{ "model":"opus",\n\n "env": {"A": "}"} }\n', ...(windows ? [] : ['{"a":[1,2],\n\t"statusLine" : {"type":"command","command":"echo {mine}", "padding":1},  "z":0}'])])
     for (const config of [null, 'model = "x"', '[tui] # mine\nrecap = true\n\n[notice]\na = 1\n']) {
-      const { tcl, file, text } = place(t), s = 'claude/settings.json', c = 'codex/config.toml'
+      const { tcl, file, text, env } = place(t), s = 'claude/settings.json', c = 'codex/config.toml'
       if (settings !== null) fs.writeFileSync(file(s), settings)
       if (config !== null) fs.writeFileSync(file(c), config)
       assert.match(tcl('line on'), /Claude Code: on\.[^]*Codex: on\./)
       const live = JSON.parse(text(s)).statusLine
-      assert.match(live.command, /start\.mjs['"] line$/)
+      assert.match(live.command, /own\/app\/start\.mjs['"] line$/)
+      // The copy runs by itself, without the folder it came from.
+      assert.match(spawnSync(process.execPath, [file('own/app/start.mjs'), 'line'], { env, input: '{}', encoding: 'utf8' }).stdout, /today \$0\.00/)
       assert.match(text(c), /\[tui\][^\n]*\nstatus_line_provider = /)
       assert.equal(text(c).match(/^\[tui\]/gm).length, 1)
       if (settings?.includes('mine')) assert.match(tcl('line'), /^\{mine\}\n/)

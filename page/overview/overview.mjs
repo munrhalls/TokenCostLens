@@ -452,8 +452,8 @@ async function load() {
     .map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end }))
     .filter(t => t.calls.length)
   update(slice || inUnits ? undefined : all)
-  // After a reload, or Back from another page.
-  if (history.state?.y) scrollTo({ top: history.state.y, behavior: 'instant' })
+  // After a reload, or Back from another page. The website first adds its line about the saved logs.
+  setTimeout(() => history.state?.y && scrollTo({ top: history.state.y, behavior: 'instant' }))
 }
 // Back and Forward return to the place that was left. A link leads to the top, and from the details of a spike to their section.
 addEventListener('hashchange', e => {

@@ -1,4 +1,4 @@
-// The Simple page as text: tcl simple, and tcl simple today, week or month. Every amount comes from the code behind that page.
+// The Compare page as text: tcl simple, and tcl simple today, week or month. Every amount comes from the code behind that page.
 import { pricedCalls } from '../costs/costs.mjs'
 import { built, unpricedWords } from '../costs/overview/data.mjs'
 import {
@@ -40,7 +40,7 @@ function sidesOf(records) {
     }
   })
 }
-const missing = (c, first) => (c.b ? '' : first < c.prev.to ? 'no traces before ' + short(first) : 'no traces')
+const missing = (c, first) => (c.b ? '' : first < c.prev.to ? 'no logs before ' + short(first) : 'no logs')
 
 // The three periods, each on one line: the amount now, the one before, and how much that is more or less.
 function overview({ tool, d }, all, now) {

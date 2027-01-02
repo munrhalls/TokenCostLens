@@ -56,7 +56,7 @@ export function sliceOf(period, now) {
 export async function read(pick) {
   const show = process.stderr.isTTY,
     records = await collect(files => {
-      if (show && files > 300) process.stderr.write('Reading ' + many(files, 'trace') + '…')
+      if (show && files > 300) process.stderr.write('Reading ' + many(files, 'log') + '…')
     }, pick)
   if (show) process.stderr.write('\r\x1b[K')
   return records
@@ -123,14 +123,14 @@ function units(records, sides, quota) {
         records.flatMap(r => r.hits ?? []),
         claudePlan(),
       ),
-      'No quota units for Claude Code yet: no 5-hour limit hit in your traces.',
+      'No quota units for Claude Code yet: no 5-hour limit hit in your logs.',
     ],
     codex: [
       codexQuota(
         sides.codex,
         records.flatMap(r => r.readings ?? []),
       ),
-      'No quota units for Codex yet: too few 5-hour windows in your traces.',
+      'No quota units for Codex yet: too few 5-hour windows in your logs.',
     ],
   }
   for (const [tool, [units, why]] of Object.entries(found)) {
@@ -160,7 +160,7 @@ export const notes = lines =>
     .filter(Boolean)
     .map(dim)
 // Claude Code's own total may hold calls that are in the traces but have no price here.
-export const NO_CALLS = noCall => 'with no calls in the traces' + (noCall.some(x => x.unpriced) ? ', or no price' : '')
+export const NO_CALLS = noCall => 'with no calls in the logs' + (noCall.some(x => x.unpriced) ? ', or no price' : '')
 const lost = (noCall, how, slice) => {
   const cost = sum(noCall, x => x.cost)
   return cost > 0 && `Not counted: ${slice ? 'up to ' : ''}${how.of(cost)} ${NO_CALLS(noCall)}.`
@@ -179,7 +179,7 @@ export function period(name, records, now, quota) {
       used.flatMap(t => [all[t].start, ...sides[t].incomplete.noPrice.map(c => c.time ?? Infinity)]).reduce((a, b) => Math.min(a, b), now),
     year = new Date(from).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }
   const title = { today: 'Today', week: 'This week', month: 'This month', all: 'All time' }[name]
-  if (!used.length) return [bold(title), `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your traces'}.`]
+  if (!used.length) return [bold(title), `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your logs'}.`]
   const out = [bold(title) + dim(`  ${name === 'today' ? day(now) : day(from, year) + ' – ' + day(now)}. ${ruler(used.map(t => how[t]))}`)]
   for (const t of used) {
     const { total, projects } = all[t],
@@ -267,7 +267,7 @@ export async function print(name, quota) {
   const now = Date.now(),
     newest = refresh(),
     here = ['last', 'chat'].includes(name) ? await current(name) : null
-  if (here === undefined) return console.log('No Claude Code or Codex conversation in your traces.')
+  if (here === undefined) return console.log('No Claude Code or Codex conversation in your logs.')
   // Quota units need every limit hit there was, so then every trace is read.
   const from = quota || name === 'all' ? -Infinity : here ? here.r.start : sliceOf(name, now).from,
     records = await read(changedSince(from))

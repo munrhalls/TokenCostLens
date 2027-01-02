@@ -82,7 +82,7 @@ test('simple: now and before, up to the same point, for both tools; the parts of
   assert.deepEqual(words(undefined, 'Today'), [
     ['$7.00', '$2.00', '▲ $5.00 more', 'yesterday by 12:00 PM'], ['$3.50', '$2.00', '▲ $1.50 more', '2 vs 1'],
     ['$0.00', '$1.00', '▼ $1.00 less', 'yesterday by 12:00 PM'], ['–', '$1.00', '0 vs 1']])
-  assert.deepEqual(words(undefined, 'This month')[0], ['$18.00', '–', 'no traces'])
+  assert.deepEqual(words(undefined, 'This month')[0], ['$18.00', '–', 'no logs'])
   assert.deepEqual(words('day', 'Opus'), [['$7.00', '100%', '$2.00', '100%', '█'.repeat(20)]])
   assert.deepEqual(words('day', '12 AM'), [['$3.00', '42.9%', '$0.00', '0%', '█'.repeat(9)]])
   assert.deepEqual(words('day', '8 AM'), [['$4.00', '57.1%', '$2.00', '100%', '█'.repeat(11)]])
@@ -94,7 +94,7 @@ test('simple: an old file without calls is no reason to compare with a month the
   const home = logs(t), month = () => tcl(home, 'simple').line('This month')
   save(home, 'claude/projects/a/now.jsonl', prompt(now, 'Little'), call(now, 'b', 2))
   save(home, 'claude/projects/a/empty.jsonl', prompt(now - 100 * DAY, 'Never answered'))
-  assert.match(month(), / \$2\.00 +– +no traces/)
+  assert.match(month(), / \$2\.00 +– +no logs/)
   save(home, 'claude/projects/a/old.jsonl', prompt(now - 100 * DAY, 'Older'), call(now - 100 * DAY, 'a', 1))
   assert.match(month(), / \$2\.00 +\$0\.00 +▲ \$2\.00 more/)
 })
@@ -145,7 +145,7 @@ test('A call without a price is never passed over: last shows its prompt, and ev
   saved(newest, free(at + 6 * MIN, 'b'), { type: 'cost-state', timestamp: iso(at + 7 * MIN), totalCostUSD: 5 })
   const chat = tcl(home, 'chat', env).stdout, all = tcl(home, 'all').stdout
   assert.match(chat, /^No price yet {2}Plant\nClaude Code, garden, 1 prompt, since /)
-  assert.match(chat, /\n1 call not priced\.\nNot counted: \$5\.00 with no calls in the traces, or no price\.\n/)
+  assert.match(chat, /\n1 call not priced\.\nNot counted: \$5\.00 with no calls in the logs, or no price\.\n/)
   assert.match(all, /^All time {2}[A-Z][a-z]{2} \d/)
   assert.doesNotMatch(all, /Invalid/)
   assert.match(tcl(home, 'simple').stdout, /No Claude Code or Codex costs since [^]*\nNot priced: 1 call, Claude Code since /)

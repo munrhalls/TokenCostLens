@@ -1,4 +1,4 @@
-// What the Simple page compares: the same stretch of two days, weeks or months, and the prompts a cost is divided by.
+// What the Compare page compares: the same stretch of two days, weeks or months, and the prompts a cost is divided by.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { overview } from '../../../costs/overview/data.mjs'

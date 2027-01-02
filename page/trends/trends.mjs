@@ -31,7 +31,7 @@ let sides = null,
   chosen = null,
   picked = null,
   newest = 'claude',
-  progress = 'Reading your traces'
+  progress = 'Reading your logs'
 
 const svg = (tag, at, ...kids) => {
   const e = document.createElementNS('http://www.w3.org/2000/svg', tag)
@@ -181,7 +181,7 @@ function column(kind, d) {
     p.back || !b
       ? named(prev)
       : { day: `Yesterday by ${clock(now)}`, week: before(p, now).replace('last ', 'Last week, '), month: before(p, now) }[kind]
-  const missing = b ? null : first < prev.to ? `from ${short(first)}` : 'no traces'
+  const missing = b ? null : first < prev.to ? `from ${short(first)}` : 'no logs'
   const pick = button('pick', '', 'Show what it is made of', () => {
     picked = kind
     show()
@@ -386,13 +386,13 @@ function show() {
     id = TOOLS[hash] ? hash : newest,
     s = sides?.[id]
   document.documentElement.dataset.tool = id
-  document.title = `Simple · ${TOOLS[id].name} · TokenCostLens`
+  document.title = `Compare · ${TOOLS[id].name} · TokenCostLens`
   for (const a of document.querySelectorAll('.switch a'))
     a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   for (const a of document.querySelectorAll('#menu [data-page]')) a.href = a.dataset.page + '#' + id
   if (intro?.id !== id) intro = { id, parts: head(id) }
   if (progress || !s?.calls.length)
-    return app.replaceChildren(...intro.parts, el('p', 'wait', progress || `No ${TOOLS[id].name} calls found in your traces.`))
+    return app.replaceChildren(...intro.parts, el('p', 'wait', progress || `No ${TOOLS[id].name} calls found in your logs.`))
   const calls = s.calls.filter(c => c.time),
     prompts = typed(s.calls)
   const d = { first: s.start, at: (from, to) => measure(id, calls, prompts, from, to) }
@@ -414,7 +414,7 @@ function show() {
 async function load() {
   const read = await readAll(({ records, files }) => {
     const at = app.querySelector('.wait')
-    if (at) at.textContent = `Reading your traces: ${records.length} of ${files}`
+    if (at) at.textContent = `Reading your logs: ${records.length} of ${files}`
   })
   records = read.records
   sides = overview(records)
@@ -426,6 +426,6 @@ addEventListener('hashchange', show)
 show()
 load().catch(e => {
   console.error(e)
-  progress = 'The app stopped before every trace was read. Start it again and reload this page.'
+  progress = 'The app stopped before every log was read. Start it again and reload this page.'
   show()
 })

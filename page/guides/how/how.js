@@ -22,7 +22,7 @@ addEventListener('DOMContentLoaded', () => {
     costs.textContent = 'Costs'
     const simple = document.createElement('a')
     simple.id = 'simple'
-    simple.textContent = 'Simple'
+    simple.textContent = 'Compare'
     how.before(costs, simple)
     about.id = 'about'
     for (const a of document.querySelectorAll('.go')) a.textContent = 'Open your costs'

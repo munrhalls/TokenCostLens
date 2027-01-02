@@ -13,7 +13,7 @@ export function resultOf(r, file, tool, biggest) {
     at = tokens => usd((r.cost * tokens) / r.tokens),
     [low, high] = [at(r.low), at(r.high)]
   const box = el('details', 'result', el('summary', '', biggest ? 'See the biggest' : 'See what it read')),
-    body = el('pre', '', r.text ? 'Reading the trace' : 'It holds no text to show, such as an image.'),
+    body = el('pre', '', r.text ? 'Reading the log' : 'It holds no text to show, such as an image.'),
     where = el('a', '', r.use.whole || r.use.short),
     rest = el('small')
   box.append(
@@ -48,7 +48,7 @@ export function resultOf(r, file, tool, biggest) {
                 : `Click to see it in a new tab.`
           })
           .catch(() => {
-            body.textContent = 'Its text can’t be read from the trace now.'
+            body.textContent = 'Its text can’t be read from the log now.'
           })
     },
     { once: true },
@@ -62,7 +62,7 @@ export function resultSum(r, tool) {
     at = tokens => usd((r.cost * tokens) / r.tokens)
   return [
     el('h4', 'line', 'What it read'),
-    el('p', '', 'The trace counts the tokens of whole calls, not of one file or result. But it shows how much the conversation grew.'),
+    el('p', '', 'The log counts the tokens of whole calls, not of one file or result. But it shows how much the conversation grew.'),
     el(
       'table',
       '',
@@ -82,7 +82,7 @@ export function resultSum(r, tool) {
       '',
       `It can be between ${at(r.low)} and ${at(r.high)}: ` +
         (r.several ? 'text of the same length can take more or fewer tokens.' : `${TOOLS[tool].name} can add a little text of its own.`) +
-        ' That range held in about 9 of 10 cases, tested on one person’s traces. Later calls read it again from the cache; that is not counted here.',
+        ' That range held in about 9 of 10 cases, tested on one person’s logs. Later calls read it again from the cache; that is not counted here.',
     ),
   ]
 }

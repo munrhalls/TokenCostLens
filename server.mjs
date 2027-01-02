@@ -48,7 +48,7 @@ const PAGE = {
   '/page/overview/clean.css': ['page/overview/style/clean.css', 'text/css'],
   '/page/overview/spikes.css': ['page/overview/sections/spikes/spikes.css', 'text/css'],
   '/page/jost-bold.woff2': ['page/look/font/jost-bold.woff2', 'font/woff2'],
-  // Simple: this day, week and month next to the ones before.
+  // Compare: this day, week and month next to the ones before.
   '/simple': ['page/trends/index.html', 'text/html'],
   '/page/trends/trends.css': ['page/trends/trends.css', 'text/css'],
   // How it works, also on the website.
@@ -77,10 +77,10 @@ function sendTraces(res) {
 function sendLine(res, query, refuse) {
   const file = query.get('file'),
     number = Number(query.get('line'))
-  if (!listed.has(file) || !(number >= 1)) return refuse(404, 'Not a trace this app listed.')
+  if (!listed.has(file) || !(number >= 1)) return refuse(404, 'Not a log this app listed.')
   fs.readFile(file, 'utf8', (e, text) => {
     const line = e ? undefined : text.split('\n')[number - 1]?.replace(/\r$/, '')
-    if (line === undefined) return refuse(404, 'This line is no longer in the trace.')
+    if (line === undefined) return refuse(404, 'This line is no longer in the log.')
     res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end(line)
   })
 }

@@ -162,7 +162,7 @@ function costBars(tool, split, words) {
 }
 // The levels of both tools, highest first. A level that isn't here yet is shown under its own name, after these.
 const EFFORT = [
-  ['Thinking effort', 'How much the model is asked to think before it answers. Each call is counted at the level written in its trace.'],
+  ['Thinking effort', 'How much the model is asked to think before it answers. Each call is counted at the level written in its log.'],
   ['Amount', 'The whole cost of the calls at that level, not only their thinking.'],
 ]
 export function effortBars(tool, effort) {
@@ -202,7 +202,7 @@ export function effortBars(tool, effort) {
   return el(
     'div',
     'effort',
-    ...titled('Thinking effort', effort[''] ? [...EFFORT, ['Not recorded', 'Calls whose trace names no level.']] : EFFORT, 'h3'),
+    ...titled('Thinking effort', effort[''] ? [...EFFORT, ['Not recorded', 'Calls whose log names no level.']] : EFFORT, 'h3'),
     svg(`0 0 ${W} ${H}`, W, H, rows.map(r => `${r.name} ${usd(r.v)}`).join(', '), body),
   )
 }

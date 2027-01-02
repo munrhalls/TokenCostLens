@@ -49,7 +49,7 @@ test('A spike after a pause shows the pause, its prompt and the re-written cache
   const l = spikes.levels.find(l => l.level === 'Calls')
   assert.equal(l.spikes.length, 1)
   assert.equal(l.spikes[0].name, 'Call 12')
-  assert.deepEqual(factsOf(l, l.spikes[0], 'claude'), [['Why', '400,000 tokens of new text were added. The trace doesn’t show what most of it was'], ['First prompt', 'Plan the garden'], ['Prompt before it', 'Now the fence']])
+  assert.deepEqual(factsOf(l, l.spikes[0], 'claude'), [['Why', '400,000 tokens of new text were added. The log doesn’t show what most of it was'], ['First prompt', 'Plan the garden'], ['Prompt before it', 'Now the fence']])
   assert.ok(l.kinds(l.spikes[0])[2] > 0, 'part of it is a 1h re-write')
 })
 

@@ -33,14 +33,14 @@ function wholeOf(list) {
         body.tabIndex = 0
         if (!isCut(text)) show(text)
         else {
-          size.textContent = 'Reading the trace'
+          size.textContent = 'Reading the log'
           lineOf(file, line)
             .then(({ ok, text }) => {
               if (!ok) throw Error()
               show(wholePrompt(text))
             })
             .catch(() => {
-              size.textContent = 'Only the start: the rest can’t be read from the trace now.'
+              size.textContent = 'Only the start: the rest can’t be read from the log now.'
               body.textContent = text
             })
         }
@@ -123,8 +123,8 @@ export function talkView(data, tool, start, close) {
           why.result ? resultOf(why.result, at.raw.file, tool, !!why.biggest) : null,
         ),
       ],
-      [later ? BY[prompt.by] : 'First prompt', prompt.text || 'No text in the trace'],
-      ...(later ? [['First prompt', talk.first.text || 'No text in the trace']] : []),
+      [later ? BY[prompt.by] : 'First prompt', prompt.text || 'No text in the log'],
+      ...(later ? [['First prompt', talk.first.text || 'No text in the log']] : []),
       ...(at.did ? [['What it did', at.did]] : []),
     ])
     list.append(el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))

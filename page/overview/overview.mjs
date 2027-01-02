@@ -43,9 +43,17 @@ document.querySelector('.appbar').after(timebar)
 const previous = []
 // Every chosen time is a step in the browser's history, kept in the entry itself, so Back, Forward and Reload bring it back.
 const same = (a, b) => a?.from === b?.from && a?.to === b?.to && a?.limit === b?.limit
-const note = how => history[how + 'State']({ time: slice, previous: [...previous], y: how === 'push' ? scrollY : history.state?.y }, '')
+const note = how => {
+  if (how === 'push') left[here] = scrollY
+  const { id = Math.random(), y = scrollY } = (how === 'replace' && history.state) || {}
+  history[how + 'State']({ time: slice, previous: [...previous], id, y }, '')
+  here = id
+}
 // So is the place on the page: saved when scrolling stops, and before a click that may lead away.
-let resting = 0,
+// Back and Forward don't wait for that: when they come, the page still stands where it was left.
+const left = {} // the place of every step left since the page was loaded
+let here = null,
+  resting = 0,
   back = null // the place to return to, when Back or Forward brought us here
 const keep = () => {
   clearTimeout(resting)
@@ -53,7 +61,7 @@ const keep = () => {
 }
 addEventListener('scroll', () => {
   clearTimeout(resting)
-  resting = setTimeout(keep, 200)
+  resting = setTimeout(keep, 100)
 })
 addEventListener('click', keep, true)
 // Both tools as they are shown: in dollars, or the chosen one in quota units.
@@ -85,8 +93,10 @@ if (!history.state && new URLSearchParams(location.search).get('time') === 'toda
 note('replace')
 addEventListener('popstate', () => {
   clearTimeout(resting)
-  back = history.state && (history.state.y ?? 0)
+  left[here] = scrollY
+  back = history.state && (left[history.state.id] ?? history.state.y)
   if (!history.state) return note('replace') // a link: the same time on another page
+  here = history.state.id
   const time = recall()
   if (same(time, slice)) return
   // With another address too, the page is drawn by hashchange, which comes right after.

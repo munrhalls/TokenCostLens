@@ -1,4 +1,5 @@
 // The groups a total is shown in: models, thinking levels and kinds of cost, with their names, order and colours. No page access.
+import { pricedCalls, turnOf } from './costs.mjs'
 import { kindName, partsOf } from './kinds.mjs'
 import { TOOLS } from './words.mjs'
 
@@ -62,4 +63,25 @@ const rowsOf = (tool, kinds) => kinds.map(k => [kindName(k, tool), ...partsOf(k)
 export const ROWS = {
   claude: rowsOf('claude', ['write', 'output', 'read', 'exp1h', 'input', 'exp5m']),
   codex: rowsOf('codex', ['read', 'input', 'resent', 'output', 'write']),
+}
+
+// The prompts of a conversation, oldest first, each with its calls. `done`: the newest one that is answered, `waiting`: a newer one that isn't.
+export function promptsOf(side, session, file) {
+  const files = side.priced.filter(c => (c.session || c.id) === session)
+  // Calls without a price too: they can be the newest prompt, or a part of it.
+  const every = [...files.flatMap(pricedCalls), ...side.incomplete.noPrice.filter(c => c.session === session)].sort(
+      (a, b) => a.time - b.time,
+    ),
+    turns = new Map()
+  for (const c of every) {
+    const k = turnOf(c)
+    if (k) turns.has(k) ? turns.get(k).push(c) : turns.set(k, [c])
+  }
+  // The prompts somebody typed. In a conversation a script started, all of them.
+  const main = calls => calls.filter(c => c.file === file),
+    typed = [...turns.values()].filter(l => main(l).some(c => c.prompt?.from === 'you'))
+  const asked = typed.length ? typed : [...turns.values()].filter(l => main(l).length)
+  const newest = asked.at(-1),
+    waiting = newest && ['', 'tool_use', 'pause_turn'].includes(main(newest).at(-1).stop ?? '') ? newest : null
+  return { files, every, main, asked, waiting, done: asked.at(waiting ? -2 : -1) }
 }

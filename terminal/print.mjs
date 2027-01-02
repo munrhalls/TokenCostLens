@@ -1,7 +1,9 @@
 // The costs as text in the terminal: tcl today, last and so on. Every amount comes from the code behind the Costs page.
-import { pricedCalls, sum, turnOf } from '../costs/costs.mjs'
+import { sum } from '../costs/costs.mjs'
 import { built, overview, unpricedWords } from '../costs/overview/data.mjs'
+import { promptsOf } from '../costs/groups.mjs'
 import { kinds } from '../costs/kinds.mjs'
+import { sliceOf } from '../costs/trends/trends-data.mjs'
 import { codexQuota, convert, quotaOf } from '../costs/units/quota.mjs'
 import { dollars, number } from '../costs/units/amounts.mjs'
 import { folderName, many, TOOLS } from '../costs/words.mjs'
@@ -42,17 +44,6 @@ export const cut = (s, n) => {
 export const day = (t, more) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...more })
 const row = (name, amount, rest = '') => (name.padEnd(NAME) + amount.padStart(AMOUNT) + (rest && '  ' + rest)).trimEnd()
 
-// The same days as on the page: `to` is not in it any more.
-export function sliceOf(period, now) {
-  const d = new Date(now),
-    at = (month, date) => new Date(d.getFullYear(), month, date).getTime(),
-    m = d.getMonth(),
-    n = d.getDate()
-  return period === 'all'
-    ? null
-    : { from: period === 'today' ? at(m, n) : period === 'week' ? at(m, n - ((d.getDay() + 6) % 7)) : at(m, 1), to: at(m, n + 1) }
-}
-
 export async function read(pick) {
   const show = process.stderr.isTTY,
     records = await collect(files => {
@@ -60,27 +51,6 @@ export async function read(pick) {
     }, pick)
   if (show) process.stderr.write('\r\x1b[K')
   return records
-}
-
-// The prompts of a conversation, oldest first, each with its calls. `done`: the newest one that is answered, `waiting`: a newer one that isn't.
-export function promptsOf(side, session, file) {
-  const files = side.priced.filter(c => (c.session || c.id) === session)
-  // Calls without a price too: they can be the newest prompt, or a part of it.
-  const every = [...files.flatMap(pricedCalls), ...side.incomplete.noPrice.filter(c => c.session === session)].sort(
-      (a, b) => a.time - b.time,
-    ),
-    turns = new Map()
-  for (const c of every) {
-    const k = turnOf(c)
-    if (k) turns.has(k) ? turns.get(k).push(c) : turns.set(k, [c])
-  }
-  // The prompts somebody typed. In a conversation a script started, all of them.
-  const main = calls => calls.filter(c => c.file === file),
-    typed = [...turns.values()].filter(l => main(l).some(c => c.prompt?.from === 'you'))
-  const asked = typed.length ? typed : [...turns.values()].filter(l => main(l).length)
-  const newest = asked.at(-1),
-    waiting = newest && ['', 'tool_use', 'pause_turn'].includes(main(newest).at(-1).stop ?? '') ? newest : null
-  return { files, every, main, asked, waiting, done: asked.at(waiting ? -2 : -1) }
 }
 
 // The conversation this runs in, else the newest one that somebody typed in. For last, the newest one with an answer.

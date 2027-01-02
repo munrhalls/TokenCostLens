@@ -31,6 +31,20 @@ test('A call belongs to the last real prompt before it, and other lines are not 
   }
 })
 
+test('A command that caused a call keeps it, even with an answer from this computer after the call.', () => {
+  const answer = n => ({ ...call(), requestId: 'r' + n, message: { ...call().message, id: 'm' + n } })
+  const { prompts, calls } = trace(typed('Plant the apples'), answer(1), command('/deploy'), answer(2),
+    user('<local-command-stdout>Deployed</local-command-stdout>'), typed('Water the beans'), answer(3))
+  assert.deepEqual(calls.map(c => prompts[c.prompt].text), ['Plant the apples', '/deploy now', 'Water the beans'])
+})
+
+test('Every web search in one call is counted.', () => {
+  const uses = ['a', 'b'].map(id => ({ type: 'tool_use', id, name: 'WebSearch', input: { query: 'apples' } }))
+  const result = (id, searchCount) => user([{ type: 'tool_result', tool_use_id: id, content: 'Found' }], { toolUseResult: { searchCount } })
+  const { calls } = trace(typed('Plant the apples'), { ...call(), message: { ...call().message, content: uses } }, result('a', 3), result('b', 4))
+  assert.equal(calls[0].searches, 7)
+})
+
 test('An error message that Claude Code writes as an answer is not a call.', () => {
   assert.equal(trace(typed('Plant the apples'), call('<synthetic>')).calls.length, 0)
 })

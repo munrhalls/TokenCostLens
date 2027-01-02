@@ -134,15 +134,47 @@ test('Every Claude model has the price on Anthropic\'s page.', () => {
   }
 })
 
-// The models above stand in OpenAI's two other tables. This one is from its table of specialized models, read on 1 January 2027.
-test('A model in OpenAI\'s table of specialized models has the prices on its page.', () => {
-  const PAGE = { input: [40, 80], cacheWrite5m: [50, 100], cacheRead: [2, 4], output: [200, 300] } // up to 272,000 tokens, above it
-  const cost = tokens => price({ model: 'gpt-6.2-cyber', tokens: { input: 0, cacheWrite5m: 0, cacheWrite1h: 0, cacheRead: 0, output: 0, ...tokens } }).cost
-  for (const [kind, [short, long]] of Object.entries(PAGE)) {
-    same(cost({ [kind]: 1e5 }), short / 10, kind)
-    if (kind !== 'output') same(cost({ [kind]: 1e6 }), long, kind + ', long prompt')
+// Every other model, typed in from the Standard tables of OpenAI's price page on 2 January 2027: input, written to cache, read from cache, output.
+// null: no price is published. Then prompts over 272,000 tokens: the higher rates in the same order, SAME or NONE.
+// https://developers.openai.com/api/docs/pricing  A model added to the app without a line here fails.
+const SAME = 'same rates', NONE = 'no price'
+const CODEX = {
+  'gpt-6.3-astra': [8, 10, .4, 40, [16, 20, .8, 60]], 'gpt-6.2-astra': [8, 10, .4, 40, [16, 20, .8, 60]], 'gpt-6-astra': [10, 12.5, 1, 50, [20, 25, 2, 75]],
+  'gpt-6.3-astra-law': [8, 10, .4, 40, [16, 20, .8, 60]], 'gpt-6.2-astra-law': [8, 10, .4, 40, [16, 20, .8, 60]], 'gpt-6-astra-law': [10, null, 1, 50, [20, null, 2, 75]],
+  'gpt-6.3-astra-healthcare': [8, 10, .4, 40, [16, 20, .8, 60]], 'gpt-6.2-astra-healthcare': [8, 10, .4, 40, [16, 20, .8, 60]], 'gpt-6-astra-healthcare': [10, null, 1, 50, [20, null, 2, 75]],
+  'gpt-6.2-sol': [2, 2.5, .1, 10, [4, 5, .2, 15]], 'gpt-6.1-sol': [2, 2.5, .1, 10, [4, 5, .2, 15]], 'gpt-6-sol': [2, 2.5, .2, 10, [4, 5, .4, 15]],
+  'gpt-6.2-sol-healthcare': [2, 2.5, .1, 10, [4, 5, .2, 15]], 'gpt-6.1-sol-healthcare': [2, null, .1, 10, [4, null, .2, 15]],
+  'gpt-6.1-terra': [1, 1.25, .05, 5, [2, 2.5, .1, 7.5]], 'gpt-6.1-terra-healthcare': [1, 1.25, .05, 5, [2, 2.5, .1, 7.5]],
+  'gpt-6-luna': [.1, .125, .01, .5, [.2, .25, .02, .75]], 'gpt-6-luna-healthcare': [.1, .125, .01, .5, [.2, .25, .02, .75]],
+  'gpt-5.6-sol': [5, 6.25, .5, 30, [10, 12.5, 1, 45]], 'gpt-5.6-terra': [2, 2.5, .2, 12, [4, 5, .4, 18]], 'gpt-5.6-luna': [.2, .25, .02, 1.2, [.4, .5, .04, 1.8]],
+  'gpt-5.5': [5, null, .5, 30, [10, null, 1, 45]], 'gpt-5.5-pro': [30, null, null, 180, [60, null, null, 270]],
+  'gpt-5.4': [2.5, null, .25, 15, [5, null, .5, 22.5]], 'gpt-5.4-pro': [30, null, null, 180, [60, null, null, 270]],
+  'gpt-5.4-mini': [.75, null, .075, 4.5, SAME], 'gpt-5.4-nano': [.2, null, .02, 1.25, SAME],
+  'gpt-5.2': [1.75, null, .175, 14, SAME], 'gpt-5.2-pro': [21, null, null, 168, SAME], 'gpt-5.1': [1.25, null, .125, 10, SAME],
+  'gpt-4.1': [2, null, .5, 8, SAME], 'gpt-4.1-mini': [.4, null, .1, 1.6, SAME], 'gpt-4o': [2.5, null, 1.25, 10, SAME], 'gpt-4o-mini': [.15, null, .075, .6, SAME],
+  'gpt-6.2-cyber': [40, 50, 2, 200, [80, 100, 4, 300]], 'gpt-6-cyber': [20, 25, 2, 100, [40, 50, 4, 150]],
+  'gpt-5.6-cyber': [12.5, 15.625, 1.25, 75, NONE], 'gpt-5.5-cyber-preview': [12.5, null, 1.25, 75, NONE],
+  'gpt-6-rosalind': [10, 12.5, 1, 50, [20, 25, 2, 75]], 'gpt-rosalind-research': [5, null, .5, 25, NONE], 'gpt-rosalind-discovery': [5, null, .5, 25, NONE],
+  'chat-latest': [5, null, .5, 30, SAME], 'gpt-5.3-codex': [1.75, null, .175, 14, SAME], 'gpt-5-search-api': [1.25, null, .125, 10, SAME],
+}
+test('Every Codex model has the price on OpenAI\'s page.', () => {
+  assert.deepEqual(Object.keys(prices.models).filter(n => !n.startsWith('claude')).sort(), Object.keys(CODEX).sort())
+  const KIND = ['input', 'cacheWrite5m', 'cacheRead', 'output'], none = Object.fromEntries([...KIND, 'cacheWrite1h'].map(k => [k, 0]))
+  for (const [model, line] of Object.entries(CODEX)) {
+    // The time picks the newest price the app has.
+    const cost = tokens => price({ model, tokens: { ...none, ...tokens }, time: Infinity }).cost
+    const check = (tokens, expected, what) => {
+      if (expected == null) assert.equal(cost(tokens), null, `${what} has no public price`)
+      else same(cost(tokens), expected, what)
+    }
+    const short = line.slice(0, 4), long = line[4] === SAME ? short : line[4] === NONE ? [null, null, null, null] : line[4]
+    KIND.forEach((k, i) => {
+      check({ [k]: 1e5 }, short[i] == null ? null : short[i] / 10, `${model} ${k}`)
+      // Output alone makes no long prompt, so it comes with a million input tokens.
+      if (k !== 'output') check({ [k]: 1e6 }, long[i], `${model} ${k}, long prompt`)
+      else check({ input: 1e6, output: 1e5 }, long[i] == null ? null : long[0] + long[i] / 10, `${model} output, long prompt`)
+    })
   }
-  same(cost({ input: 1e6, output: 1e5 }), 80 + 30, 'output, long prompt')
 })
 
 // Copies the beginning of a conversation into a second, later file, as both tools do when a conversation is continued.

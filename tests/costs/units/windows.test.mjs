@@ -125,6 +125,7 @@ test('A limit shows its own window, and a click on a column opens what it is mad
   assert.equal(await time.locator('.contents .item').count(), 0)
   // Codex shows its own week at once, and the choice stays after a reload.
   await page.locator('.switch a[data-tool=codex]').click()
+  await page.locator('html[data-tool=codex]').waitFor()
   assert.equal(await note(), 'Resets Sat, Dec 12, 12:00 PM. 17% of your account’s limit used, as of 11:00 AM.')
   const all = Number((await total()).slice(1))
   await page.reload()

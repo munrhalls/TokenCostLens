@@ -16,6 +16,7 @@ import {
   short,
   span,
   typed,
+  wholeSince,
 } from '/costs/trends/trends-data.mjs'
 import { dollars } from '/costs/units/amounts.mjs'
 import { many, TOOLS } from '/costs/words.mjs'
@@ -121,7 +122,7 @@ function box(title, mineRow, was, difference, drawing, axis) {
 
 function column(kind, d) {
   const { first } = d,
-    { p, prev, a, b } = compare(kind, now, back[kind], d)
+    { p, prev, since, a, b } = compare(kind, now, back[kind], d)
   const button = (cls, text, title, click) => {
     const e = el('button', cls, text)
     e.type = 'button'
@@ -181,7 +182,7 @@ function column(kind, d) {
     p.back || !b
       ? named(prev)
       : { day: `Yesterday by ${clock(now)}`, week: before(p, now).replace('last ', 'Last week, '), month: before(p, now) }[kind]
-  const missing = b ? null : first < prev.to ? `from ${short(first)}` : 'no logs'
+  const missing = b ? null : first < prev.to ? `from ${short(since)}` : 'no logs'
   const pick = button('pick', '', 'Show what it is made of', () => {
     picked = kind
     show()
@@ -361,7 +362,10 @@ function anatomy(id, { p, a, b, other, until }) {
 const meaning = id => [
   [
     'More or less',
-    'A day, week or month that still runs is compared with the one before up to the same point. A finished one is compared with the whole one before.',
+    'A day, week or month that still runs is compared with the one before up to the same point. A finished one is compared with the whole one before.' +
+      (id === 'claude'
+        ? ' Claude Code deletes old logs, after 30 days unless its settings say otherwise, so a time that may have lost some is not compared.'
+        : ''),
   ],
   [
     'Cost per prompt',
@@ -380,7 +384,8 @@ const meaning = id => [
   ['Amounts', 'API list price, as on the Costs page. Calls not priced: their model has no published price, so no amount here has them.'],
 ]
 const head = id => titled(`${TOOLS[id].name}: more or less than before?`, meaning(id), 'h1')
-let intro = null
+let intro = null,
+  kept // after how many days Claude Code deletes a log, when its settings say so
 function show() {
   const hash = location.hash.slice(1).split('/')[0],
     id = TOOLS[hash] ? hash : newest,
@@ -403,7 +408,7 @@ function show() {
   }
   const calls = s.calls.filter(c => c.time),
     prompts = typed(s.calls)
-  const d = { first: s.start, at: (from, to) => measure(id, calls, prompts, from, to) }
+  const d = { first: s.start, whole: wholeSince(id, now, kept), at: (from, to) => measure(id, calls, prompts, from, to) }
   // A day without calls has nothing to take apart, so the page starts with the first period that has some.
   chosen = picked ?? KINDS.find(k => d.at(period(k, now, 0).from, Infinity).calls) ?? 'day'
   const cards = Object.fromEntries(KINDS.map(k => [k, column(k, d)])),
@@ -422,6 +427,7 @@ async function load() {
     if (at) at.textContent = `Reading your logs: ${records.length} of ${files}`
   })
   records = read.records
+  kept = read.kept
   sides = overview(records)
   newest = newestTool(records)
   progress = ''

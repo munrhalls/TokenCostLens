@@ -14,11 +14,12 @@ import {
   period,
   short,
   typed,
+  wholeSince,
 } from '../costs/trends/trends-data.mjs'
 import { dollars, pct } from '../costs/units/amounts.mjs'
 import { many, n, TOOLS } from '../costs/words.mjs'
 import { refresh } from '../costs/prices.mjs'
-import { changedSince } from '../read/traces.mjs'
+import { changedSince, claudeKept } from '../read/traces.mjs'
 import { barOf, bold, CODE, cut, day, dim, NO_CALLS, notes, paint, read, ruler, unreadNote } from './print.mjs'
 
 const KINDS = ['day', 'week', 'month'],
@@ -28,7 +29,7 @@ const money = v => (v == null ? '–' : dollars(v))
 const DOLLARS = { of: dollars }
 
 // Each tool with its calls, and the time of the first one.
-function sidesOf(records) {
+function sidesOf(records, now, kept) {
   return Object.entries(built(records)).map(([tool, s]) => {
     const every = s.priced.flatMap(pricedCalls),
       calls = every.filter(c => c.time),
@@ -36,11 +37,16 @@ function sidesOf(records) {
     return {
       tool,
       incomplete: s.incomplete,
-      d: { first: calls.reduce((t, c) => Math.min(t, c.time), Infinity), at: (from, to) => measure(tool, calls, prompts, from, to) },
+      d: {
+        first: calls.reduce((t, c) => Math.min(t, c.time), Infinity),
+        whole: wholeSince(tool, now, kept),
+        at: (from, to) => measure(tool, calls, prompts, from, to),
+      },
     }
   })
 }
-const missing = (c, first) => (c.b ? '' : first < c.prev.to ? 'no logs before ' + short(first) : 'no logs')
+const missing = (c, first) =>
+  c.b ? '' : first >= c.prev.to ? 'no logs' : (c.since > first ? 'logs kept from ' : 'no logs before ') + short(c.since)
 
 // The three periods, each on one line: the amount now, the one before, and how much that is more or less.
 function overview({ tool, d }, all, now) {
@@ -78,7 +84,7 @@ function overview({ tool, d }, all, now) {
 }
 
 // One period: its two amounts, then the same total split four ways.
-function detail({ tool, d }, { p, prev, until, a, b }) {
+function detail({ tool, d }, { p, prev, until, since, a, b }) {
   const cell = (v, of, t, wide) => v.padStart(wide) + (t ? pct(of, t) : '').padStart(7),
     was = f => (b ? f() : '')
   const row = (name, x, y, rest = '') => (('  ' + name).padEnd(NAME) + x + y.padEnd(18) + '  ' + rest).trimEnd()
@@ -127,7 +133,7 @@ function detail({ tool, d }, { p, prev, until, a, b }) {
       'Total cost',
       dollars(a.cost),
       was(() => dollars(b.cost)),
-      b ? difference(a.cost, b.cost) : dim(missing({ b, prev }, d.first)),
+      b ? difference(a.cost, b.cost) : dim(missing({ b, prev, since }, d.first)),
     ),
     plain(
       'Cost per prompt',
@@ -150,9 +156,9 @@ function detail({ tool, d }, { p, prev, until, a, b }) {
   ]
 }
 
-export function compared(kind, records, now) {
+export function compared(kind, records, now, kept) {
   const kinds = kind ? [kind] : KINDS,
-    sides = sidesOf(records).map(s => ({ ...s, all: kinds.map(k => compare(k, now, 0, s.d)) }))
+    sides = sidesOf(records, now, kept).map(s => ({ ...s, all: kinds.map(k => compare(k, now, 0, s.d)) }))
   const used = sides.filter(s => s.all.some(c => c.a.calls || c.b?.calls)),
     p = period(kind ?? 'day', now, 0),
     from = Math.min(...kinds.map(k => period(k, now, 0).from))
@@ -192,5 +198,5 @@ export async function print(kind) {
   // Only a call made before the earlier period shows that the traces hold all of it. If none was read yet, the older files may have one.
   if ([...older].some(tool => !records.some(r => r.tool === tool && r.calls.some(c => c.time < from)))) records = await read()
   await newest
-  console.log(compared(kind, records, now).join('\n'))
+  console.log(compared(kind, records, now, claudeKept()).join('\n'))
 }

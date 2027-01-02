@@ -100,6 +100,8 @@ test('Costs and Simple say that a log could not be read, and a reload tries agai
   // A lock is no change of the file itself, so the app may not remember its first answer.
   fs.chmodSync(file, 0o644)
   await page.goto(url + 'costs#claude')
+  // The page keeps the choice of today, which has no calls.
+  await page.getByRole('button', { name: 'All time', exact: true }).click()
   await page.locator('.checked').waitFor()
   assert.equal(await page.locator('.intro .total').innerText(), '$3.00')
   assert.equal(await page.locator('.intro .unread').count(), 0)

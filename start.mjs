@@ -38,7 +38,7 @@ tcl is short for tokencostlens: both names do the same.
   --quota          quota units with their range, not dollars. For last, chat,
                    today, week, month and all
                      tcl today --quota
-  --json           print the costs as one JSON object
+  --json           print the costs of all time as one JSON object
   --no-open        don't open the browser
   --port <n>       set the port
   --version        print the version
@@ -48,7 +48,8 @@ It reads the logs in ~/.claude/projects, ~/.codex/sessions and
 ~/.codex/archived_sessions, and the conversation names in
 ~/.codex/session_index.jsonl, or under CLAUDE_CONFIG_DIR and CODEX_HOME.
 From ~/.claude.json it takes only the name of your plan and your usage limits:
-how much is used and when they reset.
+how much is used and when they reset. From ~/.claude/settings.json: after how
+many days Claude Code deletes its logs.
 It sends nothing. All it downloads is the public price list. It writes no files,
 except with tcl line on: its setting, and a copy of the app
 and amounts in ~/.tokencostlens.

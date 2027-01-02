@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import { list, refresh } from './costs/prices.mjs'
 import { ADDRESSES } from './page/addresses.mjs'
-import { claudePlan, claudeUsage, folders, listed, readTraces } from './read/traces.mjs'
+import { claudeKept, claudePlan, claudeUsage, folders, listed, readTraces } from './read/traces.mjs'
 
 const HEADERS = {
   'Content-Security-Policy':
@@ -30,7 +30,8 @@ function sendTraces(res) {
     'close',
     readTraces(
       o => res.write(o + '\n'),
-      () => res.end(JSON.stringify({ done: true, folders: folders(), plan: claudePlan(), usage: claudeUsage() }) + '\n'),
+      () =>
+        res.end(JSON.stringify({ done: true, folders: folders(), plan: claudePlan(), usage: claudeUsage(), kept: claudeKept() }) + '\n'),
     ),
   )
 }

@@ -1,7 +1,7 @@
 // What both pages ask the app for: all traces, and one line of a trace.
 
 // The app sends one line of JSON per trace, newest first. `progress` gets what has been read so far after every piece;
-// `late` says that it already takes more than 3 seconds. Gives the records with the last message: the folders and the plan.
+// `late` says that it already takes more than 3 seconds. Gives the records with the last message: the folders, the plan and how long Claude Code keeps its logs.
 export async function readAll(progress) {
   const reader = (await fetch('/traces')).body.pipeThrough(new TextDecoderStream()).getReader(),
     begin = performance.now(),
@@ -23,7 +23,7 @@ export async function readAll(progress) {
     progress({ records, files, late: !end && performance.now() - begin > 3000 })
   }
   if (!end) throw Error('stopped early')
-  return { records, folders: end.folders, plan: end.plan, usage: end.usage }
+  return { records, folders: end.folders, plan: end.plan, usage: end.usage, kept: end.kept }
 }
 
 export { newestTool } from './newest.mjs'

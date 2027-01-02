@@ -61,7 +61,7 @@ These commands print and exit, without a browser:
 
 ```text
 $ npx tokencostlens today
-Today  Dec 31. API list price, not your bill
+Today $15.50  Dec 31. API list price, not your bill
 
 Claude Code                     $12.40
   garden                         $8.20  █████████████
@@ -160,7 +160,8 @@ While the app runs, other programs and users on this computer can open its page 
 | `~/.codex/sessions`, `~/.codex/archived_sessions` | Codex logs |
 | `~/.codex/session_index.jsonl` | Codex conversation names |
 | `~/.claude.json` | only the name of your Claude plan, for quota units, and your usage limits: how much is used and when they reset |
-| `~/.claude/settings.json`, `~/.codex/config.toml` | only for `line on` and `line off`: to add the live line and take it out |
+| `~/.claude/settings.json` | after how many days Claude Code deletes its logs, 30 if it doesn’t say: **Compare** leaves out a time that may have lost some |
+| `~/.claude/settings.json`, `~/.codex/config.toml` | the rest only for `line on` and `line off`: to add the live line and take it out |
 
 If `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is set, it reads there instead.
 

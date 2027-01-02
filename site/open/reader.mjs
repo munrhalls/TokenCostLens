@@ -2,25 +2,13 @@
 import { traces } from '/open/folders.mjs'
 import { ask } from '/open/panel.mjs'
 import { load, remove, save } from '/open/store.mjs'
+import { unreadable } from '/read/lines.mjs'
 
 const places = new Map(), // where traces were found, by path
   listed = new Map(),
   read = new Map()
 let answers = null,
   fresh = false
-
-const unreadable = (f, why) => ({
-  tool: f.tool,
-  file: f.file,
-  title: '',
-  cwd: '',
-  start: null,
-  end: null,
-  calls: [],
-  prompts: [],
-  own: null,
-  damaged: [{ line: 1, reason: 'This file can’t be read: ' + why, unread: true, time: f.time }],
-})
 
 async function readFolders(progress) {
   const begin = performance.now(),

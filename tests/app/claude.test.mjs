@@ -66,6 +66,45 @@ test('A log that can’t be read is listed as damaged.', async t => {
   assert.match(damaged[0].reason, /This file can’t be read/)
 })
 
+test('Costs and Simple say that a log could not be read, and a reload tries again.', async t => {
+  let file
+  const url = await startApp(t, home => {
+    save(path.join(home, 'claude'), 'talk', PLANT, ONE)
+    file = save(path.join(home, 'claude'), 'locked', PLANT, TWO)
+    const codex = path.join(home, 'codex/sessions/2026/locked.jsonl')
+    fs.mkdirSync(path.dirname(codex), { recursive: true })
+    fs.writeFileSync(codex, '{}\n')
+    for (const f of [file, codex]) fs.chmodSync(f, 0)
+  })
+  try { fs.readFileSync(file); return t.skip('This system reads a locked file anyway.') } catch { /* locked, as it should be */ }
+  const page = await openChrome(t)
+  if (!page) return
+  page.setDefaultTimeout(10000)
+  await page.goto(url + 'costs#claude')
+  await page.locator('.checked').waitFor()
+  assert.equal(await page.locator('.intro .total').innerText(), '$1.00')
+  assert.equal(await page.locator('.intro .unread').innerText(), '1 log not read')
+  const gaps = page.locator('.gaps')
+  assert.equal(await gaps.locator('.sort .what').innerText(), 'Logs not read\nThe app could not read them. Reload the page to try again')
+  assert.doesNotMatch(await page.locator('body').innerText(), /damaged line|press Update/i)
+  // Written today, so today may miss a cost too.
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+  assert.equal(await page.locator('.intro .unread').innerText(), '1 log not read')
+  await page.goto(url + 'simple#claude')
+  await page.locator('.periods').waitFor()
+  assert.equal(await page.locator('.titled .left').innerText(), '1 log not read')
+  // Codex has no other log: no calls were found, and that is not the whole story.
+  await page.goto(url + 'simple#codex')
+  await page.getByText('No Codex calls found in your logs.').waitFor()
+  assert.equal(await page.locator('.titled .left').innerText(), '1 log not read')
+  // A lock is no change of the file itself, so the app may not remember its first answer.
+  fs.chmodSync(file, 0o644)
+  await page.goto(url + 'costs#claude')
+  await page.locator('.checked').waitFor()
+  assert.equal(await page.locator('.intro .total').innerText(), '$3.00')
+  assert.equal(await page.locator('.intro .unread').count(), 0)
+})
+
 test('A log that grew while the app is open is read again.', async t => {
   let file
   const url = await startApp(t, home => { file = save(path.join(home, 'claude'), 'talk', PLANT, ONE) })

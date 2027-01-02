@@ -6,6 +6,7 @@ import { talkView } from '../../call/talk.mjs'
 import { usd } from '../../../../costs/units/amounts.mjs'
 import { FIELD, many, n, ROW, TOOLS } from '../../../../costs/words.mjs'
 import { bring } from '../../elements/smooth.mjs'
+import { UNREAD } from '/page/traces.mjs'
 
 const SHOWN = 5,
   MOST = 25
@@ -99,9 +100,8 @@ const KIND = {
     view: ({ x, data, tool, close }) => talkView(data, tool, x.call, close),
   },
   unread: {
-    words: () => ['Logs not read', 'They changed while the browser read them. Press Update to read them again'],
-    meaning: () =>
-      'The browser stops reading a log when it changes, as it does while a conversation is running. Nothing in it is in the total until you press Update.',
+    words: () => ['Logs not read', UNREAD.what],
+    meaning: () => UNREAD.meaning,
     total: () => 'Unknown cost',
     left: g => 'everything in ' + many(g.number, 'log') + ' not read',
     amount: items => many(items.length, 'log'),

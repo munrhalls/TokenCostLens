@@ -3,33 +3,23 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
+import { codexNames, unreadable } from './lines.mjs'
 import { readClaude } from './read-claude.mjs'
 import { readCodex } from './read-codex.mjs'
 
 if (!isMainThread)
-  parentPort?.on('message', ({ file, tool, name }) => {
-    let record
+  parentPort?.on('message', ({ file, tool, name, time }) => {
+    let record,
+      unread = false
     try {
       record = (tool === 'claude' ? readClaude : readCodex)(fs.readFileSync(file, 'utf8'), file)
       if (name) record.title = name
     } catch (e) {
-      record = unreadable(file, tool, e)
+      record = unreadable({ tool, file, time }, e.code ?? e.message)
+      unread = true
     }
-    parentPort.postMessage(JSON.stringify(record))
+    parentPort.postMessage({ record: JSON.stringify(record), unread })
   })
-
-const unreadable = (file, tool, e) => ({
-  tool,
-  file,
-  title: '',
-  cwd: '',
-  start: null,
-  end: null,
-  calls: [],
-  prompts: [],
-  own: null,
-  damaged: [{ line: 1, reason: 'This file can’t be read: ' + (e.code ?? e.message) }],
-})
 
 export function folders() {
   const claude = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
@@ -69,28 +59,18 @@ export function claudeUsage() {
   return out
 }
 
-// Codex keeps its conversation names in one file next to the traces. The last line for an id is its current name.
-function codexNames() {
-  const names = new Map()
-  let text = ''
+// Codex keeps its conversation names in one file next to the traces.
+function namesOfCodex() {
   try {
-    text = fs.readFileSync(path.join(path.dirname(folders().codex[0]), 'session_index.jsonl'), 'utf8')
+    return codexNames(fs.readFileSync(path.join(path.dirname(folders().codex[0]), 'session_index.jsonl'), 'utf8'))
   } catch {
-    /* no such file: the first prompt is the name */
+    return new Map() // no such file: the first prompt is the name
   }
-  for (const line of text.split('\n'))
-    try {
-      const { id, thread_name: name } = JSON.parse(line)
-      if (id && typeof name === 'string') names.set(id, name.trim())
-    } catch {
-      /* an empty or damaged line */
-    }
-  return names
 }
 
 function listTraces() {
   const found = [],
-    names = codexNames()
+    names = namesOfCodex()
   for (const [tool, list] of Object.entries(folders()))
     for (const folder of list) {
       let entries = []
@@ -150,22 +130,23 @@ export function readTraces(send, end, pick = files => files) {
     const worker = new Worker(new URL(import.meta.url))
     let f
     const next = () => {
-      if (open && (f = wanted.shift())) worker.postMessage({ file: f.file, tool: f.tool, name: f.name })
+      if (open && (f = wanted.shift())) worker.postMessage({ file: f.file, tool: f.tool, name: f.name, time: f.time })
     }
-    const done = record => {
-      read.set(f.file, { size: f.size, time: f.time, name: f.name, record })
+    // A log that could not be read is tried again the next time: a changed permission leaves its size and time as they were.
+    const done = (record, unread) => {
+      if (!unread) read.set(f.file, { size: f.size, time: f.time, name: f.name, record })
       if (open) send(record)
       if (!--left) finish()
     }
     workers.add(worker)
-    worker.on('message', record => {
-      done(record)
+    worker.on('message', ({ record, unread }) => {
+      done(record, unread)
       next()
     })
-    // A file that breaks its worker (too big for memory) is listed like any other damaged one.
+    // A file that breaks its worker (too big for memory) is listed like any other that can't be read.
     worker.on('error', e => {
       workers.delete(worker)
-      if (f) done(JSON.stringify(unreadable(f.file, f.tool, e)))
+      if (f) done(JSON.stringify(unreadable(f, e.code ?? e.message)), true)
       if (open && wanted.length) start()
     })
     next()

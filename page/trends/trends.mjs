@@ -20,7 +20,7 @@ import {
 import { dollars } from '/costs/units/amounts.mjs'
 import { many, TOOLS } from '/costs/words.mjs'
 import { el, pct, titled } from '/page/overview/elements/dom.mjs'
-import { newestTool, readAll } from '/page/traces.mjs'
+import { newestTool, readAll, UNREAD } from '/page/traces.mjs'
 
 const KINDS = ['day', 'week', 'month']
 const app = document.querySelector('#app'),
@@ -391,8 +391,16 @@ function show() {
     a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   for (const a of document.querySelectorAll('#menu [data-page]')) a.href = a.dataset.page + '#' + id
   if (intro?.id !== id) intro = { id, parts: head(id) }
-  if (progress || !s?.calls.length)
+  intro.parts[0].querySelector('.left')?.remove()
+  const unread = s ? built(records)[id].incomplete.damaged.filter(x => x.unread) : [],
+    left = (logs, ...more) => {
+      const words = [logs.length && `${many(logs.length, 'log')} not read${UNREAD.act}`, ...more].filter(Boolean)
+      if (words.length) intro.parts[0].append(el('span', 'left', words.join(' · ')))
+    }
+  if (progress || !s?.calls.length) {
+    if (!progress) left(unread)
     return app.replaceChildren(...intro.parts, el('p', 'wait', progress || `No ${TOOLS[id].name} calls found in your logs.`))
+  }
   const calls = s.calls.filter(c => c.time),
     prompts = typed(s.calls)
   const d = { first: s.start, at: (from, to) => measure(id, calls, prompts, from, to) }
@@ -401,14 +409,11 @@ function show() {
   const cards = Object.fromEntries(KINDS.map(k => [k, column(k, d)])),
     c = cards[chosen]
   const unpriced = built(records)[id].incomplete.noPrice.filter(x => x.time >= c.p.from && x.time < c.p.to)
-  const unread = built(records)[id].incomplete.damaged.filter(x => x.unread && x.time >= c.p.from),
-    left = [
-      unread.length && `${many(unread.length, 'log')} not read: press Update`,
-      unpriced.length && `${named(c.p)}: ${unpricedWords(unpriced)} not priced`,
-    ].filter(Boolean)
   app.replaceChildren(...intro.parts, el('div', 'periods', ...Object.values(cards).map(c => c.e)), anatomy(id, c))
-  intro.parts[0].querySelector('.left')?.remove()
-  if (left.length) intro.parts[0].append(el('span', 'left', left.join(' · ')))
+  left(
+    unread.filter(x => x.time >= c.p.from),
+    unpriced.length && `${named(c.p)}: ${unpricedWords(unpriced)} not priced`,
+  )
 }
 
 async function load() {

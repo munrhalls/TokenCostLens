@@ -85,6 +85,13 @@ const codex = {
 }
 const TOOLS = { claude, codex }
 
+// For the menu of the app: whether the line is on, and the settings files that `on` or `off` would change.
+export function state() {
+  const setup = Object.values(load(SETUP) ?? {})
+  const found = Object.values(TOOLS).filter(t => fs.existsSync(t.folder()))
+  return setup.length ? { on: true, files: setup.map(s => s.file) } : { on: false, files: found.map(t => path.join(t.folder(), t.file)) }
+}
+
 export async function on() {
   const found = Object.values(TOOLS).some(t => fs.existsSync(t.folder()))
   if (!found) return console.log('No Claude Code or Codex on this computer yet.')

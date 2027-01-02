@@ -12,6 +12,8 @@ npx tokencostlens
 
 It opens a page in your browser. It needs Node 22 or later, no account and no setup. Ctrl+C stops it.
 
+The address is http://127.0.0.1:4777 every time, or a free port if that one is taken. In the terminal, one key prints `today`, `week`, `month`, `last` or `simple`, `i` turns the [live line](#live-while-you-work) on or off after a `y`, and `q` quits.
+
 ![The Costs page for Claude Code: the total at API list price, the split between models, what went to cache reads, output and cache writes, and the cost of each thinking effort](docs/screenshot.png)
 
 [Watch the 46-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Live](#live-while-you-work) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [ccusage or TokenCostLens?](https://tokencostlens.com/ccusage-or-tokencostlens) · [How it is built](docs/ARCHITECTURE.md)

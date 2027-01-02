@@ -1,4 +1,4 @@
-// Opens the Simple page on invented Codex traces and compares what it says with sums made by hand.
+// Opens the Compare page on invented Codex traces and compares what it says with sums made by hand.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'

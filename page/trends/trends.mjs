@@ -386,7 +386,7 @@ function show() {
     id = TOOLS[hash] ? hash : newest,
     s = sides?.[id]
   document.documentElement.dataset.tool = id
-  document.title = `Simple · ${TOOLS[id].name} · TokenCostLens`
+  document.title = `Compare · ${TOOLS[id].name} · TokenCostLens`
   for (const a of document.querySelectorAll('.switch a'))
     a.dataset.tool === id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   for (const a of document.querySelectorAll('#menu [data-page]')) a.href = a.dataset.page + '#' + id

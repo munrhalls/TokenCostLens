@@ -10,7 +10,7 @@ addEventListener('DOMContentLoaded', () => {
       costs = document.createElement('a')
     costs.textContent = 'Costs'
     const simple = document.createElement('a')
-    simple.textContent = 'Simple'
+    simple.textContent = 'Compare'
     simple.href = '/simple' + location.hash
     how.before(costs, simple)
     // The tool chosen on the page before stays chosen. Without one, the Costs page takes the newest.

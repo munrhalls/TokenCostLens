@@ -25,7 +25,7 @@ All pictures and amounts here are made from invented conversations.
 | What did my last prompt cost? | | `npx tokencostlens last` |
 | What did this conversation cost? | **Top 25 conversations** | `npx tokencostlens chat` |
 | What did today, this week or this month cost? | The time button: today, the last 7 days, or the days you pick | `npx tokencostlens today`, `week`, `month` |
-| Am I spending more than yesterday, last week or last month, and on what? | **Simple** | `npx tokencostlens simple`, then `simple today`, `week` or `month` |
+| Am I spending more than yesterday, last week or last month, and on what? | **Compare** | `npx tokencostlens simple`, then `simple today`, `week` or `month` |
 | What did my current 5-hour window or week cost, and on what? | **5-hour limit** and **Week limit** under **Cost over time**: click a column | |
 | How much of my 5-hour limit was that? | Switch to **Quota units** | add `--quota` |
 | Which project or prompt cost the most? | **Top 25** lists | |
@@ -34,9 +34,9 @@ All pictures and amounts here are made from invented conversations.
 
 Claude Code and Codex each have their own side, with the same views.
 
-**Simple** puts today, this week and this month next to the same stretch before, in total and per prompt:
+**Compare** puts today, this week and this month next to the same stretch before, in total and per prompt:
 
-![The Simple page: today against yesterday, this week against last week and this month against December, each up to the same point, with how much more the total and the cost per prompt are, and what today is made of](docs/simple.png)
+![The Compare page: today against yesterday, this week against last week and this month against December, each up to the same point, with how much more the total and the cost per prompt are, and what today is made of](docs/simple.png)
 
 **Cost spikes** finds the few things that cost at least 5x the average. Each one opens in its conversation, with the prompt and the pause before it.
 

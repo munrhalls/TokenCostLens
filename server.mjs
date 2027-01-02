@@ -48,7 +48,7 @@ const PAGE = {
   '/page/overview/clean.css': ['page/overview/style/clean.css', 'text/css'],
   '/page/overview/spikes.css': ['page/overview/sections/spikes/spikes.css', 'text/css'],
   '/page/jost-bold.woff2': ['page/look/font/jost-bold.woff2', 'font/woff2'],
-  // Simple: this day, week and month next to the ones before.
+  // Compare: this day, week and month next to the ones before.
   '/simple': ['page/trends/index.html', 'text/html'],
   '/page/trends/trends.css': ['page/trends/trends.css', 'text/css'],
   // How it works, also on the website.

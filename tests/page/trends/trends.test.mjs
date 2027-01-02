@@ -1,11 +1,11 @@
-// Opens the Simple page on invented Claude Code traces and compares what it says with sums made by hand.
+// Opens the Compare page on invented Claude Code traces and compares what it says with sums made by hand.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { openChrome, startApp } from '../../tools/app.mjs'
 
-test('The Simple page says more or less as the calls do, compares only like with like, and its parts add up to the total.', async t => {
+test('The Compare page says more or less as the calls do, compares only like with like, and its parts add up to the total.', async t => {
   const OPUS = 'claude-opus-5-6', SONNET = 'claude-sonnet-5-6'
   // Now is Wednesday 16 December, 12:00. Opus input costs $4 per million, Sonnet output $10.
   const calls = [

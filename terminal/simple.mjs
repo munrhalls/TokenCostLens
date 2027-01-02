@@ -1,4 +1,4 @@
-// The Simple page as text: tcl simple, and tcl simple today, week or month. Every amount comes from the code behind that page.
+// The Compare page as text: tcl simple, and tcl simple today, week or month. Every amount comes from the code behind that page.
 import { pricedCalls } from '../costs/costs.mjs'
 import { built, unpricedWords } from '../costs/overview/data.mjs'
 import {

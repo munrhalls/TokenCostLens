@@ -1,4 +1,4 @@
-// Incomplete traces: what the total leaves out, and why. Each kind, and each item in it, opens in place. The numbers come from data.mjs.
+// Incomplete logs: what the total leaves out, and why. Each kind, and each item in it, opens in place. The numbers come from data.mjs.
 import { KINDS as TOKENS, sum } from '../../../../costs/costs.mjs'
 import { button, el, head, oneOpen, showMore, titled } from '../../elements/dom.mjs'
 import { traceLine } from '../../call/check.mjs'
@@ -36,13 +36,13 @@ const costs = items => usd(sum(items, x => x.cost)),
       'token',
     )
 
-// Every kind of incomplete trace. words: its name, and in one line what is missing. total: its amount. left: what the total
+// Every kind of incomplete log. words: its name, and in one line what is missing. total: its amount. left: what the total
 // of the page leaves out. amount: of some of its items. view: what one item opens.
 const KIND = {
   noCall: {
-    words: () => ['Calls missing from the trace', 'Claude Code’s own total is higher than the calls it wrote down'],
+    words: () => ['Calls missing from the log', 'Claude Code’s own total is higher than the calls it wrote down'],
     meaning: () =>
-      'Claude Code also writes down its own total for a conversation. This is what it has above the calls in the trace. Claude Code makes some calls in the background, such as prompt suggestions, and they may not be in the trace.',
+      'Claude Code also writes down its own total for a conversation. This is what it has above the calls in the log. Claude Code makes some calls in the background, such as prompt suggestions, and they may not be in the log.',
     total: g => usd(g.cost),
     left: g => usd(g.cost),
     amount: costs,
@@ -55,8 +55,8 @@ const KIND = {
         table(
           ['th', 'Claude Code', 'Cost'],
           ['td', 'Its own total for the conversation', usd(x.own)],
-          ['td', 'The calls in the trace', usd(x.own - x.cost)],
-          ['td', 'Missing from the trace', usd(x.cost)],
+          ['td', 'The calls in the log', usd(x.own - x.cost)],
+          ['td', 'Missing from the log', usd(x.cost)],
         ),
         ...traceLine(x.file, x.line, ['totalCostUSD']),
       ),
@@ -91,7 +91,7 @@ const KIND = {
       'No readable prompt',
       tool === 'codex'
         ? 'The cost is known. Codex encrypts prompts to its subagents'
-        : 'The cost is known, the prompt before it is not in the trace',
+        : 'The cost is known, the prompt before it is not in the log',
     ],
     meaning: () => 'These calls are in the total. Only the prompt that led to them can’t be shown.',
     total: g => usd(g.cost),
@@ -109,7 +109,7 @@ const KIND = {
     view: ({ x, close }) => panel('Log not read', x, x.small, close, el('p', '', x.file)),
   },
   damaged: {
-    words: () => ['Damaged lines', 'Cut off or broken. The rest of the trace is counted'],
+    words: () => ['Damaged lines', 'Cut off or broken. The rest of the log is counted'],
     meaning: () => 'If one of these lines held a cost, it is not in the total.',
     total: () => 'Unknown cost',
     left: g => 'any cost in ' + many(g.number, 'damaged line'),
@@ -231,13 +231,13 @@ export function gaps({ groups, timeless }, total, data, tool) {
     return kindOf(b, inside)
   }
   const words = [
-    ['Trace', `The file ${TOOLS[tool].name} writes on this computer while it works. Every cost on this page is read from these files.`],
+    ['Log', `The file ${TOOLS[tool].name} writes on this computer while it works. Every cost on this page is read from these files.`],
     ...groups.map(g => [KIND[g.kind].words(g, tool)[0], KIND[g.kind].meaning(g, tool)]),
   ]
   return el(
     'section',
     'list gaps',
-    ...titled('Incomplete traces', words),
+    ...titled('Incomplete logs', words),
     groups.length
       ? el(
           'p',
@@ -249,7 +249,7 @@ export function gaps({ groups, timeless }, total, data, tool) {
       ? el(
           'p',
           'rule',
-          `Only under All time, because the trace gives them no time: ${list(timeless.map(k => KIND[k].words({}, tool)[0].toLowerCase()))}.`,
+          `Only under All time, because the log gives them no time: ${list(timeless.map(k => KIND[k].words({}, tool)[0].toLowerCase()))}.`,
         )
       : null,
     groups.length ? el('div', 'sorts plain', ...groups.map(kind)) : null,

@@ -58,6 +58,6 @@ export function summary({ claude, codex }) {
 
 export async function printJson() {
   await refresh()
-  const records = await collect(files => console.error('Reading ' + files + ' traces'))
+  const records = await collect(files => console.error('Reading ' + files + ' logs'))
   console.log(JSON.stringify(summary(build(records))))
 }

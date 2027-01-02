@@ -24,7 +24,7 @@ export const clean = s =>
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^Another Claude session sent a message:\s*/, '')
-const firstLine = s => cut(clean(s.trim().split('\n')[0]) || clean(s), 70) || 'No prompt in the trace'
+const firstLine = s => cut(clean(s.trim().split('\n')[0]) || clean(s), 70) || 'No prompt in the log'
 
 export function pause(seconds) {
   const m = Math.round(seconds / 60),

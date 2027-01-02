@@ -8,7 +8,7 @@
 - the table under **Check this number** for one such call
 - your system, and the versions of Node, TokenCostLens and Claude Code or Codex
 
-**Don't attach a trace.** It holds your prompts and code, and issues are public. Check a screenshot for project names and file paths too.
+**Don't attach a log.** It holds your prompts and code, and issues are public. Check a screenshot for project names and file paths too.
 
 ## Run it from source
 
@@ -33,6 +33,6 @@ npm test
 
 Three rules for a pull request:
 
-1. Tests use invented traces only, never real ones.
+1. Tests use invented logs only, never real ones.
 2. Expected amounts are worked out by hand or in the test, never copied from the app.
 3. Prices and cost totals belong in `costs/`, so the page and the terminal share them.

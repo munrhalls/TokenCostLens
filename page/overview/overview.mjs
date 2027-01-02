@@ -207,12 +207,12 @@ const start = id => {
     const add = el('button', 'pill', `Add ${NAMED[id].name}`)
     add.type = 'button'
     add.onclick = () => website.add(id)
-    return el('p', 'none', `No ${NAMED[id].name} traces opened yet. `, add, ' ', link ?? null)
+    return el('p', 'none', `No ${NAMED[id].name} logs opened yet. `, add, ' ', link ?? null)
   }
   return el(
     'p',
     'none',
-    `${other ? `No ${NAMED[id].name} traces found. ` : ''}Use ${NAMED[id].name} in the terminal, then reload this page. `,
+    `${other ? `No ${NAMED[id].name} logs found. ` : ''}Use ${NAMED[id].name} in the terminal, then reload this page. `,
     link ?? null,
   )
 }
@@ -335,7 +335,7 @@ function show() {
         ? `${day(d.start)} – ${day(d.end)}, ${new Date(d.end).getFullYear()}`
         : d?.incomplete.length
           ? 'No costs to add up. What was found is listed below.'
-          : 'No traces found in ' + (folders[id] ?? []).join(' and '))
+          : 'No logs found in ' + (folders[id] ?? []).join(' and '))
   // Quota is worked out from all traces, so nothing is said about it before the last one.
   const why = el('a', '', 'Why no quota?')
   why.href = `/page/how.html#${id}-quota`
@@ -419,7 +419,7 @@ async function load() {
   }
   const end = await readAll(now => {
     records = now.records
-    progress = `Reading your traces: ${records.length} of ${now.files}`
+    progress = `Reading your logs: ${records.length} of ${now.files}`
     if (now.late && !sides) update()
     const at = document.querySelector('.range')
     if (at) at.textContent = progress
@@ -449,16 +449,16 @@ addEventListener('hashchange', e => {
     if (was.length > 1 && now.length < 2 && was[0] === '#' + now[0]) app.querySelector('.spikes')?.scrollIntoView()
   })
 })
-progress = 'Reading your traces'
+progress = 'Reading your logs'
 show()
 const stopped = e => {
   console.error(e)
-  progress = 'The app stopped before every trace was read. Start it again and reload this page.'
+  progress = 'The app stopped before every log was read. Start it again and reload this page.'
   show()
 }
 if (website)
   website.again = () => {
-    progress = 'Reading your traces'
+    progress = 'Reading your logs'
     show()
     load().catch(stopped)
   }

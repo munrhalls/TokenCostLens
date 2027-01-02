@@ -26,7 +26,7 @@ export function whyOf(at, tool) {
     most = Math.max(again, fresh, part.output, part.read)
   const copy = `${who}’s stored copy of the conversation`,
     stored = tool === 'codex' ? 'sent again at the full price' : 'saved again'
-  if (!most) return { text: 'It cost nothing: the trace counts no tokens for it', cost: 0 }
+  if (!most) return { text: 'It cost nothing: the log counts no tokens for it', cost: 0 }
   if (most === again)
     return {
       text: `${pause((raw.time - before.time) / 1000)} without a call: ${copy} had expired, so it was ${stored}`,
@@ -70,12 +70,12 @@ export function whyOf(at, tool) {
         text: `The model changed from ${before.model} to ${raw.model}. Each model keeps its own stored copy, so the conversation was ${stored}`,
         cost: fresh,
       }
-    return { text: `Much of ${copy} was gone, so it was ${stored}. The trace doesn’t say why`, cost: fresh }
+    return { text: `Much of ${copy} was gone, so it was ${stored}. The log doesn’t say why`, cost: fresh }
   }
   if (raw.resultCount)
     return {
       text: `${who} read ${raw.resultCount === 1 ? 'one result' : `${n(raw.resultCount)} results at once`}, and ${n(count)} tokens of new text were added`,
       cost: fresh,
     }
-  return { text: `${n(count)} tokens of new text were added. The trace doesn’t show what most of it was`, cost: fresh }
+  return { text: `${n(count)} tokens of new text were added. The log doesn’t show what most of it was`, cost: fresh }
 }

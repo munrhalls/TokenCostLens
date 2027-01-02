@@ -106,7 +106,7 @@ test('A new price counts only for later calls, and the page says whether its pri
   // The app stops in the middle: 2 logs were announced, 1 came, and no end.
   await page.route('**/traces', async route => route.fulfill({ body: '{"files":2}\n' + JSON.stringify((await records(shipped))[0]) + '\n' }))
   await page.reload()
-  await page.getByText('The app stopped before every trace was read.').waitFor({ timeout: 10000 })
+  await page.getByText('The app stopped before every log was read.').waitFor({ timeout: 10000 })
 })
 
 test('While the logs are still being read, the page says that its total is not the whole.', async t => {
@@ -129,10 +129,10 @@ test('While the logs are still being read, the page says that its total is not t
   const page = await openChrome(t)
   if (!page) return
   await page.goto(`http://127.0.0.1:${slow.address().port}/costs#claude`)
-  await page.getByText('Reading your traces: 1 of 3').waitFor()
+  await page.getByText('Reading your logs: 1 of 3').waitFor()
   assert.equal((await page.locator('.total').innerText()).trim(), '', 'no total before it means something')
   await page.getByText('$2.00', { exact: true }).first().waitFor({ timeout: 15000 })
-  assert.equal(await page.locator('.range').first().innerText(), 'Reading your traces: 2 of 3')
+  assert.equal(await page.locator('.range').first().innerText(), 'Reading your logs: 2 of 3')
   assert.equal(await page.getByText('Why no quota?').count(), 0, 'nothing about quota before every trace is read')
   await page.getByRole('heading', { name: 'Your Claude Code costs so far' }).waitFor()
   last()

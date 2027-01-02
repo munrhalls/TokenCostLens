@@ -65,7 +65,7 @@ Codex                            $3.10
 | `npx tokencostlens today` | everything since midnight |
 | `npx tokencostlens week` | everything since Monday |
 | `npx tokencostlens month` | everything since the 1st |
-| `npx tokencostlens all` | everything in your traces |
+| `npx tokencostlens all` | everything in your logs |
 | `npx tokencostlens simple` | today, this week and this month, each next to the one before up to the same point, with the cost per prompt |
 | `npx tokencostlens simple week` | what that cost is made of, now and before: models, thinking effort, cache and output, and when. Also `simple today` and `simple month` |
 
@@ -88,15 +88,15 @@ It shows at once in Claude Code, and in Codex from its next start. `npx tokencos
 
 ## Check any number
 
-Both tools keep a log of every call on your computer, called a trace here. A cost is the tokens in that log × the public API price. Click a call, then **Check this number**, to see the whole sum and the line it came from:
+Both tools keep a log of every call on your computer. A cost is the tokens in that log × the public API price. Click a call, then **Check this number**, to see the whole sum and the line it came from:
 
 ![One call worked out: 180,853 tokens read from cache at $0.20 per million, 4,450 written at $8.00, 4 of input at $4.00 and 873 of output at $20.00 add up to $0.089247, with a link to Anthropic’s price list](docs/check.png)
 
 - **It is not your bill.** On a subscription, it is what the same tokens would cost at API list price.
 - **Each call keeps the price of its own time.** Prices are checked daily. Calls before 27 December 2026 use the prices of that day.
-- **Gaps are shown, not hidden.** Calls missing from a trace, calls without a public price and damaged lines are not in the total. **Incomplete traces** lists each one with its reason.
-- **Each expensive call says why.** A long answer, an expired cache, a file it read. The traces don’t count the tokens of a single file or tool result, so that cost is worked out from how much the conversation grew, and shown as a range.
-- **One thing the traces can’t give:** Codex’s own cost total to compare with. Codex’s web searches are not in its total.
+- **Gaps are shown, not hidden.** Calls missing from a log, calls without a public price and damaged lines are not in the total. **Incomplete logs** lists each one with its reason.
+- **Each expensive call says why.** A long answer, an expired cache, a file it read. The logs don’t count the tokens of a single file or tool result, so that cost is worked out from how much the conversation grew, and shown as a range.
+- **One thing the logs can’t give:** Codex’s own cost total to compare with. Codex’s web searches are not in its total.
 
 [How it works](https://tokencostlens.com/how) goes through one call step by step.
 
@@ -106,20 +106,20 @@ A subscription runs out of quota, not dollars. Switch the page to quota units, w
 
 ![The Costs page in quota units while “Hold to see ranges” is pressed: the total is 13.0–44.8 units, and each model and each kind of token has its own range](docs/quota.png)
 
-**It is an estimate with a range.** The traces hold no quota for a single call, so the app works out from them how many units $1 used:
+**It is an estimate with a range.** The logs hold no quota for a single call, so the app works out from them how many units $1 used:
 
 | | Claude Code | Codex CLI |
 |---|---|---|
-| **What it goes by** | The moments your traces say the 5-hour limit was reached: 100 units were used by then | The usage percentage Codex records for your account |
+| **What it goes by** | The moments your logs say the 5-hour limit was reached: 100 units were used by then | The usage percentage Codex records for your account |
 | **When you can choose it** | After one such moment. On Claude Pro always: below three, it uses a rate measured on another Pro account | After three 5-hour windows on one plan in which usage rose by at least 10 points |
 | **Rate for an amount** | The median of the 3 moments closest in time. `claude -p` counts 1.5 times | The median of your windows |
 | **Range** | ±55% | From your lowest window to your highest |
 
-The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these traces, such as claude.ai or another computer, can’t be seen. Quota units don’t cover the weekly limit: **Week limit** under **Cost over time** shows what that week cost, and the [live line](#live-while-you-work) how full it is. **How it’s measured** on the page works it out with your own numbers. An example, step by step: [What used up my Claude Code 5-hour limit?](https://tokencostlens.com/claude-code-5-hour-limit)
+The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these logs, such as claude.ai or another computer, can’t be seen. Quota units don’t cover the weekly limit: **Week limit** under **Cost over time** shows what that week cost, and the [live line](#live-while-you-work) how full it is. **How it’s measured** on the page works it out with your own numbers. An example, step by step: [What used up my Claude Code 5-hour limit?](https://tokencostlens.com/claude-code-5-hour-limit)
 
 ## It stays on your computer
 
-![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/look/images/local.svg)
+![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your logs and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/look/images/local.svg)
 
 No account, no telemetry, and it writes no files, unless you turn on the [live line](#live-while-you-work): that one adds itself to the settings of Claude Code and Codex, and keeps a copy of the app, amounts, conversation ids and the price list in `~/.tokencostlens`. All it downloads is the public price list, and it also works without internet.
 
@@ -130,8 +130,8 @@ While the app runs, other programs and users on this computer can open its page 
 
 | File or folder | For |
 |---|---|
-| `~/.claude/projects` | Claude Code traces |
-| `~/.codex/sessions`, `~/.codex/archived_sessions` | Codex traces |
+| `~/.claude/projects` | Claude Code logs |
+| `~/.codex/sessions`, `~/.codex/archived_sessions` | Codex logs |
 | `~/.codex/session_index.jsonl` | Codex conversation names |
 | `~/.claude.json` | only the name of your Claude plan, for quota units, and your usage limits: how much is used and when they reset |
 

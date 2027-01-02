@@ -4,7 +4,7 @@ import { biggest, clean, cost, cut } from '../../../../costs/overview/spikes-dat
 import { many, median, n } from '../../../../costs/words.mjs'
 import { whyOf } from '../../../../costs/overview/why.mjs'
 
-const told = s => cut(clean(s), 120) || 'No text in the trace'
+const told = s => cut(clean(s), 120) || 'No text in the log'
 
 // What stands beside a spike in the list of the biggest.
 export function factsOf({ word, lines: line }, x, tool) {

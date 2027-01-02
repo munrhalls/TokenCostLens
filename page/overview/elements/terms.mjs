@@ -47,5 +47,5 @@ export const SORT = {
   you: ['Your prompts', 'Typed by you'],
   agent: ['Agents', 'Written by another agent or session'],
   tool: ['Automatic messages', 'For example a background command that finished'],
-  none: ['No readable prompt', 'The trace doesn’t hold its text'],
+  none: ['No readable prompt', 'The log doesn’t hold its text'],
 }

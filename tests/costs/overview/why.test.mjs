@@ -67,5 +67,5 @@ test('Codex: what it read, what it sent again after a pause, and its own long an
 
 test('A first call without any tokens has a reason too.', () => {
   const { talks } = overview([readClaude(JSON.stringify(call('a', 0, {})), '/a/one.jsonl')]).claude.spikes
-  assert.deepEqual(whyOf(talks[0].calls[0], 'claude'), { text: 'It cost nothing: the trace counts no tokens for it', cost: 0 })
+  assert.deepEqual(whyOf(talks[0].calls[0], 'claude'), { text: 'It cost nothing: the log counts no tokens for it', cost: 0 })
 })

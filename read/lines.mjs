@@ -105,7 +105,7 @@ export function eachLine(text, damaged, read) {
       continue
     }
     if (!d || typeof d !== 'object' || Array.isArray(d)) {
-      damaged.push({ line, reason: 'This line is not a trace entry' })
+      damaged.push({ line, reason: 'This line is not a log entry' })
       continue
     }
     try {

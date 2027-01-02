@@ -8,8 +8,8 @@ A local Node program that reads the logs of Claude Code and Codex CLI, prices ev
 %%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 40}}}%%
 flowchart TB
   subgraph disk [Your disk]
-    A[Claude Code traces]
-    B[Codex traces]
+    A[Claude Code logs]
+    B[Codex logs]
   end
   subgraph node [Node]
     C["read/<br>4 worker threads"]
@@ -22,14 +22,14 @@ flowchart TB
   A --> C
   B --> C
   C -->|records| S
-  S -->|one JSON line per trace| P
+  S -->|one JSON line per log| P
   C -->|records| T
   C ~~~ K
   K["costs/<br>prices and totals"] -.->|same code| P
   K -.->|same code| T
 ```
 
-1. **Read.** `read/` turns each trace into one record: its prompts, its calls with their token counts, and its damaged lines. Both tools come out in the same form, so nothing after this step parses a trace format.
+1. **Read.** `read/` turns each log into one record: its prompts, its calls with their token counts, and its damaged lines. Both tools come out in the same form, so nothing after this step parses a log format.
 2. **Price.** `price()` in [`costs/costs.mjs`](../costs/costs.mjs) multiplies each kind of token by the list price that applied when the call was made.
 3. **Add up.** `build()` counts every call once and adds calls into conversations, projects and a total. What can't be priced or matched goes to a separate list, with its reason.
 4. **Show.** The page and the terminal get their prices and totals from the same `costs/` code.
@@ -39,7 +39,7 @@ flowchart TB
 | Folder | Its one job |
 |---|---|
 | [`start.mjs`](../start.mjs) | the command and its options |
-| [`read/`](../read) | find and read traces; the only code that knows the two log formats |
+| [`read/`](../read) | find and read logs; the only code that knows the two log formats |
 | [`costs/`](../costs) | prices, sums, spikes, periods of time and quota units; no page code |
 | [`server.mjs`](../server.mjs) | give the page and the records to this computer's browser |
 | [`page/`](../page) | draw and open amounts |
@@ -54,9 +54,9 @@ flowchart TB
 |---|---|---|
 | **Read the logs the tools already keep** | Works on past use, with no setup, proxy or API key | Limited to what the logs hold, so gaps are listed |
 | **Dollars at list price come first** | Tokens × a published price can be checked by anyone | It is not the user's bill, and the docs have to say so |
-| **Quota units are an estimate with a range** | No trace records the quota of a call | Less neat than one exact number |
+| **Quota units are an estimate with a range** | No log records the quota of a call | Less neat than one exact number |
 | **Add up in the browser** | One set of sums for page and terminal; changing the view needs no server | The browser holds all records in memory |
-| **Send records as they are read, newest first** | The page can show progress instead of waiting in silence | Totals are final only when the last trace is in |
+| **Send records as they are read, newest first** | The page can show progress instead of waiting in silence | Totals are final only when the last log is in |
 | **No runtime dependencies** | Little to download, and there is no other package to trust with private logs | Charts and dialogs are written by hand |
 
 The quota decision comes from a measurement. In [the first version](https://github.com/munrhalls/TokenCostLens-Archived), 1% of Claude Code's 5-hour limit, on one model for one evening, was worth between $0.37 and $0.73 at list price, depending on the kind of token. One exact rate would have been false.
@@ -79,18 +79,18 @@ flowchart LR
 
 The run stops when a table has other columns, when most models are missing, when a price moves more than 4x, or when an earlier row would change.
 
-**The quota rate comes from the user's own traces.** For Claude Code, the dollars used up to the moment a limit was reached are 100 units. For Codex, the rise of its usage meter is divided by the dollars of the same time. An amount uses a median, so one odd window doesn't decide it. The code is in [`costs/units/quota.mjs`](../costs/units/quota.mjs).
+**The quota rate comes from the user's own logs.** For Claude Code, the dollars used up to the moment a limit was reached are 100 units. For Codex, the rise of its usage meter is divided by the dollars of the same time. An amount uses a median, so one odd window doesn't decide it. The code is in [`costs/units/quota.mjs`](../costs/units/quota.mjs).
 
-## Keeping the traces private
+## Keeping the logs private
 
-Traces hold private prompts and code, and any website open in the same browser could try to reach a local server.
+Logs hold private prompts and code, and any website open in the same browser could try to reach a local server.
 
 | Risk | Protection in [`server.mjs`](../server.mjs) |
 |---|---|
 | Another computer connects | Listens on `127.0.0.1` only |
 | A website points its own domain at the local server | Refuses any other `Host` |
 | A website calls the local address | Refuses requests from other sites, and everything except `GET` |
-| A request asks for some other file | Serves a fixed list of app files, and lines only from traces it listed itself |
+| A request asks for some other file | Serves a fixed list of app files, and lines only from logs it listed itself |
 | The page sends data out | The Content Security Policy allows connections only to the app itself |
 | Another program or user on this computer opens the page | Not blocked while the app runs. Ctrl+C stops it |
 
@@ -102,7 +102,7 @@ Traces hold private prompts and code, and any website open in the same browser c
 | Are the prices right? | Every Claude model and six Codex models are typed in a second time from the official pages and compared |
 | Does the page show those sums? | The app is clicked through in Chrome, Firefox and WebKit, and in Edge on Windows |
 | Does anything leave the computer? | The browser test writes down every request; none may go out |
-| Does a broken log look fine? | Damaged, cut-off and unreadable traces must be listed |
+| Does a broken log look fine? | Damaged, cut-off and unreadable logs must be listed |
 | Does the published package start? | It is packed, installed and started |
 
 All of this runs for every pull request on Linux, Windows and macOS, on Node 22 and the newest LTS. macOS has its own workflow, because GitHub sometimes has no free Mac. Invented logs can't show that a tool changed its real format, so `npm run check-logs` compares the app with Claude Code's and Codex's own totals on the logs of the computer it runs on. It prints counts only.

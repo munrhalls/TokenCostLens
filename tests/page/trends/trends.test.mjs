@@ -35,7 +35,7 @@ test('The Compare page says more or less as the calls do, compares only like wit
   assert.deepEqual(await boxes(0), [['▲ $2.00 more', '$5.00', '$3.00'], ['▼ $0.50 less', '$2.50', '$3.00']], 'today')
   assert.deepEqual(await boxes(1), [['▲ $12.00 more', '$16.00', '$4.00'], ['the same', '$4.00', '$4.00']], 'this week')
   // The traces begin on 3 December, so there is no November to compare with.
-  assert.deepEqual(await boxes(2), [['no comparison', '$38.00', 'no traces'], ['no comparison', '$5.43', 'no traces']], 'this month')
+  assert.deepEqual(await boxes(2), [['no comparison', '$38.00', 'no logs'], ['no comparison', '$5.43', 'no logs']], 'this month')
 
   const made = () => page.locator('.anatomy .lists > div').evaluateAll(l => l.map(list => [...list.querySelectorAll('.part')].filter(r => r.querySelector('.amount')).map(r => [r.firstChild, ...r.querySelectorAll('.amount')].map(e => e.textContent))))
   assert.deepEqual(await made(), [

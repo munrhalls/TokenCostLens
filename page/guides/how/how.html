@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>How Claude Code and Codex costs are worked out · TokenCostLens</title>
-<meta name="description" content="How TokenCostLens works out what Claude Code and Codex used: the tokens in your traces times the official price, and the estimated share of your 5-hour limit.">
+<meta name="description" content="How TokenCostLens works out what Claude Code and Codex used: the tokens in your logs times the official price, and the estimated share of your 5-hour limit.">
 <link rel="canonical" href="https://tokencostlens.com/how">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="how.css">
@@ -30,7 +30,7 @@
 <p class="part">The basics</p>
 <section>
 <h2><span class="n">1</span>Claude Code writes down every call</h2>
-<p>Each prompt you send leads to one or more calls to the AI model. Each call leaves its token counts in a log file called a trace.</p>
+<p>Each prompt you send leads to one or more calls to the AI model. Each call leaves its token counts in a log file on your computer.</p>
 <figure class="trace"><figcaption>~/.claude/projects/garden/5f2c….jsonl</figcaption><pre tabindex="0">{"type":"assistant","timestamp":"2026-12-30T14:02:11Z","message":{"model":"claude-opus-5-6",
  "usage":{"cache_read_input_tokens":<b>150000</b>,"cache_creation":{"ephemeral_5m_input_tokens":<b>10000</b>},
           "input_tokens":<b>5000</b>,"output_tokens":<b>2000</b>}}}</pre></figure>
@@ -41,7 +41,7 @@
 <p>Each kind of token has its own price, on <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener noreferrer">Anthropic’s price list</a>.</p>
 <table>
 <caption>One call to Claude Opus 5.6, with example data</caption>
-<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the trace</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
+<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the log</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
 <tbody>
 <tr><th scope="row">Cache read<small>Earlier conversation, read again at a low price</small></th><td>150,000<small><code>cache_read_input_tokens</code></small></td><td><i>×</i>$0.20</td><td><i>=</i>$0.03</td></tr>
 <tr><th scope="row">Cache write<small>Stored for the next calls, here for 5 minutes</small></th><td>10,000<small><code>ephemeral_5m_input_tokens</code></small></td><td><i>×</i>$5.00</td><td><i>=</i>$0.05</td></tr>
@@ -82,35 +82,35 @@
 <p class="part">In depth</p>
 <section>
 <h2><span class="n">6</span>How the limit is estimated</h2>
-<p>The traces don’t give the quota of a call. They do show when you reached the limit, and by then all 100 units were used. That gives the units for $1.</p>
+<p>The logs don’t give the quota of a call. They do show when you reached the limit, and by then all 100 units were used. That gives the units for $1.</p>
 <div class="chain"><div class="box"><b>$50</b><span>used when you reached the limit</span></div><span class="sign" aria-hidden="true">=</span><div class="box"><b>100 units</b><span>the whole 5-hour window</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>2 units</b><span>for each $1</span></div></div>
 <details><summary>The exact rules, and what they can’t see</summary><ul>
 <li>Each amount uses the median of the 3 reached limits closest to it in time. <code>claude -p</code> counts 1.5 times.</li>
 <li>The ±55% was tested on one Claude Pro account. It held 11 of 12 reached limits.</li>
-<li>Use outside these traces, such as claude.ai, can’t be seen. Quota units don’t cover the weekly limit: for that, choose <b>Week limit</b> under <b>Cost over time</b>.</li>
-<li>You can switch once your traces show one reached limit. On Claude Pro you always can: below three, a rate measured on another Pro account is used.</li>
+<li>Use outside these logs, such as claude.ai, can’t be seen. Quota units don’t cover the weekly limit: for that, choose <b>Week limit</b> under <b>Cost over time</b>.</li>
+<li>You can switch once your logs show one reached limit. On Claude Pro you always can: below three, a rate measured on another Pro account is used.</li>
 </ul></details>
 </section>
 <section>
 <h2><span class="n">7</span>Is anything missing or counted twice?</h2>
 <div class="two">
-<div class="in"><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second trace</li><li>Subagents, with the prompt that started them</li><li>Web searches, $0.01 each</li></ul></div>
-<div class="out"><h3>Not in your total</h3><ul><li>Calls to a model without a public price</li><li>Costs in Claude Code’s own total that have no call in the trace</li><li>Damaged lines of a trace</li></ul></div>
+<div class="in"><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second log</li><li>Subagents, with the prompt that started them</li><li>Web searches, $0.01 each</li></ul></div>
+<div class="out"><h3>Not in your total</h3><ul><li>Calls to a model without a public price</li><li>Costs in Claude Code’s own total that have no call in the log</li><li>Damaged lines of a log</li></ul></div>
 </div>
-<p>What is not in your total is listed under Incomplete traces on the Costs page, each with its reason. One exception: when a conversation continues an earlier one, Claude Code’s own total may include the earlier cost, so it is not compared.</p>
+<p>What is not in your total is listed under Incomplete logs on the Costs page, each with its reason. One exception: when a conversation continues an earlier one, Claude Code’s own total may include the earlier cost, so it is not compared.</p>
 </section>
 <section>
 <h2><span class="n">8</span>Check any amount yourself</h2>
-<div class="chain"><div class="box"><b>A conversation</b><span>click it on the Costs page</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>One call</b><span>with the prompt behind it</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>Check this number</b><span>the same sum as in step 2, and the line in your trace</span></div></div>
+<div class="chain"><div class="box"><b>A conversation</b><span>click it on the Costs page</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>One call</b><span>with the prompt behind it</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>Check this number</b><span>the same sum as in step 2, and the line in your log</span></div></div>
 <figure class="proof"><img src="check-claude.png" width="1892" height="734" alt="Check this number in the app: each token count of the example call, times its list price, adds up to $0.14."><figcaption>The real screen in the app, for the example call from step 2.</figcaption></figure>
 <details>
 <summary>How the numbers are tested</summary>
 <ul>
 <li><b>Prices.</b> The first price of every Claude model was typed in a second time from Anthropic’s page, and the two lists must match. A program reads later changes from the page. It stops if the page looks different, and a new price must not change an earlier call.</li>
 <li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
-<li><b>The Costs page.</b> It is opened in a real browser with invented traces, and its amounts must match sums made by hand.</li>
+<li><b>The Costs page.</b> It is opened in a real browser with invented logs, and its amounts must match sums made by hand.</li>
 <li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
-<li><b>What tests can’t show</b> is whether a trace is complete. So the app compares your calls with the total Claude Code itself wrote, and lists the difference as “Calls missing from the trace” under Incomplete traces.</li>
+<li><b>What tests can’t show</b> is whether a log is complete. So the app compares your calls with the total Claude Code itself wrote, and lists the difference as “Calls missing from the log” under Incomplete logs.</li>
 </ul>
 <p>The tests run on GitHub for every change. <a href="https://github.com/munrhalls/TokenCostLens/tree/main/tests" target="_blank" rel="noopener noreferrer">Read the tests</a>.</p>
 </details>
@@ -129,7 +129,7 @@
 <p class="part">The basics</p>
 <section>
 <h2><span class="n">1</span>Codex writes down every call</h2>
-<p>Each prompt you send leads to one or more calls to the AI model. Each call leaves its token counts in a log file called a trace.</p>
+<p>Each prompt you send leads to one or more calls to the AI model. Each call leaves its token counts in a log file on your computer.</p>
 <figure class="trace"><figcaption>~/.codex/sessions/2026/12/30/rollout-….jsonl</figcaption><pre tabindex="0">{"timestamp":"2026-12-30T14:02:11Z","type":"event_msg","payload":{"type":"token_count","info":{
  "last_token_usage":{"input_tokens":<b>160000</b>,"cached_input_tokens":<b>150000</b>,
                      "cache_write_input_tokens":<b>0</b>,"output_tokens":<b>2000</b>}}}}</pre></figure>
@@ -140,10 +140,10 @@
 <p>Each kind of token has its own price, on <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener noreferrer">OpenAI’s price list</a>.</p>
 <table>
 <caption>One call to GPT-6.3 Astra, with example data</caption>
-<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the trace</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
+<thead><tr><th scope="col">Kind of token</th><th scope="col">Tokens in the log</th><th scope="col">Price per million</th><th scope="col">Cost</th></tr></thead>
 <tbody>
 <tr><th scope="row">Cache read<small>Earlier conversation, read again at a low price</small></th><td>150,000<small><code>cached_input_tokens</code></small></td><td><i>×</i>$0.40</td><td><i>=</i>$0.06</td></tr>
-<tr><th scope="row">Cache write<small>For the next calls. 0 in every trace I read</small></th><td>0<small><code>cache_write_input_tokens</code></small></td><td><i>×</i>$10.00</td><td><i>=</i>$0.00</td></tr>
+<tr><th scope="row">Cache write<small>For the next calls. 0 in every log I read</small></th><td>0<small><code>cache_write_input_tokens</code></small></td><td><i>×</i>$10.00</td><td><i>=</i>$0.00</td></tr>
 <tr><th scope="row">Input<small>Text sent without the cache</small></th><td>10,000<small><code>input_tokens: 160,000 − 150,000 cached</code></small></td><td><i>×</i>$8.00</td><td><i>=</i>$0.08</td></tr>
 <tr><th scope="row">Output<small>What the model wrote, its thinking included</small></th><td>2,000<small><code>output_tokens</code></small></td><td><i>×</i>$40.00</td><td><i>=</i>$0.08</td></tr>
 </tbody>
@@ -186,20 +186,20 @@
 <details><summary>The exact rules, and what they can’t see</summary><ul>
 <li>Each amount uses the median of your windows. The range goes from your lowest window to your highest. Here they gave 1.6 and 2.5 units for $1.</li>
 <li>Use on another computer can’t be seen. Quota units don’t cover the weekly limit: for that, choose <b>Week limit</b> under <b>Cost over time</b>.</li>
-<li>You can switch once your traces hold three 5-hour windows on one plan in which usage rose by at least 10 percentage points.</li>
+<li>You can switch once your logs hold three 5-hour windows on one plan in which usage rose by at least 10 percentage points.</li>
 </ul></details>
 </section>
 <section>
 <h2><span class="n">7</span>Is anything missing or counted twice?</h2>
 <div class="two">
-<div class="in"><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second trace</li><li>Subagents, with the conversation that started them</li><li>Calls whose prompt Codex encrypted</li></ul></div>
-<div class="out"><h3>Not in your total</h3><ul><li>Calls to a model without a public price, such as Codex’s own reviewer</li><li>Web searches: OpenAI’s list price is $0.01 each</li><li>Damaged lines of a trace</li></ul></div>
+<div class="in"><h3>In your total</h3><ul><li>Every call with a list price, once, even if it was copied to a second log</li><li>Subagents, with the conversation that started them</li><li>Calls whose prompt Codex encrypted</li></ul></div>
+<div class="out"><h3>Not in your total</h3><ul><li>Calls to a model without a public price, such as Codex’s own reviewer</li><li>Web searches: OpenAI’s list price is $0.01 each</li><li>Damaged lines of a log</li></ul></div>
 </div>
-<p>All but the web searches are listed under Incomplete traces on the Costs page, each with its reason.</p>
+<p>All but the web searches are listed under Incomplete logs on the Costs page, each with its reason.</p>
 </section>
 <section>
 <h2><span class="n">8</span>Check any amount yourself</h2>
-<div class="chain"><div class="box"><b>A conversation</b><span>click it on the Costs page</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>One call</b><span>with the prompt behind it</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>Check this number</b><span>the same sum as in step 2, and the line in your trace</span></div></div>
+<div class="chain"><div class="box"><b>A conversation</b><span>click it on the Costs page</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>One call</b><span>with the prompt behind it</span></div><span class="sign to" aria-hidden="true">→</span><div class="box"><b>Check this number</b><span>the same sum as in step 2, and the line in your log</span></div></div>
 <figure class="proof"><img src="check-codex.png" width="1892" height="628" alt="Check this number in the app: each token count of the example call, times its list price, adds up to $0.22."><figcaption>The real screen in the app, for the example call from step 2.</figcaption></figure>
 <details>
 <summary>How the numbers are tested</summary>
@@ -207,7 +207,7 @@
 <li><b>Prices.</b> The prices of six Codex models were typed in a second time from OpenAI’s page, and every test call must cost the same with both. A program reads later changes from the page. It stops if the page looks different, and a new price must not change an earlier call.</li>
 <li><b>Sums.</b> The tests invent 500 sets of conversations, work out each call separately and compare. Conversations and projects must add up to the total.</li>
 <li><b>Copies and damage.</b> A copied call must add nothing. A damaged line must be listed, and must not change the cost of other calls.</li>
-<li><b>What tests can’t show</b> is whether a trace is complete. Codex writes no total in dollars, so there is nothing to compare your calls with.</li>
+<li><b>What tests can’t show</b> is whether a log is complete. Codex writes no total in dollars, so there is nothing to compare your calls with.</li>
 </ul>
 <p>The tests run on GitHub for every change. <a href="https://github.com/munrhalls/TokenCostLens/tree/main/tests" target="_blank" rel="noopener noreferrer">Read the tests</a>.</p>
 </details>

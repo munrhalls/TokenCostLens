@@ -86,13 +86,13 @@ const stats = async (request, env) => {
   // Visits and copies by a name that each row gives.
   const table = (title, nameOf) => {
     const groups = {}
-    for (const r of rows ?? []) (groups[nameOf(r)] ??= { visit: 0, open: 0, copy: 0, send: 0 })[r.event] += r.n
+    for (const r of rows ?? []) (groups[nameOf(r)] ??= Object.fromEntries(EVENTS.map(e => [e, 0])))[r.event] += r.n
     const top = Object.entries(groups)
       .sort((a, b) => b[1].visit - a[1].visit)
       .slice(0, 15)
     const most = Math.max(1, ...top.map(([, s]) => s.visit))
     return top.length
-      ? `<table><tr><th>${title}<th class="bar"><th>Visits<th>Opened, copied or sent</tr>${top.map(([name, s]) => `<tr><td>${esc(name)}<td class="bar"><i style="width:${(s.visit / most) * 100}%"></i><td>${num(s.visit)}<td>${num(s.open + s.copy + s.send)}</tr>`).join('')}</table>`
+      ? `<table><tr><th>${title}<th class="bar"><th>Visits<th>Opened, copied or sent</tr>${top.map(([name, s]) => `<tr><td>${esc(name)}<td class="bar"><i style="width:${(s.visit / most) * 100}%"></i><td>${num(s.visit)}<td>${num(EVENTS.filter(e => e !== 'visit').reduce((a, e) => a + s[e], 0))}</tr>`).join('')}</table>`
       : '<p class="note">No visits counted yet.</p>'
   }
   const card = (name, value, about) => `<div><b>${value}</b><span>${name}</span><small>${about}</small></div>`

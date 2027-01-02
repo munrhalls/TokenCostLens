@@ -2,6 +2,7 @@
 // Anything unexpected on a page stops it with an error and the list stays as it is: GitHub then mails the owner.
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { FAST_TIMES, KINDS, LONG, LONG_HAIKU } from '../costs/costs.mjs'
 import { valid } from '../costs/prices.mjs'
 
 const PAGES = {
@@ -67,14 +68,26 @@ export function readClaude(page) {
       rates = [read, w5, w1, input, output]
     if (rates.includes(null)) throw Error('A price is missing: ' + name)
     const prompts = model.match(/\(for prompts (.*)\)$/)?.[1]
-    if (prompts && (name !== 'claude-haiku-5-5' || !['up to 100,000 tokens', 'over 100,000 tokens'].includes(prompts)))
+    const limit = `${LONG_HAIKU.over.toLocaleString('en-US')} tokens`
+    if (prompts && (name !== 'claude-haiku-5-5' || ![`up to ${limit}`, `over ${limit}`].includes(prompts)))
       throw Error('A new price for some prompts: ' + model)
-    if (prompts?.startsWith('over')) times(found.get(name).rates, [5, 5, 5, 5, 5], rates, model)
+    if (prompts?.startsWith('over'))
+      times(
+        found.get(name).rates,
+        KINDS.map(() => LONG_HAIKU.times),
+        rates,
+        model,
+      )
     else put(found, name, { rates })
   }
   for (const [model, input, output] of table(page, '### Fast mode pricing', '| Model | Input | Output |')) {
     const row = found.get(id(model))
-    times(row.rates, [2, 2, 2, 2, 2], [undefined, undefined, undefined, dollars(input), dollars(output)], 'Fast mode of ' + model)
+    times(
+      row.rates,
+      KINDS.map(() => FAST_TIMES),
+      [undefined, undefined, undefined, dollars(input), dollars(output)],
+      'Fast mode of ' + model,
+    )
     row.fast = true
   }
   return found
@@ -87,7 +100,7 @@ export function readOpenai(page) {
   const long = (name, rates) => {
     const row = found.get(name)
     row.long = rates.some(r => r !== null)
-    if (row.long) times(row.rates, [2, 2, 2, 2, 1.5], rates, 'Long prompts of ' + name)
+    if (row.long) times(row.rates, LONG.times, rates, 'Long prompts of ' + name)
   }
   const text = '### Standard pricing data'
   for (const [model, ...cells] of table(

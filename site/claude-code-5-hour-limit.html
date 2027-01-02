@@ -50,7 +50,7 @@ thead th { color: var(--mute); }
 <ol>
 <li>Run the command. A page opens in your browser.</li>
 <li>At the top, switch from <b>Dollars</b> to <b>Quota units</b>.</li>
-<li>Under <b>Cost over time</b>, choose <b>Today</b>. To see only the 5-hour window, drag across its hours.</li>
+<li>Under <b>Cost over time</b>, choose <b>5-hour limit</b>. Click a column to see what it is made of.</li>
 <li>Look at <b>Top 25 projects</b>, <b>conversations</b> and <b>prompts</b>. Click one to open it, down to each call.</li>
 </ol>
 <figure><div class="pic" tabindex="0"><img src="limit-prompts.png" width="2100" height="602" loading="lazy" alt="Top prompts in quota units. Now run the whole test suite and fix what fails: 26.4 units. Fix the tiles that load twice when you zoom: 24.0. Load only the tiles you can see: 16.8. Move the weather map to the new tile service: 9.53. Add a wish list to the book page: 8.26."></div><figcaption>The prompts of the same window. The four biggest all belong to that one conversation.</figcaption></figure>
@@ -87,7 +87,7 @@ Claude Code                  100 units  (45.0–155)
 <section>
 <h2>How exact is it?</h2>
 <p>It is an estimate. Your logs don’t say what share of the limit a call used, but they do say when you reached it, and by then all 100 units were used. The range is ±55%, tested on one Claude Pro account, where it held 11 of 12 reached limits. <a href="how#claude-quota">How it is estimated</a></p>
-<p>It works after one 5-hour limit reached in your logs, or on a Claude Pro plan. It can’t see claude.ai or another computer, and it doesn’t cover the weekly limit.</p>
+<p>It works after one 5-hour limit reached in your logs, or on a Claude Pro plan. It can’t see claude.ai or another computer, and quota units don’t cover the weekly limit.</p>
 <p>It covers Codex too, once your logs hold three 5-hour windows in which usage rose by at least 10 points.</p>
 </section>
 <p class="note">Free and open source: <a href="https://github.com/munrhalls/TokenCostLens">read the code</a>. <a href="ccusage-or-tokencostlens">ccusage or TokenCostLens?</a> Not made or endorsed by Anthropic or OpenAI.</p>

@@ -49,3 +49,16 @@
 .peak { display: grid; width: 100%; grid-template-columns: 32% 1fr auto auto; align-items: center; gap: 12px; padding: 14px 0; border: 0; border-top: 1px solid #ccc; color: var(--ink); background: none; font: inherit; font-size: 20px; text-align: left; cursor: pointer; }
 .peak:hover { background: var(--soft); }
 .peak::after { content: '›'; color: var(--band); font-size: 28px; }
+
+/* A usage limit: where its times come from, its columns, and under them what the clicked one is made of. */
+.limit { margin: 0 0 16px; }
+.parts { display: grid; gap: 4px; }
+.parts button { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; height: 148px; padding: 0 2px; border: 0; border-radius: 4px 4px 0 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.parts button:disabled { cursor: default; color: inherit; }
+.parts .later { color: #6b6b6b; }
+.parts button:not(:disabled):hover, .parts [aria-expanded=true] { background: #ececec; }
+.parts b { margin-bottom: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.parts i { width: 100%; max-width: 72px; }
+.parts small { width: 100%; padding: 4px 0; border-top: 1px solid var(--ink); font-size: inherit; text-align: center; white-space: nowrap; }
+.parts [aria-expanded=true] small { font-weight: 700; }
+.timeline .contents .list { margin: 0; padding: 20px 0 0; border: 0; border-radius: 0; background: none; }

@@ -26,6 +26,7 @@ All pictures and amounts here are made from invented conversations.
 | What did this conversation cost? | **Top 25 conversations** | `npx tokencostlens chat` |
 | What did today, this week or this month cost? | The time button: today, the last 7 days, or the days you pick | `npx tokencostlens today`, `week`, `month` |
 | Am I spending more than yesterday, last week or last month, and on what? | **Simple** | `npx tokencostlens simple`, then `simple today`, `week` or `month` |
+| What did my current 5-hour window or week cost, and on what? | **5-hour limit** and **Week limit** under **Cost over time**: click a column | |
 | How much of my 5-hour limit was that? | Switch to **Quota units** | add `--quota` |
 | Which project or prompt cost the most? | **Top 25** lists | |
 | Which model, cache or thinking effort took the most? | The charts at the top | |
@@ -114,7 +115,7 @@ A subscription runs out of quota, not dollars. Switch the page to quota units, w
 | **Rate for an amount** | The median of the 3 moments closest in time. `claude -p` counts 1.5 times | The median of your windows |
 | **Range** | ±55% | From your lowest window to your highest |
 
-The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these traces, such as claude.ai or another computer, can’t be seen. The weekly limit is not covered here; the [live line](#live-while-you-work) shows it. **How it’s measured** on the page works it out with your own numbers. An example, step by step: [What used up my Claude Code 5-hour limit?](https://tokencostlens.com/claude-code-5-hour-limit)
+The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these traces, such as claude.ai or another computer, can’t be seen. Quota units don’t cover the weekly limit: **Week limit** under **Cost over time** shows what that week cost, and the [live line](#live-while-you-work) how full it is. **How it’s measured** on the page works it out with your own numbers. An example, step by step: [What used up my Claude Code 5-hour limit?](https://tokencostlens.com/claude-code-5-hour-limit)
 
 ## It stays on your computer
 
@@ -132,7 +133,7 @@ While the app runs, other programs and users on this computer can open its page 
 | `~/.claude/projects` | Claude Code traces |
 | `~/.codex/sessions`, `~/.codex/archived_sessions` | Codex traces |
 | `~/.codex/session_index.jsonl` | Codex conversation names |
-| `~/.claude.json` | only the name of your Claude plan, for quota units |
+| `~/.claude.json` | only the name of your Claude plan, for quota units, and your usage limits: how much is used and when they reset |
 
 If `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is set, it reads there instead.
 

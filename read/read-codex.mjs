@@ -1,7 +1,19 @@
 // Reads the text of one Codex CLI trace into the same simple record as read-claude.mjs. No file access here.
 import { between, codexPrompt, count, cut, eachLine, isMixed, oneLine, sizeOf, timeOf, useOf } from './lines.mjs'
 
+// One meter of Codex, known by its length: the 5-hour and the week meter can change places in the log.
+function meter(r, minutes, time) {
+  const m = r?.limit_id === 'codex' && [r.primary, r.secondary].find(m => m?.window_minutes === minutes)
+  if (!m || !Number.isSafeInteger(m.resets_at) || !(Number.isFinite(m.used_percent) && m.used_percent >= 0 && m.used_percent <= 100))
+    return null
+  const reset = m.resets_at * 1000
+  return time <= reset && reset - time <= (minutes + 1) * 60000
+    ? { time, reset, used: m.used_percent, plan: typeof r.plan_type === 'string' ? r.plan_type : '' }
+    : null
+}
+
 export function readCodex(text, file) {
+  let week = null
   const readings = [],
     calls = new Map(),
     prompts = [],
@@ -80,22 +92,12 @@ export function readCodex(text, file) {
       const hidden = !Array.isArray(p.content) || p.content.some(b => b?.type === 'encrypted_content')
       prompts.push({ line, text: hidden ? null : cut(codexPrompt(p)) || null, from: 'agent' })
     }
-    // Account snapshots can repeat across threads. Keep only the five-hour Codex meter.
+    // Account snapshots can repeat across threads. Keep every five-hour Codex meter, and the newest one of the week.
     if (d.type === 'event_msg' && p.type === 'token_count' && time) {
-      const r = p.rate_limits,
-        m = r?.primary
-      if (
-        r?.limit_id === 'codex' &&
-        m?.window_minutes === 300 &&
-        Number.isSafeInteger(m.resets_at) &&
-        Number.isFinite(m.used_percent) &&
-        m.used_percent >= 0 &&
-        m.used_percent <= 100
-      ) {
-        const reset = m.resets_at * 1000
-        if (time <= reset && reset - time <= 301 * 60000)
-          readings.push({ time, reset, used: m.used_percent, plan: typeof r.plan_type === 'string' ? r.plan_type : '' })
-      }
+      const five = meter(p.rate_limits, 300, time),
+        seven = meter(p.rate_limits, 10080, time)
+      if (five) readings.push(five)
+      if (seven && !(week?.time > time)) week = seven
     }
     // Every version writes a running count. A count with no usage line before it comes from a version this reader doesn't know.
     if (p.type === 'token_count' && p.info && !known) unread ||= line
@@ -154,6 +156,7 @@ export function readCodex(text, file) {
   return {
     tool: 'codex',
     ...(readings.length ? { readings } : {}),
+    ...(week ? { week } : {}),
     file,
     session,
     title: '',

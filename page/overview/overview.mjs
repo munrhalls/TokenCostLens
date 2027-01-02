@@ -15,7 +15,8 @@ import { bring, smooth, smoothClicks } from '/page/overview/elements/smooth.mjs'
 import { details, detailsUrl, section } from '/page/overview/sections/spikes/spikes.mjs'
 import { LEVEL, terms } from '/page/overview/elements/terms.mjs'
 import { newestTool, readAll, website } from '/page/traces.mjs'
-import { costIn, date, named, strip } from '/page/overview/sections/time/time.mjs'
+import { LIMITS, limitChart, noteOf, windowOf } from '/page/overview/sections/time/limits.mjs'
+import { costIn, date, named, onStrip, strip } from '/page/overview/sections/time/time.mjs'
 
 const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 // When the prices were last checked, and when one last changed.
@@ -41,7 +42,7 @@ timebar.hidden = true
 document.querySelector('.appbar').after(timebar)
 const previous = []
 // Every chosen time is a step in the browser's history, kept in the entry itself, so Back, Forward and Reload bring it back.
-const same = (a, b) => a?.from === b?.from && a?.to === b?.to
+const same = (a, b) => a?.from === b?.from && a?.to === b?.to && a?.limit === b?.limit
 const note = how => history[how + 'State']({ time: slice, previous: [...previous] }, '')
 // Both tools as they are shown: in dollars, or the chosen one in quota units.
 let inUnits = null
@@ -103,8 +104,54 @@ const comparison = () =>
 const pick = s =>
   smooth(() => {
     previous.length = 0
+    column = null
     select(s)
   })
+// The latest window of each usage limit. A slice with `limit` always means the window of the tool on the page, as it is now.
+let usage = null,
+  column = null // the open column of a window
+const limitSlice = kind => {
+  const w = windowOf(chosen(), kind, records, usage)
+  return w && { ...onStrip(ever, w), limit: kind }
+}
+const limits = charted => {
+  const id = chosen(),
+    tool = comparison().find(t => t.id === id)
+  return Object.keys(LIMITS)
+    .map(kind => ({ kind, whole: windowOf(id, kind, records, usage) }))
+    .filter(l => l.whole)
+    .map(({ kind, whole }) => ({
+      name: LIMITS[kind],
+      on: slice?.limit === kind,
+      note: noteOf(id, whole),
+      pick: () => pick(limitSlice(kind)),
+      whole,
+      part: kind === 'week' ? 'day' : 'half hour',
+      chart:
+        charted && tool
+          ? () =>
+              limitChart(kind, whole, tool, {
+                open: column,
+                contents: (s, name) => {
+                  const d = overview(records, s, shownSides())[id]
+                  return list(
+                    { ...TOOLS[id], slices: TOOLS[id].models(d.split) },
+                    `${name}: ${d.conversations.length < TOP ? '' : `top ${TOP} `}conversations`,
+                    d.conversations,
+                    d.spikes,
+                    id,
+                    d.split,
+                  )
+                },
+                change: (act, [first, to]) =>
+                  smooth(() => {
+                    column = act()
+                    if (column) bring(first, 'nearest', to)
+                  }),
+              })
+          : null,
+    }))
+}
 const when = (place, words) => {
   const b = el('button', 'when', words)
   b.type = 'button'
@@ -116,7 +163,7 @@ const when = (place, words) => {
     if (place === 'bar' && app.querySelector('.details')) {
       b.setAttribute('aria-expanded', String(opened === place))
       timebar.querySelector('.strip')?.remove()
-      if (opened) timebar.append(strip(comparison(), slice, pick, follow))
+      if (opened) timebar.append(strip(comparison(), slice, pick, follow, limits()))
     } else show()
   }
   return b
@@ -129,7 +176,12 @@ const reset = () => {
   b.onclick = () => pick(null)
   return b
 }
-const period = () => (slice ? named(slice) : 'All time')
+const period = () =>
+  slice?.limit && ever.length
+    ? `${LIMITS[slice.limit]}: ${named(windowOf(chosen(), slice.limit, records, usage) ?? slice)}`
+    : slice
+      ? named(slice)
+      : 'All time'
 // While a range is dragged, the band and the bar already say its name and cost.
 const follow = s => {
   const tool = ever.find(t => t.id === chosen()),
@@ -190,11 +242,13 @@ function placeTime(id, total) {
           slice,
           pick,
           follow,
+          limits(true),
           ever,
         ),
       )
-    const day = peakDay(calls, slice),
-      hour = peakHour(calls, slice)
+    // In a limit's window the columns already show its peaks.
+    const day = slice?.limit ? null : peakDay(calls, slice),
+      hour = slice?.limit ? null : peakHour(calls, slice)
     const add = (label, peak) => {
       const button = el('button', 'peak', el('b', '', label), el('span', '', named(peak)), el('b', '', usd(peak.cost)))
       button.onclick = () =>
@@ -214,16 +268,16 @@ function placeTime(id, total) {
       add('Most expensive 60 minutes', hour)
   }
   if (timeline && timeline.childElementCount === 1) timeline.remove()
-  if (opened === 'band') band.after(strip(comparison(), slice, pick, follow))
+  if (opened === 'band') band.after(strip(comparison(), slice, pick, follow, limits()))
   timebar.replaceChildren(
     el(
       'div',
       'line',
-      when('bar', slice ? 'Only ' + period() : period()),
+      when('bar', slice && !slice.limit ? 'Only ' + period() : period()),
       reset(),
       el('span', '', TOOLS[id].title + ': ', el('span', 'sum', usd(total))),
     ),
-    ...(opened === 'bar' ? [strip(comparison(), slice, pick, follow)] : []),
+    ...(opened === 'bar' ? [strip(comparison(), slice, pick, follow, limits())] : []),
   )
   away()
 }
@@ -237,6 +291,13 @@ function show() {
   document.documentElement.toggleAttribute('data-sliced', !!slice)
   const id = chosen(),
     canQuota = !!quota[id]
+  if (slice?.limit && ever.length) {
+    const s = limitSlice(slice.limit)
+    if (!same(s, slice)) {
+      turn(s)
+      note('replace')
+    }
+  }
   const use = quotaOn[id] ? quota[id] : null
   if (use !== unit.quota) {
     inUnits = use && { ...built(records), [id]: convert(built(records)[id], use) }
@@ -371,6 +432,7 @@ async function load() {
     records.flatMap(r => r.readings ?? []),
   )
   claudeQuota(end.plan)
+  usage = end.usage ?? null
   ever = Object.entries(NAMED)
     .map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end }))
     .filter(t => t.calls.length)

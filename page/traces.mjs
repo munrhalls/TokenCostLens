@@ -23,7 +23,7 @@ export async function readAll(progress) {
     progress({ records, files, late: !end && performance.now() - begin > 3000 })
   }
   if (!end) throw Error('stopped early')
-  return { records, folders: end.folders, plan: end.plan }
+  return { records, folders: end.folders, plan: end.plan, usage: end.usage }
 }
 
 export { newestTool } from './newest.mjs'

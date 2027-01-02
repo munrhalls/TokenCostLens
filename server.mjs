@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import http from 'node:http'
 import { list, refresh } from './costs/prices.mjs'
-import { claudePlan, folders, listed, readTraces } from './read/traces.mjs'
+import { claudePlan, claudeUsage, folders, listed, readTraces } from './read/traces.mjs'
 
 const HEADERS = {
   'Content-Security-Policy':
@@ -16,7 +16,7 @@ const PAGE = {
   ...Object.fromEntries(
     [
       ['costs', 'costs', 'groups', 'kinds', 'words'],
-      ['costs/units', 'amounts', 'quota'],
+      ['costs/units', 'amounts', 'quota', 'windows'],
       ['costs/overview', 'data', 'spikes-data', 'why'],
       ['costs/trends', 'trends-data'],
       ['page/trends', 'trends'],
@@ -25,7 +25,7 @@ const PAGE = {
       ['page/overview', 'overview'],
       ['page/overview/sections/totals', 'charts', 'gaps', 'list'],
       ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
-      ['page/overview/sections/time', 'time'],
+      ['page/overview/sections/time', 'limits', 'time'],
       ['page/overview/sections/quota', 'explainer', 'quota'],
       ['page/overview/call', 'check', 'explain', 'result', 'talk'],
       ['page/overview/elements', 'columns', 'dialog', 'dom', 'smooth', 'terms'],
@@ -69,7 +69,7 @@ function sendTraces(res) {
     'close',
     readTraces(
       o => res.write(o + '\n'),
-      () => res.end(JSON.stringify({ done: true, folders: folders(), plan: claudePlan() }) + '\n'),
+      () => res.end(JSON.stringify({ done: true, folders: folders(), plan: claudePlan(), usage: claudeUsage() }) + '\n'),
     ),
   )
 }

@@ -14,7 +14,8 @@ const together = splits => {
   return all
 }
 
-export function list(tool, title, items, spikes, id) {
+// `whole`: the split of everything the title names, when the list is only the top of it. Then the charts show all of it.
+export function list(tool, title, items, spikes, id, whole) {
   const max = Math.max(...items.map(x => x.cost)),
     word = title.split(' ').at(-1),
     section = el(
@@ -24,9 +25,11 @@ export function list(tool, title, items, spikes, id) {
         LEVEL[word](id),
         [
           'Model, Cache and output',
-          items.length > 1
-            ? `The two charts under the list add up only these ${items.length} ${word}.`
-            : 'The two charts under the list show only this one.',
+          whole
+            ? 'The two charts under the list show all of this time.'
+            : items.length > 1
+              ? `The two charts under the list add up only these ${items.length} ${word}.`
+              : 'The two charts under the list show only this one.',
         ],
       ]),
     )
@@ -70,6 +73,6 @@ export function list(tool, title, items, spikes, id) {
   })
   section.append(...rows)
   if (rows.length > SHOWN) section.append(showMore(el('button', 'more', 'Show more'), rows, SHOWN, close))
-  section.append(charts(tool, together(items.map(x => x.split))))
+  section.append(charts(tool, whole ?? together(items.map(x => x.split))))
   return section
 }

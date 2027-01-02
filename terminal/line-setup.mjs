@@ -4,9 +4,13 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { EVERY, HOME, load, save, START } from './line.mjs'
+import { EVERY, HOME, load, measure, save, START } from './line.mjs'
 import { TOOL } from './line-codex.mjs'
 
+// The line runs from a copy of its own: npm may delete the folder npx uses, and a global install can need admin rights.
+const APP = path.join(HOME, 'app'),
+  COPY = path.join(APP, 'start.mjs'),
+  PARTS = ['start.mjs', 'package.json', 'prices.json', 'terminal', 'read', 'costs']
 const SETUP = path.join(HOME, 'setup.json'),
   KEY = '"statusLine"',
   windows = process.platform === 'win32'
@@ -33,7 +37,7 @@ const claude = {
       before = old?.command
     if (old && windows) return { why: 'has a status line already. On Windows this can’t run both' }
     if (old && typeof before !== 'string') return { why: 'has a status line this app doesn’t know' }
-    const mine = { ...old, type: 'command', command: `node ${word(START)} line`, refreshInterval: EVERY },
+    const mine = { ...old, type: 'command', command: `node ${word(COPY)} line`, refreshInterval: EVERY },
       value = JSON.stringify(mine)
     const wanted = { ...all, statusLine: mine },
       right = (from, to) => isDeepStrictEqual(parse(text.replace(from, () => to)), wanted)
@@ -67,7 +71,7 @@ const codex = {
       .filter(k => process.env[k])
       .map(k => `${k} = ${JSON.stringify(process.env[k])}`)
     const choice = `status_line_provider = { server = "tokencostlens", tool = "${TOOL}" }\n`,
-      server = `\n[mcp_servers.tokencostlens]\ncommand = "node"\nargs = [${JSON.stringify(START)}, "line", "codex"]\n${env.length ? `env = { ${env.join(', ')} }\n` : ''}`
+      server = `\n[mcp_servers.tokencostlens]\ncommand = "node"\nargs = [${JSON.stringify(COPY)}, "line", "codex"]\n${env.length ? `env = { ${env.join(', ')} }\n` : ''}`
     const tui = text.match(/^\[tui\][^\n]*\n/m)?.[0]
     return {
       parts: tui
@@ -81,11 +85,12 @@ const codex = {
 }
 const TOOLS = { claude, codex }
 
-export function on() {
-  if (/[\\/]_npx[\\/]/.test(START))
-    return console.log(
-      'npx keeps the app in a folder that npm may delete. Install it first: npm install -g tokencostlens\nThen: tcl line on',
-    )
+export async function on() {
+  const found = Object.values(TOOLS).some(t => fs.existsSync(t.folder()))
+  if (!found) return console.log('No Claude Code or Codex on this computer yet.')
+  // Doing it again brings the copy up to date.
+  const from = path.dirname(START)
+  if (from !== APP) for (const p of PARTS) fs.cpSync(path.join(from, p), path.join(APP, p), { recursive: true })
   const setup = load(SETUP) ?? {}
   for (const [tool, { name, folder, file: base, change }] of Object.entries(TOOLS)) {
     if (!fs.existsSync(folder())) continue
@@ -111,7 +116,10 @@ export function on() {
       `${name}: on.${before ? ' The status line you had stays, above it.' : ''}${tool === 'codex' ? ' Start Codex again to see it.' : ''}`,
     )
   }
-  console.log('To take it out: tcl line off')
+  // So that the amounts are there from the first look.
+  if (Object.keys(setup).length) await measure()
+  else fs.rmSync(HOME, { recursive: true, force: true })
+  if (Object.keys(setup).length) console.log('To take it out: npx tokencostlens line off')
 }
 
 export function off() {

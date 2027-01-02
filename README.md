@@ -80,11 +80,10 @@ today $12.40   ▲ last prompt $3.10, 6x your average
 Two quiet lines under the input of Claude Code and Codex. `▲` shows only for a prompt that cost at least 5x your average of the last 7 days, in red from 10x, also while it is still running.
 
 ```bash
-npm install -g tokencostlens
-tcl line on
+npx tokencostlens line on
 ```
 
-`tcl line off` takes it out and leaves your settings as they were. A status line you already had in Claude Code stays, above this one (not on Windows: there nothing is changed). The limits are the ones Claude Code and Codex give for your plan. The amounts are those of `tcl today` and `tcl last`, measured again every 10 seconds or later. It uses no tokens. It needs 20 prompts in the last 7 days before it can say what is usual.
+It shows at once in Claude Code, and in Codex from its next start. `npx tokencostlens line off` takes it out and leaves your settings as they were. A status line you already had in Claude Code stays, above this one (not on Windows: there nothing is changed). The limits are the ones Claude Code and Codex give for your plan. The amounts are those of `tcl today` and `tcl last`, measured again every 10 seconds or later. It uses no tokens. It needs 20 prompts in the last 7 days before it can say what is usual.
 
 ## Check any number
 
@@ -121,7 +120,7 @@ The ±55% was tested on one Claude Pro account, where it held 11 of the 12 momen
 
 ![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/look/images/local.svg)
 
-No account, no telemetry, and it writes no files, unless you turn on the [live line](#live-while-you-work): that one adds itself to the settings of Claude Code and Codex, and keeps amounts, conversation ids and the price list in `~/.tokencostlens`. All it downloads is the public price list, and it also works without internet.
+No account, no telemetry, and it writes no files, unless you turn on the [live line](#live-while-you-work): that one adds itself to the settings of Claude Code and Codex, and keeps a copy of the app, amounts, conversation ids and the price list in `~/.tokencostlens`. All it downloads is the public price list, and it also works without internet.
 
 While the app runs, other programs and users on this computer can open its page too. Ctrl+C in the terminal stops it.
 

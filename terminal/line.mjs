@@ -52,7 +52,9 @@ const saved = now => {
 const due = (s, now) => !s || Math.abs(now - s.time) >= Math.max(EVERY * SECOND, 20 * s.cpu)
 export function amounts(now) {
   const s = saved(now)
-  if (due(s, now)) spawn(process.execPath, [START, 'line', 'measure'], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
+  // After tcl line off, a Codex that is still open has no copy to start any more.
+  if (due(s, now) && fs.existsSync(START))
+    spawn(process.execPath, [START, 'line', 'measure'], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
   return s
 }
 
@@ -174,7 +176,7 @@ export const claudeState = d => ({
 })
 
 export function line(now = Date.now()) {
-  if (process.stdin.isTTY) return console.log('Claude Code runs this. To see it there: tcl line on')
+  if (process.stdin.isTTY) return console.log('Claude Code runs this. To see it there: npx tokencostlens line on')
   const text = fs.readFileSync(0, 'utf8')
   let d = {}
   try {

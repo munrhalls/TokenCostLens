@@ -46,7 +46,8 @@ It reads the traces in ~/.claude/projects, ~/.codex/sessions and
 ~/.codex/session_index.jsonl, or under CLAUDE_CONFIG_DIR and CODEX_HOME.
 From ~/.claude.json it takes only the name of your plan, for quota units.
 It sends nothing. All it downloads is the public price list. It writes no files,
-except with tcl line on: its setting, and amounts in ~/.tokencostlens.
+except with tcl line on: its setting, and a copy of the app
+and amounts in ~/.tokencostlens.
 --json has project names, no prompts, titles or full paths; an agent that
 runs it sends what it reads to its provider. The same goes for tcl today, week,
 month and all. tcl last shows the start of the prompt, tcl chat the title,

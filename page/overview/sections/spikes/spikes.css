@@ -51,6 +51,7 @@
 .talk .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 32px; align-items: start; }
 .talk h3 { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 .talk .head p { margin: 0; color: #555; }
+.talk .head .made-of { grid-column: 1 / -1; color: #000; font-weight: 500; }
 .talk svg { margin-top: 24px; }
 .talk .nav { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .talk .nav span { color: #555; }

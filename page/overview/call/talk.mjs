@@ -1,7 +1,8 @@
 // One conversation or one project, opened in place: its columns, and what the chosen one was.
 import { usd } from '../../../costs/units/amounts.mjs'
 import { sumOf } from './check.mjs'
-import { levelOf, TIMES } from '../../../costs/overview/spikes-data.mjs'
+import { kindsOf, levelOf, PARTS, TIMES } from '../../../costs/overview/spikes-data.mjs'
+import { kindName } from '../../../costs/kinds.mjs'
 import { many, n, TOOLS } from '../../../costs/words.mjs'
 import { anatomy, columns, inside, podium, room, txt } from '../elements/columns.mjs'
 import { button, el, facts, head, titled } from '../elements/dom.mjs'
@@ -14,6 +15,17 @@ import { isCut, wholePrompt } from '../../../read/lines.mjs'
 
 const BY = { you: 'Your prompt', agent: 'Prompt from an agent', tool: 'Automatic message', none: 'Prompt' }
 const chartTitle = (title, note) => el('div', 'chart-title', el('h3', '', title), el('p', '', note))
+
+// The header of a conversation or project, and under it what its whole cost is made of, biggest first.
+function headOf(what, name, sub, calls, tool, close) {
+  const box = head(what, name, sub, close),
+    parts = kindsOf(calls)
+      .map((v, i) => [v, kindName(PARTS[i], tool)])
+      .filter(([v]) => v >= 0.005)
+      .sort((a, b) => b[0] - a[0])
+  if (parts.length) box.append(el('p', 'made-of', parts.map(([v, k]) => `${k} ${usd(v)}`).join(' · ')))
+  return box
+}
 
 // The whole text of each prompt, with its line breaks. The app holds the first 4,000 characters; the rest is read from the trace.
 function wholeOf(list) {
@@ -163,7 +175,7 @@ export function talkView(data, tool, start, close) {
   const box = el(
     'div',
     'talk',
-    head('Conversation', talk.title, `${talk.where} · ${many(calls.length, 'call')} · ${usd(talk.cost)}`, close),
+    headOf('Conversation', talk.title, `${talk.where} · ${many(calls.length, 'call')} · ${usd(talk.cost)}`, calls, tool, close),
     chartTitle(
       spikes.length ? `${many(spikes.length, 'call spike')}, ${usd(held)}` : 'No call spikes',
       `Each column is one call, oldest first. Click any to see what it was. Dashed line: ${TIMES}x the average, ${usd(line)}.`,
@@ -214,7 +226,7 @@ export function projectView(data, tool, project, close) {
     },
   )
   box.append(
-    head('Project', project.name, `${project.where} · ${usd(project.cost)}`, close),
+    headOf('Project', project.name, `${project.where} · ${usd(project.cost)}`, project.calls, tool, close),
     chartTitle(
       dark
         ? `${many(dark, 'conversation spike')}, ${usd(talks.reduce((t, x) => t + (x.cost >= line ? x.cost : 0), 0))}`

@@ -100,10 +100,12 @@ export async function traces({ tool, dir, path, names }) {
       own = await settle(
         files.filter(f => f.name.endsWith('.jsonl')),
         async f => {
-          const { size, lastModified: time } = await f.open()
+          const blob = await f.open(),
+            { size, lastModified: time } = blob
           return {
             file: at + '/' + f.name,
             tool,
+            blob,
             open: f.open,
             size,
             time,

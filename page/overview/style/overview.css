@@ -22,6 +22,7 @@ main { max-width: 1120px; padding: 0 24px 60px; box-sizing: border-box; }
 .checked { position: absolute; top: calc(100% + 12px); right: 32px; font-size: 18px; line-height: 1.2; color: var(--ink); white-space: nowrap; }
 /* No room for it on one line, and a second line would move everything below. Incomplete traces lists it in full. */
 @media (max-width: 1080px) { .unpriced { display: none; } }
+.unread { color: #a01020; font-weight: 700; }
 
 h2, h3 { font-size: 36px; font-weight: 700; line-height: 1.3; margin: 0; }
 .pies { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }

@@ -13,8 +13,8 @@ const home = fs.mkdtempSync(path.join(os.tmpdir(), 'invented-')), claude = path.
 // 500,000 tokens of output and nothing else. At $20 per million for Opus 5.6 that is $10.00, at $40 for GPT-6.3 Astra $20.00
 // (platform.claude.com and developers.openai.com, read 27 December 2026).
 const CLAUDE = '$10.00', CODEX = '$20.00'
-function put(tool, file, model) {
-  const call = { kind: 'call', id: tool, model, read: 0, write5m: 0, write1h: 0, input: 0, output: 500000, twice: false, fast: false, us: false, searches: 0 }
+function put(tool, file, model, id = tool) {
+  const call = { kind: 'call', id, model, read: 0, write5m: 0, write1h: 0, input: 0, output: 500000, twice: false, fast: false, us: false, searches: 0 }
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, textOf(write({ tool, folder: '/work/garden', minute: 0, sub: false, events: [{ kind: 'prompt', text: 'count the apples' }, call], extra: null })))
 }
@@ -99,6 +99,27 @@ for (const [name, type, options] of [['Chrome', chromium, { channel: 'chrome' }]
     await page.waitForURL(url + '#run')
     await page.getByRole('button', { name: 'Open Claude Code', exact: true }).waitFor()
     assert.deepEqual(out, [], 'something was sent out')
+  })
+
+// Chrome never reads a chosen file again once it has changed, and a conversation in use changes all the time.
+for (const [name, late] of [['is counted', false], ['is said to be missing when it can’t be read', true]])
+  test('Chrome: a conversation that is being written ' + name, { timeout: 60000 }, async t => {
+    const v = await visit(t, chromium, { channel: 'chrome' })
+    if (!v) return
+    const { page } = v, over = page.frameLocator('iframe'), live = path.join(home, late ? 'late' : 'live', 'projects')
+    put('claude', path.join(live, '-work-garden/talk.jsonl'), 'claude-opus-5-6')
+    put('claude', path.join(live, '-work-pond/now.jsonl'), 'claude-opus-5-6', 'now')
+    // Late: the browser may not copy the log in time, so it has changed before it is read.
+    if (late) await page.evaluate(() => { File.prototype.arrayBuffer = async () => { throw Error('changed') } })
+    const writing = setInterval(() => fs.appendFileSync(path.join(live, '-work-pond/now.jsonl'), '{"type":"progress"}\n'), 100)
+    t.after(() => clearInterval(writing))
+    await choose(page, 'Open Claude Code', live)
+    await over.getByText('are saved only in this browser').waitFor()
+    await shows(over, late ? '$10.00' : '$20.00')
+    assert.equal(await over.getByText('1 log not read: press Update').count(), late ? 1 : 0)
+    if (!late) return
+    await over.getByRole('button', { name: 'Today', exact: true }).click()
+    await over.getByText('1 log not read: press Update').waitFor()
   })
 
 // Only Chrome can be told to drop a folder from outside the page.

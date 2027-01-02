@@ -39,7 +39,8 @@ const spikeLine = (l, x, tool) => {
   const a = el(
     'a',
     '',
-    el('span', '', el('b', '', x.name)),
+    // The line under a call says why, so its conversation stands beside its name.
+    el('span', '', el('b', '', x.name), l.word === 'calls' ? ' · ' + x.where : null),
     el('b', '', usd(x.cost)),
     el('small', l.word === 'calls' ? 'whole' : '', reason(l, x, tool)),
     el('small', 'times', `${x.cost < l.line ? ((x.cost / l.line) * TIMES).toFixed(1) : n(Math.round((x.cost / l.line) * TIMES))}x average`),

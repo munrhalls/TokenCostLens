@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The command. It uses only old syntax before the version check, so that an old Node can still say what is wrong.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 function stop(why) {
@@ -121,6 +121,12 @@ if (!help && ((quota && !prints) || (json && command))) {
   process.exit(2)
 }
 
+// Started with `&`, reading a key would suspend the app. `ps` marks what is in front with a +. Windows has no such thing.
+const inFront = () => {
+  if (process.platform === 'win32') return true
+  const { stdout } = spawnSync('ps', ['-o', 'stat=', '-p', String(process.pid)], { encoding: 'utf8' })
+  return !stdout?.trim() || stdout.includes('+')
+}
 const failed = e =>
   stop(
     e.code === 'EADDRINUSE'
@@ -147,7 +153,7 @@ else
         costs = url + 'costs' + (command === 'open' ? '?time=today' : '')
       console.log('TokenCostLens: ' + costs)
       // Keys are read only when a person is there. Pipes and scripts get these two lines.
-      if (process.stdin.isTTY && process.stdout.isTTY) import('./terminal/menu.mjs').then(m => m.menu()).catch(failed)
+      if (process.stdin.isTTY && process.stdout.isTTY && inFront()) import('./terminal/menu.mjs').then(m => m.menu()).catch(failed)
       else console.log('Ctrl+C stops it.')
       if (!open) return
       const opener = { darwin: ['open', costs], win32: ['cmd', '/c', 'start', '', costs] }[process.platform] || ['xdg-open', costs]

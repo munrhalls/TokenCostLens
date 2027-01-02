@@ -32,6 +32,7 @@ export function readCodex(text, file) {
     version = '',
     meta = false,
     known = false,
+    tier = null,
     unread = 0,
     session = ''
 
@@ -55,6 +56,11 @@ export function readCodex(text, file) {
     }
     // The settings of a turn. A subagent has turns of its own, so its effort is not that of the turn that started it.
     if (d.type === 'turn_context' && typeof p.effort === 'string') efforts.set(p.turn_id, p.effort)
+    // The service tier of the calls after this line. null: the standard one.
+    if (p.type === 'thread_settings_applied') {
+      const t = p.thread_settings?.service_tier
+      tier = t && t !== 'default' ? t : null
+    }
     // The answer is complete.
     if (p.type === 'task_complete') {
       const c = [...calls.values()].findLast(c => c.settings === p.turn_id)
@@ -129,6 +135,7 @@ export function readCodex(text, file) {
         // `typed`: how many prompts of its turn this call is the first to answer. One turn can hold several, sent while Codex works.
         calls.set(key ?? line, {
           ...now,
+          tier,
           time,
           prompt: prompts.length - 1,
           typed: unanswered.filter(t => t === p.turn_id).length,

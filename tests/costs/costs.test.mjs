@@ -185,3 +185,18 @@ test('A conversation without any priced call keeps its name in the list of gaps,
   assert.deepEqual(overview([record]).claude.incomplete.flatMap(g => g.items.map(x => [g.kind, x.name, x.small])), [
     ['noCall', 'Plant', 'garden · may include 1 call without a price'], ['noPrice', 'Plant', 'garden · 1 call']])
 })
+
+test('A call in two files costs what its finished copy says, once, in the earlier conversation.', () => {
+  const record = (file, timestamp, output_tokens) => readClaude([
+    { type: 'user', timestamp, promptSource: 'typed', message: { role: 'user', content: 'Plant' } },
+    ...(output_tokens > 1 ? [{ type: 'mode' }] : []),
+    { type: 'assistant', timestamp, requestId: 'r', message: { id: 'm', model: 'claude-opus-5-6', content: [], usage: { input_tokens: 0, output_tokens } } }
+  ].map(l => JSON.stringify(l)).join('\n'), file)
+  const early = record('/a/early.jsonl', '2026-12-30T10:00:00Z', 1),
+    late = record('/a/late.jsonl', '2026-12-30T11:00:00Z', 100000)
+  for (const records of [[early, late], [late, early]]) {
+    const { calls, total } = build(records).claude
+    assert.equal(total, 2)
+    assert.deepEqual(calls.map(c => [c.id, c.cost, c.file, c.line, c.time]), [['early/1', 2, '/a/late.jsonl', 3, Date.parse('2026-12-30T10:00:00Z')]])
+  }
+})

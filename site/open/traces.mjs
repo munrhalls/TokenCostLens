@@ -19,6 +19,7 @@ export const website = {
   pro: logs.pro,
 }
 
+let latest = null
 const bar = el('div', 'savedbar')
 const press = (words, act) => {
   const b = el('button', '', words)
@@ -26,9 +27,11 @@ const press = (words, act) => {
   b.onclick = act
   return b
 }
-async function say({ at, folders, saved }) {
+async function say(answers) {
+  const { at, folders, saved } = answers
   const tool = ['claude', 'codex'].filter(t => folders[t].length).sort((a, b) => at[a] - at[b])[0],
     kept = (await saved) !== false
+  if (answers !== latest) return
   bar.replaceChildren(
     el(
       'span',
@@ -43,11 +46,15 @@ async function say({ at, folders, saved }) {
 }
 
 export async function readAll(progress) {
+  // Until the new results are saved too, nothing may say that they are: not this line, nor a late answer about the ones before.
+  latest = null
+  bar.remove()
   const answers = await logs.readAll(progress)
   if (!answers) {
     top.location.replace('/#run')
     return new Promise(() => {})
   }
+  latest = answers
   say(answers)
   return answers
 }

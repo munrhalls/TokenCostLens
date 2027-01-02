@@ -16,7 +16,7 @@ import { showQuota, unitBar, unitSwitch } from '/page/overview/sections/quota/qu
 import { bring, place, smooth, smoothClicks } from '/page/overview/elements/smooth.mjs'
 import { details, detailsUrl, section } from '/page/overview/sections/spikes/spikes.mjs'
 import { LEVEL, terms } from '/page/overview/elements/terms.mjs'
-import { newestTool, readAll, website } from '/page/traces.mjs'
+import { newestTool, readAll, UNREAD, website } from '/page/traces.mjs'
 import { LIMITS, limitChart, noteOf, windowOf } from '/page/overview/sections/time/limits.mjs'
 import { costIn, date, named, onStrip, strip } from '/page/overview/sections/time/time.mjs'
 
@@ -449,7 +449,7 @@ function show() {
   }
   const unpriced =
     !progress && (some || slice) && d?.unpriced ? el('span', 'unpriced', id === 'codex' && !slice ? d.unpriced : ` · ${d.unpriced}`) : null
-  const unread = !progress && d?.unread ? el('b', 'unread', `${d.unread}: press Update`) : null
+  const unread = !progress && d?.unread ? el('b', 'unread', d.unread + UNREAD.act) : null
   const intro = el(
     'div',
     'intro',

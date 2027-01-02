@@ -34,5 +34,12 @@ export async function lineOf(file, line) {
   return { ok: r.ok, text: await r.text() }
 }
 
+// What both pages say about logs that could not be read. `act` follows their number in a headline.
+export const UNREAD = {
+  act: '',
+  what: 'The app could not read them. Reload the page to try again',
+  meaning: 'The app may not be allowed to open such a log, or it is too big. Nothing in it is in the total. Reload the page to try again.',
+}
+
 // Only on the website: how to add a folder, say the plan and read again. The app finds both by itself.
 export const website = null

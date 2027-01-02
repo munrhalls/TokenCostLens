@@ -4,6 +4,13 @@ import { el } from '/page/overview/elements/dom.mjs'
 
 export { newestTool } from '/page/newest.mjs'
 
+export const UNREAD = {
+  act: ': press Update',
+  what: 'They changed while the browser read them. Press Update to read them again',
+  meaning:
+    'The browser stops reading a log when it changes, as it does while a conversation is running. Nothing in it is in the total until you press Update.',
+}
+
 // Over another page of the site the logs are held by that page. Alone, as after a reload, this page holds them.
 if (parent === window) {
   await import('/open/reader.mjs')

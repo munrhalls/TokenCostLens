@@ -6,11 +6,12 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sum } from '../costs/costs.mjs'
+import { promptsOf } from '../costs/groups.mjs'
 import { built, overview } from '../costs/overview/data.mjs'
 import { list as prices, refresh, valid } from '../costs/prices.mjs'
+import { sliceOf } from '../costs/trends/trends-data.mjs'
 import { dollars } from '../costs/units/amounts.mjs'
 import { changedSince, collect, folders, nameOf, talkOf } from '../read/traces.mjs'
-import { promptsOf, sliceOf } from './print.mjs'
 
 export const START = fileURLToPath(new URL('../start.mjs', import.meta.url))
 export const HOME = process.env.TOKENCOSTLENS_HOME || path.join(os.homedir(), '.tokencostlens')

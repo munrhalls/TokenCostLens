@@ -115,3 +115,30 @@ export function eachLine(text, damaged, read) {
     }
   }
 }
+
+// The record of a log that could not be read at all: it may hold any cost. `time`: when the log was last written to.
+export const unreadable = ({ tool, file, time }, why) => ({
+  tool,
+  file,
+  title: '',
+  cwd: '',
+  start: null,
+  end: null,
+  calls: [],
+  prompts: [],
+  own: null,
+  damaged: [{ line: 1, reason: 'This file can’t be read: ' + why, unread: true, time }],
+})
+
+// The conversation names in Codex's session_index.jsonl, by id. The last line for an id is its current name.
+export function codexNames(text) {
+  const names = new Map()
+  for (const line of text.split('\n'))
+    try {
+      const { id, thread_name: name } = JSON.parse(line)
+      if (id && typeof name === 'string') names.set(id, name.trim())
+    } catch {
+      /* an empty or damaged line */
+    }
+  return names
+}

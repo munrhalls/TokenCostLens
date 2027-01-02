@@ -1,7 +1,9 @@
 // The costs as text in the terminal: tcl today, last and so on. Every amount comes from the code behind the Costs page.
-import { pricedCalls, sum, turnOf } from '../costs/costs.mjs'
+import { sum } from '../costs/costs.mjs'
 import { built, overview, unpricedWords } from '../costs/overview/data.mjs'
+import { promptsOf } from '../costs/groups.mjs'
 import { kinds } from '../costs/kinds.mjs'
+import { sliceOf } from '../costs/trends/trends-data.mjs'
 import { codexQuota, convert, quotaOf } from '../costs/units/quota.mjs'
 import { dollars, number } from '../costs/units/amounts.mjs'
 import { folderName, many, TOOLS } from '../costs/words.mjs'
@@ -9,7 +11,8 @@ import { list as prices, refresh } from '../costs/prices.mjs'
 import { changedSince, claudePlan, collect, nameOf, talkOf } from '../read/traces.mjs'
 
 export const CODE = { claude: '38;5;173', codex: '38;5;75' } // the colour of each tool in a terminal
-const KINDS = [
+// The rows a cost is split in, each with its kinds of cost.
+export const KINDS = [
   ['Output', 'output'],
   ['Cache write', 'write'],
   ['Cache rewrite', 'exp5m', 'exp1h'],
@@ -42,17 +45,6 @@ export const cut = (s, n) => {
 export const day = (t, more) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...more })
 const row = (name, amount, rest = '') => (name.padEnd(NAME) + amount.padStart(AMOUNT) + (rest && '  ' + rest)).trimEnd()
 
-// The same days as on the page: `to` is not in it any more.
-export function sliceOf(period, now) {
-  const d = new Date(now),
-    at = (month, date) => new Date(d.getFullYear(), month, date).getTime(),
-    m = d.getMonth(),
-    n = d.getDate()
-  return period === 'all'
-    ? null
-    : { from: period === 'today' ? at(m, n) : period === 'week' ? at(m, n - ((d.getDay() + 6) % 7)) : at(m, 1), to: at(m, n + 1) }
-}
-
 export async function read(pick) {
   const show = process.stderr.isTTY,
     records = await collect(files => {
@@ -60,27 +52,6 @@ export async function read(pick) {
     }, pick)
   if (show) process.stderr.write('\r\x1b[K')
   return records
-}
-
-// The prompts of a conversation, oldest first, each with its calls. `done`: the newest one that is answered, `waiting`: a newer one that isn't.
-export function promptsOf(side, session, file) {
-  const files = side.priced.filter(c => (c.session || c.id) === session)
-  // Calls without a price too: they can be the newest prompt, or a part of it.
-  const every = [...files.flatMap(pricedCalls), ...side.incomplete.noPrice.filter(c => c.session === session)].sort(
-      (a, b) => a.time - b.time,
-    ),
-    turns = new Map()
-  for (const c of every) {
-    const k = turnOf(c)
-    if (k) turns.has(k) ? turns.get(k).push(c) : turns.set(k, [c])
-  }
-  // The prompts somebody typed. In a conversation a script started, all of them.
-  const main = calls => calls.filter(c => c.file === file),
-    typed = [...turns.values()].filter(l => main(l).some(c => c.prompt?.from === 'you'))
-  const asked = typed.length ? typed : [...turns.values()].filter(l => main(l).length)
-  const newest = asked.at(-1),
-    waiting = newest && ['', 'tool_use', 'pause_turn'].includes(main(newest).at(-1).stop ?? '') ? newest : null
-  return { files, every, main, asked, waiting, done: asked.at(waiting ? -2 : -1) }
 }
 
 // The conversation this runs in, else the newest one that somebody typed in. For last, the newest one with an answer.
@@ -159,6 +130,9 @@ export const notes = lines =>
     .concat(prices.fresh ? [] : 'Offline: prices of ' + day(prices.checked) + '.')
     .filter(Boolean)
     .map(dim)
+// A log that could not be read may hold any cost.
+export const unreadNote = (tool, count) =>
+  count > 0 && `${TOOLS[tool].name}: ${many(count, 'log')} not read, ${count > 1 ? 'their' : 'its'} cost is not in the total.`
 // Claude Code's own total may hold calls that are in the traces but have no price here.
 export const NO_CALLS = noCall => 'with no calls in the logs' + (noCall.some(x => x.unpriced) ? ', or no price' : '')
 const lost = (noCall, how, slice) => {
@@ -179,7 +153,21 @@ export function period(name, records, now, quota) {
       used.flatMap(t => [all[t].start, ...sides[t].incomplete.noPrice.map(c => c.time ?? Infinity)]).reduce((a, b) => Math.min(a, b), now),
     year = new Date(from).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }
   const title = { today: 'Today', week: 'This week', month: 'This month', all: 'All time' }[name]
-  if (!used.length) return [bold(title), `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your logs'}.`]
+  // What could not be read, also from a tool without costs. Broken lines have no time, so only all time has them.
+  const unread = Object.keys(TOOLS).flatMap(t => {
+    const number = kind => all[t].incomplete.find(g => g.kind === kind)?.number ?? 0,
+      lines = number('damaged')
+    return [
+      unreadNote(t, number('unread')),
+      lines > 0 && `${TOOLS[t].name}: ${many(lines, 'damaged line')}, any cost in ${lines > 1 ? 'them' : 'it'} is not in the total.`,
+    ].filter(Boolean)
+  })
+  if (!used.length)
+    return [
+      bold(title),
+      `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your logs'}.`,
+      ...(unread.length ? ['', ...unread.map(dim)] : []),
+    ]
   const out = [bold(title) + dim(`  ${name === 'today' ? day(now) : day(from, year) + ' – ' + day(now)}. ${ruler(used.map(t => how[t]))}`)]
   for (const t of used) {
     const { total, projects } = all[t],
@@ -194,8 +182,8 @@ export function period(name, records, now, quota) {
     if (total > 0) for (const p of shown) out.push(row('  ' + cut(p.name, NAME - 4), h.of(p.cost), bar(p.cost)))
     if (projects.length > room) out.push(row('  Other projects', h.of(rest), bar(rest)))
   }
-  const last = notes(
-    used.flatMap(t => [
+  const last = notes([
+    ...used.flatMap(t => [
       how.why[t],
       all[t].unpriced && `${TOOLS[t].name}: ${all[t].unpriced}.`,
       lost(
@@ -204,7 +192,8 @@ export function period(name, records, now, quota) {
         slice,
       ),
     ]),
-  )
+    ...unread,
+  ])
   return last.length ? [...out, '', ...last] : out
 }
 

@@ -1,5 +1,6 @@
 // Finds the traces in what the user chose or dropped. Both kinds of browser objects become one simple folder:
 // { name, dirs(), files(), child(name) }. Only the folders with traces are walked, whatever was chosen around them.
+import { codexNames } from '/read/lines.mjs'
 
 const settle = async (list, make) => (await Promise.allSettled(list.map(make))).filter(r => r.status === 'fulfilled').map(r => r.value)
 
@@ -99,15 +100,7 @@ export async function locate(root) {
 
 // Every trace under a place, with its time, so that the newest can be read first.
 export async function traces({ tool, dir, path, names }) {
-  const titles = new Map()
-  if (names)
-    for (const line of (await (await names.open()).text()).split('\n'))
-      try {
-        const { id, thread_name: name } = JSON.parse(line)
-        if (id && typeof name === 'string') titles.set(id, name.trim())
-      } catch {
-        /* an empty or damaged line */
-      }
+  const titles = codexNames(names ? await (await names.open()).text() : '')
   const walk = async (d, at) => {
     const [files, dirs] = await Promise.all([d.files(), d.dirs()]),
       own = await settle(

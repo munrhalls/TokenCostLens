@@ -19,7 +19,7 @@ import { dollars, pct } from '../costs/units/amounts.mjs'
 import { many, n, TOOLS } from '../costs/words.mjs'
 import { refresh } from '../costs/prices.mjs'
 import { changedSince } from '../read/traces.mjs'
-import { barOf, bold, CODE, cut, day, dim, NO_CALLS, notes, paint, read, ruler } from './print.mjs'
+import { barOf, bold, CODE, cut, day, dim, NO_CALLS, notes, paint, read, ruler, unreadNote } from './print.mjs'
 
 const KINDS = ['day', 'week', 'month'],
   NAME = 23,
@@ -169,6 +169,7 @@ export function simple(kind, records, now) {
         return [
           unpriced.length && `Not priced: ${unpricedWords(unpriced)}, ${where}.`,
           gone > 0 && `Not counted: up to ${dollars(gone)} ${NO_CALLS(noCall)}, ${where}.`,
+          unreadNote(tool, i.damaged.filter(x => x.unread && x.time >= since).length),
         ]
       })
       .concat(!kind && used.length && 'What it is made of: add today, week or month, as in tcl simple week.'),

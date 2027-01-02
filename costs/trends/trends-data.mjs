@@ -13,6 +13,9 @@ function start(kind, now, back) {
   return new Date(y, m, d.getDate() - (kind === 'week' ? ((d.getDay() + 6) % 7) + 7 * back : back)).getTime()
 }
 export const period = (kind, now, back) => ({ kind, back, from: start(kind, now, back), to: start(kind, now, back - 1) })
+// What tcl today, week, month and all cover, the same days as on the page: `to` is not in it any more.
+export const sliceOf = (name, now) =>
+  name === 'all' ? null : { from: start(name === 'today' ? 'day' : name, now, 0), to: start('day', now, -1) }
 
 // What a period is drawn from: a day by 4 hours, a week by its days, a month by days 1–7, 8–14, 15–21, 22–28 and the rest.
 // Counted from the 1st, so the same week of two months has the same length.

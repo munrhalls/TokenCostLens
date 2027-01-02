@@ -9,7 +9,10 @@ addEventListener('DOMContentLoaded', () => {
     const [how] = document.querySelectorAll('#menu a'),
       costs = document.createElement('a')
     costs.textContent = 'Costs'
-    how.before(costs)
+    const simple = document.createElement('a')
+    simple.textContent = 'Simple'
+    simple.href = '/simple' + location.hash
+    how.before(costs, simple)
     // The tool chosen on the page before stays chosen. Without one, the Costs page takes the newest.
     how.href = 'how.html' + location.hash
     costs.href = document.getElementById('home').href = '/costs' + location.hash

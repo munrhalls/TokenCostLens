@@ -22,5 +22,6 @@
 #run #open h2 { margin-top: 0; }
 #run #npx, #run #open h2 { margin-bottom: 12px; }
 .why { margin: 0 0 32px; color: #a6a6a6; font-size: 18px; }
-/* A phone has no logs to open. */
-@media (hover: none) and (pointer: coarse) { #open { display: none; } }
+#open .away { display: none; }
+/* No logs on a phone or a tablet: it says what to do on the computer. */
+@media (hover: none) and (pointer: coarse) { #open > :not(h2, .away) { display: none; } #open .away { display: block; } }

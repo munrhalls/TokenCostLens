@@ -241,6 +241,7 @@ function side(records, tool) {
         line: raw.line,
         model: raw.model,
         effort: raw.effort ?? '',
+        tier: raw.tier ?? null,
         by: raw.by,
         tokens: raw.tokens,
         fields: raw.fields ?? {},

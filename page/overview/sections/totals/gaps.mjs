@@ -63,10 +63,18 @@ const KIND = {
   },
   noPrice: {
     words: (g, tool) => [
-      'No public price',
-      g.reviews ? 'Automatic approval reviews: the tokens are known, not the cost' : `${price(tool)} has no price for ${list(g.models)}`,
+      g.tiers ? 'Without a price' : 'No public price',
+      g.reviews
+        ? 'Automatic approval reviews: the tokens are known, not the cost'
+        : [
+            g.tiers && `This app doesn’t price fast mode and other service tiers yet: ${many(g.tiers, 'call')}`,
+            g.models.length && `${price(tool)} has no price for ${list(g.models)}`,
+          ]
+            .filter(Boolean)
+            .join('. '),
     ],
-    meaning: (g, tool) => (g.reviews ? reviews() : `Without a price from ${price(tool)}, only the tokens of these calls can be shown.`),
+    meaning: (g, tool) =>
+      g.reviews ? reviews() : `Without a price${g.tiers ? '' : ' from ' + price(tool)}, only the tokens of these calls can be shown.`,
     total: g => many(g.count, 'token'),
     left: g => many(g.number, 'call') + ' without a price',
     amount: tokens,

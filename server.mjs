@@ -22,7 +22,7 @@ const PAGE = {
       ['page/trends', 'trends'],
       ['read', 'lines'],
       ['page', 'newest', 'traces'],
-      ['page/overview', 'overview'],
+      ['page/overview', 'kept', 'overview'],
       ['page/overview/sections/totals', 'charts', 'gaps', 'list'],
       ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
       ['page/overview/sections/time', 'limits', 'time'],

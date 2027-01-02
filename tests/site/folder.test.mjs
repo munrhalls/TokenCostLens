@@ -76,6 +76,14 @@ for (const [name, type, options] of [['Chrome', chromium, { channel: 'chrome' }]
     await tab(page, 'Codex')
     await shows(page, CODEX)
 
+    // Only Codex is opened again: what was saved of Claude Code stays.
+    await page.getByRole('button', { name: 'Update' }).click()
+    await choose(page, 'Open Codex', path.join(codex, 'sessions'))
+    await page.locator('dialog').waitFor({ state: 'detached' })
+    await shows(page, CODEX)
+    await tab(page, 'Claude Code')
+    await shows(page, CLAUDE)
+
     await page.getByRole('button', { name: 'Delete saved logs' }).click()
     await page.getByRole('heading', { name: 'Open your logs' }).waitFor()
     await page.goto(url + 'costs')

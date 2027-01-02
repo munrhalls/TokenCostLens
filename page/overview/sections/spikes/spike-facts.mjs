@@ -2,7 +2,7 @@
 import { usd } from '../../../../costs/units/amounts.mjs'
 import { biggest, clean, cost, cut } from '../../../../costs/overview/spikes-data.mjs'
 import { many, median, n } from '../../../../costs/words.mjs'
-import { whyOf } from '../../call/why.mjs'
+import { whyOf } from '../../../../costs/overview/why.mjs'
 
 const told = s => cut(clean(s), 120) || 'No text in the trace'
 

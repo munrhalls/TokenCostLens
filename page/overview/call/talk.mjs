@@ -8,7 +8,7 @@ import { button, el, facts, head, titled } from '../elements/dom.mjs'
 import { bring } from '../elements/smooth.mjs'
 import { lineOf } from '../../traces.mjs'
 import { resultOf, resultSum } from './result.mjs'
-import { whyOf } from './why.mjs'
+import { whyOf } from '../../../costs/overview/why.mjs'
 import { causes, terms } from '../elements/terms.mjs'
 import { isCut, wholePrompt } from '../../../read/lines.mjs'
 

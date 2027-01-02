@@ -1,6 +1,6 @@
 // What a call read, when that is why it cost so much: its first lines, where it is, and how sure the cost is.
 import { usd } from '../../../costs/units/amounts.mjs'
-import { many, n } from '../../../costs/words.mjs'
+import { many, n, TOOLS } from '../../../costs/words.mjs'
 import { resultText } from '../../../read/lines.mjs'
 import { lineOf } from '../../traces.mjs'
 import { el } from '../elements/dom.mjs'
@@ -9,7 +9,7 @@ const LINES = 6
 
 // Opened in place, under the reason.
 export function resultOf(r, file, tool, biggest) {
-  const who = tool === 'codex' ? 'Codex' : 'Claude',
+  const { who } = TOOLS[tool],
     at = tokens => usd((r.cost * tokens) / r.tokens),
     [low, high] = [at(r.low), at(r.high)]
   const box = el('details', 'result', el('summary', '', biggest ? 'See the biggest' : 'See what it read')),
@@ -67,7 +67,7 @@ export function resultSum(r, tool) {
       'table',
       '',
       row('Grew since the call before', n(r.added + r.wrote)),
-      row(`${tool === 'codex' ? 'Codex' : 'Claude'}’s own answer in between`, '− ' + n(r.wrote)),
+      row(`${TOOLS[tool].who}’s own answer in between`, '− ' + n(r.wrote)),
       r.several ? row(`All ${n(r.count)} results it read`, n(r.added)) : null,
       r.several && r.images.count
         ? row(`Of that, ${many(r.images.count, 'image')}, at width x height / 750`, n(Math.round(r.images.tokens)))
@@ -81,9 +81,7 @@ export function resultSum(r, tool) {
       'p',
       '',
       `It can be between ${at(r.low)} and ${at(r.high)}: ` +
-        (r.several
-          ? 'text of the same length can take more or fewer tokens.'
-          : `${tool === 'codex' ? 'Codex' : 'Claude Code'} can add a little text of its own.`) +
+        (r.several ? 'text of the same length can take more or fewer tokens.' : `${TOOLS[tool].name} can add a little text of its own.`) +
         ' That range held in about 9 of 10 cases, tested on one person’s traces. Later calls read it again from the cache; that is not counted here.',
     ),
   ]

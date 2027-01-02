@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { overview } from '../../../costs/overview/data.mjs'
-import { whyOf } from '../../../page/overview/call/why.mjs'
+import { whyOf } from '../../../costs/overview/why.mjs'
 import { readClaude } from '../../../read/read-claude.mjs'
+import { call as codexCall, prompt as codexPrompt, trace } from '../../tools/codex-trace.mjs'
 
 const at = minute => new Date(Date.UTC(2026, 0, 1) + minute * 60000).toISOString()
 const call = (id, minute, usage, content = [], model = 'claude-opus-5-6') => ({ type: 'assistant', timestamp: at(minute), requestId: id, message: { id, model, content,
@@ -45,4 +46,26 @@ test('The cost of what was read: images by their size, text by its length, and n
   const { result: r } = why([read('1', 'a.png'), read('2', 'long.md'), read('3', 'short.md')], [image('1', 1500, 1500), result('2', 'x'.repeat(9000)), result('3', 'x'.repeat(3000))], write(7100))
   assert.deepEqual([r.use.short, r.images, Math.round(r.tokens), +r.cost.toFixed(6)], ['long.md', { count: 1, tokens: 3000 }, 3000, 0.024])
   assert.ok(r.low < r.tokens && r.tokens < r.high && r.high <= r.added)
+})
+
+test('Codex: what it read, what it sent again after a pause, and its own long answer.', () => {
+  // `input` holds the cached tokens too. The first call sends 10,000 tokens and answers with 100.
+  const reason = (rows, usage, { minute = 1, output = 100 } = {}) => {
+    const line = (row, m) => ({ timestamp: at(m), ...row })
+    const record = trace([line(codexPrompt('t', [{ type: 'text', text: 'Plan the garden' }]), 0), line(codexCall('t', 'a', { input_tokens: 10000, output_tokens: output }), 0), ...rows.map(r => line(r, 0)), line(codexCall('t', 'b', { output_tokens: 0, ...usage }), minute)])
+    return whyOf(overview([record]).codex.spikes.talks[0].calls[1], 'codex')
+  }
+  const command = [{ type: 'response_item', payload: { type: 'custom_tool_call', call_id: 'x', name: 'exec', input: 'text(await tools.exec_command({cmd:"cat beans.md"}))' } },
+    { type: 'response_item', payload: { type: 'custom_tool_call_output', call_id: 'x', output: [{ type: 'input_text', text: 'x'.repeat(40000) }] } }]
+  const cases = [
+    [reason(command, { input_tokens: 30100, cached_input_tokens: 10000 }), 'Codex read the output of “cat beans.md”'],
+    [reason([], { input_tokens: 10100 }, { minute: 70 }), '1h 10min without a call: Codex’s stored copy of the conversation had expired, so it was sent again at the full price'],
+    [reason([], { input_tokens: 39900, cached_input_tokens: 10000 }, { output: 29900 }), 'Codex’s own long answer just before, 29,900 tokens, was sent back as input'],
+  ]
+  for (const [{ text }, expected] of cases) assert.equal(text, expected)
+})
+
+test('A first call without any tokens has a reason too.', () => {
+  const { talks } = overview([readClaude(JSON.stringify(call('a', 0, {})), '/a/one.jsonl')]).claude.spikes
+  assert.deepEqual(whyOf(talks[0].calls[0], 'claude'), { text: 'It cost nothing: the trace counts no tokens for it', cost: 0 })
 })

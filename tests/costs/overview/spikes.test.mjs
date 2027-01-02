@@ -4,6 +4,7 @@ import test from 'node:test'
 import * as fc from 'fast-check'
 import { overview } from '../../../costs/overview/data.mjs'
 import { factsOf, typicalOf } from '../../../page/overview/sections/spikes/spike-facts.mjs'
+import { whyOf } from '../../../costs/overview/why.mjs'
 import { conversations, readAll } from '../../tools/invent.mjs'
 
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${why}: ${a} is not ${b}`)
@@ -11,7 +12,12 @@ const sum = (list, f) => list.reduce((t, x) => t + f(x), 0)
 
 test('Every level adds up to the total, and exactly the items at 5x the average or more are spikes.', async () => {
   await fc.assert(fc.property(conversations, list => {
-    for (const side of Object.values(overview(readAll(list)))) {
+    for (const [tool, side] of Object.entries(overview(readAll(list)))) {
+      for (const c of side.spikes?.talks.flatMap(t => t.calls) ?? []) {
+        const { text, cost } = whyOf(c, tool)
+        assert.ok(cost >= 0 && cost <= c.cost * (1 + 1e-9), `${text}: ${cost} of ${c.cost}`)
+        assert.doesNotMatch(text, /undefined|NaN|null/)
+      }
       if (!side.total) continue
       const { total, levels } = side.spikes
       near(total, side.total, 'total')
@@ -26,7 +32,7 @@ test('Every level adds up to the total, and exactly the items at 5x the average 
         near(sum(l.sorts, s => s[2]), l.cost, l.level + ' kinds')
         assert.equal(sum(l.sorts, s => s[1]), l.spikes.length)
         if (l.size === 1) near(sum(l.cols, c => c[0]), total, l.level + ' columns')
-        for (const x of l.spikes) { near(sum(l.kinds(x), v => v), x.cost, 'anatomy'); assert.doesNotMatch(JSON.stringify(factsOf(l, x)), /undefined|NaN/) }
+        for (const x of l.spikes) { near(sum(l.kinds(x), v => v), x.cost, 'anatomy'); assert.doesNotMatch(JSON.stringify(factsOf(l, x, tool)), /undefined|NaN/) }
       }
       const [projects, talks, prompts, calls] = levels.map(l => l.all)
       assert.ok(projects <= talks && talks <= prompts && prompts <= calls)

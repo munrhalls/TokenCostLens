@@ -1,5 +1,8 @@
-// What every part of the app shares: the two tools, the token counts of a call, and how a number is written. Imports nothing.
-export const TOOLS = { claude: { name: 'Claude Code', color: '#a8431c' }, codex: { name: 'Codex', color: '#222a5e' } }
+// What every part of the app shares: the two tools (`who`: the one that reads and writes), the token counts of a call, and how a number is written. Imports nothing.
+export const TOOLS = {
+  claude: { name: 'Claude Code', who: 'Claude', color: '#a8431c' },
+  codex: { name: 'Codex', who: 'Codex', color: '#222a5e' },
+}
 
 // The token counts of a call, in the order of KINDS in costs.mjs: their names in the trace, and on the page.
 export const FIELD = {

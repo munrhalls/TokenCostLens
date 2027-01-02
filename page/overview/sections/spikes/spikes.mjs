@@ -7,7 +7,7 @@ import { button, el, facts, oneOpen, pct, titled } from '../../elements/dom.mjs'
 import { factsOf, typicalOf } from './spike-facts.mjs'
 import { bring } from '../../elements/smooth.mjs'
 import { openView } from '../../call/talk.mjs'
-import { whyOf } from '../../call/why.mjs'
+import { whyOf } from '../../../../costs/overview/why.mjs'
 import { LEVEL, SORT, terms } from '../../elements/terms.mjs'
 
 const date = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })

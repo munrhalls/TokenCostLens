@@ -1,9 +1,9 @@
 // Why a call cost what it did, in one sentence: its biggest cause, as far as the trace shows it. No page access.
-import { pause, PARTS } from '../../../costs/overview/spikes-data.mjs'
-import { n } from '../../../costs/words.mjs'
+import { pause, PARTS } from './spikes-data.mjs'
+import { n, TOOLS } from '../words.mjs'
 
 const TEMP = /[\\/](tool-results|tasks)[\\/][^\\/]+$/
-export const nameOf = use =>
+const nameOf = use =>
   use.skill
     ? `the skill “${use.short}”`
     : !use.file
@@ -16,7 +16,7 @@ export const nameOf = use =>
 
 // Gives { text, cost }, and `result` when the cause is something it read: then `cost` is an estimate.
 export function whyOf(at, tool) {
-  const who = tool === 'codex' ? 'Codex' : 'Claude',
+  const { who } = TOOLS[tool],
     { raw } = at,
     { tokens: t, before } = raw,
     part = Object.fromEntries(PARTS.map((k, i) => [k, at.kinds[i]])),
@@ -26,6 +26,7 @@ export function whyOf(at, tool) {
     most = Math.max(again, fresh, part.output, part.read)
   const copy = `${who}’s stored copy of the conversation`,
     stored = tool === 'codex' ? 'sent again at the full price' : 'saved again'
+  if (!most) return { text: 'It cost nothing: the trace counts no tokens for it', cost: 0 }
   if (most === again)
     return {
       text: `${pause((raw.time - before.time) / 1000)} without a call: ${copy} had expired, so it was ${stored}`,

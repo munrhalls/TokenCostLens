@@ -19,7 +19,7 @@ const unreadable = (f, why) => ({
   calls: [],
   prompts: [],
   own: null,
-  damaged: [{ line: 1, reason: 'This file can’t be read: ' + why }],
+  damaged: [{ line: 1, reason: 'This file can’t be read: ' + why, unread: true, time: f.time }],
 })
 
 async function readFolders(progress) {

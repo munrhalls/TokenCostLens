@@ -28,7 +28,7 @@ const group = (list, key) => {
 }
 
 // The kinds of gaps, each with its items, the biggest first: conversations, or single lines when they are damaged.
-function gapsOf(tool, { noCall, noPrice, noPrompt, damaged }, talks, built) {
+function gapsOf(tool, { noCall, noPrice, noPrompt, damaged, unread }, talks, built) {
   const tokens = calls => sum(calls, c => sum(TOKENS, k => c.tokens[k]))
   const talkOf = new Map(talks.flatMap(t => t.every.map(c => [c, t]))),
     bySession = new Map(talks.flatMap(t => t.every.map(c => [c.session, t])))
@@ -89,6 +89,13 @@ function gapsOf(tool, { noCall, noPrice, noPrompt, damaged }, talks, built) {
           call: built.get(most(l, c => c.cost)),
         }))
         .sort((a, b) => b.cost - a.cost),
+    },
+    unread.length && {
+      kind: 'unread',
+      number: unread.length,
+      one: 'log',
+      counted: false,
+      items: unread.map(x => ({ name: lastPart(x.file), small: x.reason, file: x.file })),
     },
     damaged.length && {
       kind: 'damaged',
@@ -164,7 +171,10 @@ export function overview(records, slice, shown = built(records)) {
         .filter(Boolean)
       // The first and last of these have no time, so only all time can show them.
       const noCall = slice ? [] : s.incomplete.noCall,
-        damaged = slice ? [] : s.incomplete.damaged,
+        // A log that could not be read at all. It was written to last at its time, so it may hold calls of any time before.
+        unread = s.incomplete.damaged.filter(x => x.unread && (!slice || x.time >= slice.from)),
+        lines = s.incomplete.damaged.filter(x => !x.unread),
+        damaged = slice ? [] : lines,
         noPrompt = s.incomplete.noPrompt.filter(inside),
         unpriced = s.incomplete.noPrice.filter(inside)
       return [
@@ -178,6 +188,7 @@ export function overview(records, slice, shown = built(records)) {
           start: times.reduce((a, b) => Math.min(a, b), Infinity),
           end: times.reduce((a, b) => Math.max(a, b), 0),
           unpriced: unpriced.length && unpricedWords(unpriced) + ' not priced',
+          unread: unread.length && many(unread.length, 'log') + ' not read',
           projects: top(
             [...group(talks, t => t.cwd).values()].map(l =>
               item(
@@ -198,9 +209,9 @@ export function overview(records, slice, shown = built(records)) {
           prompts: top(prompts, TOP),
           spikes,
           // What the traces hold only in part. What the total leaves out comes first.
-          incomplete: gapsOf(tool, { noCall, noPrice: unpriced, noPrompt, damaged }, everyTalk, built),
+          incomplete: gapsOf(tool, { noCall, noPrice: unpriced, noPrompt, damaged, unread }, everyTalk, built),
           // These kinds exist, but a chosen time can't show them.
-          timeless: slice ? ['noCall', 'damaged'].filter(k => s.incomplete[k].length) : [],
+          timeless: slice ? [s.incomplete.noCall.length && 'noCall', lines.length && 'damaged'].filter(Boolean) : [],
         },
       ]
     }),

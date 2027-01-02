@@ -401,9 +401,14 @@ function show() {
   const cards = Object.fromEntries(KINDS.map(k => [k, column(k, d)])),
     c = cards[chosen]
   const unpriced = built(records)[id].incomplete.noPrice.filter(x => x.time >= c.p.from && x.time < c.p.to)
+  const unread = built(records)[id].incomplete.damaged.filter(x => x.unread && x.time >= c.p.from),
+    left = [
+      unread.length && `${many(unread.length, 'log')} not read: press Update`,
+      unpriced.length && `${named(c.p)}: ${unpricedWords(unpriced)} not priced`,
+    ].filter(Boolean)
   app.replaceChildren(...intro.parts, el('div', 'periods', ...Object.values(cards).map(c => c.e)), anatomy(id, c))
   intro.parts[0].querySelector('.left')?.remove()
-  if (unpriced.length) intro.parts[0].append(el('span', 'left', `${named(c.p)}: ${unpricedWords(unpriced)} not priced`))
+  if (left.length) intro.parts[0].append(el('span', 'left', left.join(' · ')))
 }
 
 async function load() {

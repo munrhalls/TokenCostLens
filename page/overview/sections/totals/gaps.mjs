@@ -98,6 +98,16 @@ const KIND = {
     amount: costs,
     view: ({ x, data, tool, close }) => talkView(data, tool, x.call, close),
   },
+  unread: {
+    words: () => ['Logs not read', 'They changed while the browser read them. Press Update to read them again'],
+    meaning: () =>
+      'The browser stops reading a log when it changes, as it does while a conversation is running. Nothing in it is in the total until you press Update.',
+    total: () => 'Unknown cost',
+    left: g => 'everything in ' + many(g.number, 'log') + ' not read',
+    amount: items => many(items.length, 'log'),
+    unsized: true,
+    view: ({ x, close }) => panel('Log not read', x, x.small, close, el('p', '', x.file)),
+  },
   damaged: {
     words: () => ['Damaged lines', 'Cut off or broken. The rest of the trace is counted'],
     meaning: () => 'If one of these lines held a cost, it is not in the total.',

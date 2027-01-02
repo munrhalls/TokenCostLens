@@ -30,6 +30,18 @@ export const fromEntry = d => {
   }
 }
 
+// Once a chosen file changes, Chrome never lets the page read it again. A conversation in use changes every few seconds,
+// so the logs written in the last hour are copied at once, while they are still as they were chosen.
+const IN_USE = 3600e3
+const copied = file => {
+  if (!file.name.endsWith('.jsonl') || Date.now() - file.lastModified > IN_USE) return file
+  const { name, lastModified } = file
+  return file.arrayBuffer().then(
+    bytes => new File([bytes], name, { lastModified }),
+    () => file,
+  )
+}
+
 // What <input webkitdirectory> gives: a flat list of files with their paths.
 export const fromFiles = files => {
   const make = name => ({ name, kids: new Map(), own: [] }),
@@ -42,7 +54,8 @@ export const fromFiles = files => {
       if (!at.kids.has(p)) at.kids.set(p, make(p))
       at = at.kids.get(p)
     }
-    at.own.push({ name, open: async () => file })
+    const now = copied(file)
+    at.own.push({ name, open: async () => now })
   }
   const dir = d => ({
     name: d.name,

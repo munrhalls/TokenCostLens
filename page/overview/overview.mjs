@@ -355,12 +355,13 @@ function show() {
   }
   const unpriced =
     !progress && (some || slice) && d?.unpriced ? el('span', 'unpriced', id === 'codex' && !slice ? d.unpriced : ` · ${d.unpriced}`) : null
+  const unread = !progress && d?.unread ? el('b', 'unread', `${d.unread}: press Update`) : null
   const intro = el(
     'div',
     'intro',
     el('h1', '', tool.title + (progress && some ? ' so far' : '')),
     el('div', 'total', some || slice ? usd(d?.total ?? 0) : '\u00a0'),
-    el('div', 'range', range, el('span', 'under', unpriced, progress ? null : reset())),
+    el('div', 'range', range, el('span', 'under', unread, unpriced, progress ? null : reset())),
     some || slice
       ? el(
           'div',

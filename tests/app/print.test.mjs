@@ -10,7 +10,7 @@ import { KINDS } from '../../costs/kinds.mjs'
 import { sliceOf } from '../../costs/trends/trends-data.mjs'
 import { readClaude } from '../../read/read-claude.mjs'
 import { KINDS as ROWS } from '../../terminal/print.mjs'
-import { simple } from '../../terminal/simple.mjs'
+import { compared } from '../../terminal/compare.mjs'
 import * as codex from '../tools/codex-trace.mjs'
 import { openChrome, startApp } from '../tools/app.mjs'
 
@@ -82,7 +82,7 @@ test('A log that can’t be read is named in every print whose time it may belon
   fs.chmodSync(locked, 0)
   try { fs.readFileSync(locked); return t.skip('This system reads a locked file anyway.') } catch { /* locked, as it should be */ }
   const said = args => tcl(home, args).stdout.split('\n').filter(l => /not read|damaged/.test(l)), NOTE = 'Claude Code: 1 log not read, its cost is not in the total.'
-  const all = ['today', 'week', 'month', 'all', 'simple', 'simple today', 'simple week', 'simple month']
+  const all = ['today', 'week', 'month', 'all', 'compare', 'compare today', 'compare week', 'compare month']
   for (const args of all) assert.deepEqual(said(args), [NOTE], args + ' without costs')
   const talk = 'claude/projects/b/talk.jsonl'
   save(home, talk, prompt(now, 'Plant'), call(now, 'b', 2))
@@ -93,7 +93,7 @@ test('A log that can’t be read is named in every print whose time it may belon
   for (const args of all) assert.equal(said(args).includes(NOTE), args === 'all', args + ' with an old log')
 })
 
-test('simple: now and before, up to the same point, for both tools; the parts of a period add up to both totals.', () => {
+test('compare: now and before, up to the same point, for both tools; the parts of a period add up to both totals.', () => {
   // Wednesday 16 December 2026, noon. Yesterday's call at 1 PM is after the same point, so it is not compared.
   const at = (date, hour) => new Date(2026, 11, date, hour).getTime(), noon = at(16, 12)
   const claude = readClaude([prompt(at(1, 9), 'Start'), call(at(1, 9), 'a', 1), prompt(at(15, 9), 'Plant'), call(at(15, 9), 'b', 2), prompt(at(15, 13), 'Late'), call(at(15, 13), 'c', 8),
@@ -101,7 +101,7 @@ test('simple: now and before, up to the same point, for both tools; the parts of
   const timed = (t, row) => ({ ...row, timestamp: iso(t) })
   // Output of Astra costs $40 per million.
   const other = codex.trace([timed(at(15, 9), codex.prompt('t', [{ type: 'text', text: 'Dig' }])), timed(at(15, 9), codex.call('t', 'r', { input_tokens: 0, output_tokens: 25000 }))])
-  const words = (kind, name) => simple(kind, [claude, other], noon).filter(l => l.trim().startsWith(name)).map(l => l.trim().split(/ {2,}/).slice(1))
+  const words = (kind, name) => compared(kind, [claude, other], noon).filter(l => l.trim().startsWith(name)).map(l => l.trim().split(/ {2,}/).slice(1))
   assert.deepEqual(words(undefined, 'Today'), [
     ['$7.00', '$2.00', '▲ $5.00 more', 'yesterday by 12:00 PM'], ['$3.50', '$2.00', '▲ $1.50 more', '2 vs 1'],
     ['$0.00', '$1.00', '▼ $1.00 less', 'yesterday by 12:00 PM'], ['–', '$1.00', '0 vs 1']])
@@ -110,11 +110,11 @@ test('simple: now and before, up to the same point, for both tools; the parts of
   assert.deepEqual(words('day', '12 AM'), [['$3.00', '42.9%', '$0.00', '0%', '█'.repeat(9)]])
   assert.deepEqual(words('day', '8 AM'), [['$4.00', '57.1%', '$2.00', '100%', '█'.repeat(11)]])
   assert.deepEqual(words('day', '12 PM'), [])
-  assert.ok([undefined, 'day', 'week', 'month'].flatMap(k => simple(k, [claude, other], noon)).every(l => l.length <= 80))
+  assert.ok([undefined, 'day', 'week', 'month'].flatMap(k => compared(k, [claude, other], noon)).every(l => l.length <= 80))
 })
 
-test('simple: an old file without calls is no reason to compare with a month the traces don’t hold; an old call is.', t => {
-  const home = logs(t), month = () => tcl(home, 'simple').line('This month')
+test('compare: an old file without calls is no reason to compare with a month the traces don’t hold; an old call is.', t => {
+  const home = logs(t), month = () => tcl(home, 'compare').line('This month')
   save(home, 'claude/projects/a/now.jsonl', prompt(now, 'Little'), call(now, 'b', 2))
   save(home, 'claude/projects/a/empty.jsonl', prompt(now - 100 * DAY, 'Never answered'))
   assert.match(month(), / \$2\.00 +– +no logs/)
@@ -171,7 +171,7 @@ test('A call without a price is never passed over: last shows its prompt, and ev
   assert.match(chat, /\n1 call not priced\.\nNot counted: \$5\.00 with no calls in the logs, or no price\.\n/)
   assert.match(all, /^All time {2}[A-Z][a-z]{2} \d/)
   assert.doesNotMatch(all, /Invalid/)
-  assert.match(tcl(home, 'simple').stdout, /No Claude Code or Codex costs since [^]*\nNot priced: 1 call, Claude Code since /)
+  assert.match(tcl(home, 'compare').stdout, /No Claude Code or Codex costs since [^]*\nNot priced: 1 call, Claude Code since /)
 })
 
 test('last in Codex: the answer is over when Codex says so.', t => {
@@ -208,9 +208,9 @@ test('Without a limit hit there are dollars and the reason; without logs, a sent
   const { stdout, line } = tcl(home, 'today --quota')
   assert.match(line('Claude Code '), / \$2\.00$/)
   assert.match(stdout, /No quota units for Claude Code yet/)
-  for (const wrong of ['tody', '--quota', 'open --quota', 'simple --quota', 'simple all', 'today --json', 'today week']) assert.equal(tcl(home, wrong).status, 2, wrong)
+  for (const wrong of ['tody', '--quota', 'open --quota', 'compare --quota', 'compare all', 'today --json', 'today week']) assert.equal(tcl(home, wrong).status, 2, wrong)
   const help = tcl(home, '--help').stdout
-  for (const name of ['simple', 'open', 'last', 'chat', 'today', 'week', 'month', 'all']) assert.match(help, new RegExp('^  tcl ' + name + ' ', 'm'))
+  for (const name of ['compare', 'open', 'last', 'chat', 'today', 'week', 'month', 'all']) assert.match(help, new RegExp('^  tcl ' + name + ' ', 'm'))
   assert.ok(help.split('\n').every(l => l.length <= 80))
 })
 

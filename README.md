@@ -14,7 +14,7 @@ It opens a page in your browser. It needs Node 22 or later, no account and no se
 
 Without installing: open [tokencostlens.com](https://tokencostlens.com/) on a computer and choose your `.claude` or `.codex` folder. Your browser reads it, uploads none of it, and keeps what it read until you delete it there.
 
-The address is http://127.0.0.1:4777 every time, or a free port if that one is taken. In the terminal, one key prints `today`, `week`, `month`, `last` or `simple`, `i` turns the [live line](#live-while-you-work) on or off after a `y`, and `q` quits.
+The address is http://127.0.0.1:4777 every time, or a free port if that one is taken. In the terminal, one key prints `today`, `week`, `month`, `last` or `compare`, `i` turns the [live line](#live-while-you-work) on or off after a `y`, and `q` quits.
 
 <picture>
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/munrhalls/TokenCostLens/main/docs/screenshot-phone.png">
@@ -32,7 +32,7 @@ All pictures and amounts here are made from invented conversations.
 | What did my last prompt cost? | | `npx tokencostlens last` |
 | What did this conversation cost? | **Top 25 conversations** | `npx tokencostlens chat` |
 | What did today, this week or this month cost? | The time button: today, the last 7 days, or the days you pick | `npx tokencostlens today`, `week`, `month` |
-| Am I spending more than yesterday, last week or last month, and on what? | **Compare** | `npx tokencostlens simple`, then `simple today`, `week` or `month` |
+| Am I spending more than yesterday, last week or last month, and on what? | **Compare** | `npx tokencostlens compare`, then `compare today`, `week` or `month` |
 | What did my current 5-hour window or week cost, and on what? | **5-hour limit** and **Week limit** under **Cost over time**: click a column | |
 | How much of my 5-hour limit was that? | Switch to **Quota units** | add `--quota` |
 | Which project or prompt cost the most? | **Top 25** lists | |
@@ -79,10 +79,10 @@ Codex                            $3.10
 | `npx tokencostlens week` | everything since Monday |
 | `npx tokencostlens month` | everything since the 1st |
 | `npx tokencostlens all` | everything in your logs |
-| `npx tokencostlens simple` | today, this week and this month, each next to the one before up to the same point, with the cost per prompt |
-| `npx tokencostlens simple week` | what that cost is made of, now and before: models, thinking effort, cache and output, and when. Also `simple today` and `simple month` |
+| `npx tokencostlens compare` | today, this week and this month, each next to the one before up to the same point, with the cost per prompt |
+| `npx tokencostlens compare week` | what that cost is made of, now and before: models, thinking effort, cache and output, and when. Also `compare today` and `compare month` |
 
-`--quota` prints quota units instead of dollars, except for `simple`, `--json` prints data, and `--help` lists the rest. After `npm install -g tokencostlens` the short name works too: `tcl today`. Inside Claude Code, type `! npx -y tokencostlens last`.
+`--quota` prints quota units instead of dollars, except for `compare`, `--json` prints data, and `--help` lists the rest. After `npm install -g tokencostlens` the short name works too: `tcl today`. Inside Claude Code, type `! npx -y tokencostlens last`.
 
 ## Live, while you work
 
@@ -172,7 +172,7 @@ Every command in the terminal table asks nothing and needs no browser, key or ac
 
 An agent sends what it reads to its provider. What each command shows:
 
-- `simple`: only amounts
+- `compare`: only amounts
 - `today`, `week`, `month`, `all`, `--json`: project names, but no prompts, titles or full paths
 - `last`: the project name and the start of the prompt
 - `chat`: the project name and the conversation’s title, which can be the start of its first prompt

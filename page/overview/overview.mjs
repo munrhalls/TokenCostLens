@@ -350,9 +350,9 @@ const claudeQuota = plan => {
 
 // After 3 seconds the page shows what has been read so far.
 async function load() {
-  const update = () => {
+  const update = (ready = overview(records, slice, shownSides())) => {
     newest = newestTool(records)
-    sides = overview(records, slice, shownSides())
+    sides = ready
     show()
   }
   const end = await readAll(now => {
@@ -374,7 +374,7 @@ async function load() {
   ever = Object.entries(NAMED)
     .map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end }))
     .filter(t => t.calls.length)
-  update()
+  update(slice || inUnits ? undefined : all)
 }
 // From the details of a spike back to the section they were opened from, any other way to the top.
 addEventListener('hashchange', e => {

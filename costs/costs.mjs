@@ -46,6 +46,10 @@ const NO_US_PRICE = new Set([
   'claude-haiku-4-5',
 ])
 export const SEARCH_FEE = 0.01
+// Surcharges: prompts over `over` tokens, and fast mode, cost `times` the price. .github/read-prices.mjs checks the price pages against them.
+export const LONG_HAIKU = { over: 100000, times: 5 }
+export const LONG = { over: 272000, times: [2, 2, 2, 2, 1.5] }
+export const FAST_TIMES = 2
 
 // The cost of one call: rates per million and dollars in the order of KINDS, then the web search fee.
 export function price({ model, tokens, speed, geo, searches = 0, time }) {
@@ -60,20 +64,20 @@ export function price({ model, tokens, speed, geo, searches = 0, time }) {
   const times = f => {
     rates = rates.map((r, i) => (r == null ? r : r * (Array.isArray(f) ? f[i] : f)))
   }
-  if (name === 'claude-haiku-5-5' && prompt > 100000) {
-    times(5)
-    notes.push('price for prompts over 100,000 tokens')
+  if (name === 'claude-haiku-5-5' && prompt > LONG_HAIKU.over) {
+    times(LONG_HAIKU.times)
+    notes.push(`price for prompts over ${LONG_HAIKU.over.toLocaleString('en-US')} tokens`)
   }
-  if (prompt > 272000) {
+  if (prompt > LONG.over) {
     if (row.long === false) return none
     if (row.long) {
-      times([2, 2, 2, 2, 1.5])
-      notes.push('price for prompts over 272,000 tokens')
+      times(LONG.times)
+      notes.push(`price for prompts over ${LONG.over.toLocaleString('en-US')} tokens`)
     }
   }
   if (speed === 'fast') {
     if (!row.fast) return none
-    times(2)
+    times(FAST_TIMES)
     notes.push('fast mode price')
   }
   if (geo === 'us' && !NO_US_PRICE.has(name)) {

@@ -1,7 +1,7 @@
 // Behind https://tokencostlens.com. The pages are static files and never reach this.
 // POST /e notes one event from a page of the site: no cookie, no IP address. GET /stats shows the counts, behind a password.
 // The app itself sends nothing.
-const EVENTS = ['visit', 'copy', 'send'],
+const EVENTS = ['visit', 'open', 'copy', 'send'],
   DEVICES = ['computer', 'phone']
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|python|curl|wget|axios|node/i
 const AI =
@@ -77,21 +77,22 @@ const stats = async (request, env) => {
   const visits = sum(on('visit')),
     computer = sum(on('visit', 'computer')),
     copies = sum(on('copy', 'computer')),
+    opens = sum(on('open', 'computer')),
     sends = sum(on('send'))
-  const rate = computer ? Math.min(100, Math.round((copies / computer) * 100)) + '%' : '–'
+  const rate = computer ? Math.min(100, Math.round(((copies + opens) / computer) * 100)) + '%' : '–'
   const npmDays = npm && list.filter(d => npm[d] > 0 || (d in npm && d < list[1]))
   const downloads = npmDays?.length ? npmDays.reduce((a, d) => a + npm[d], 0) : null
 
   // Visits and copies by a name that each row gives.
   const table = (title, nameOf) => {
     const groups = {}
-    for (const r of rows ?? []) (groups[nameOf(r)] ??= { visit: 0, copy: 0, send: 0 })[r.event] += r.n
+    for (const r of rows ?? []) (groups[nameOf(r)] ??= { visit: 0, open: 0, copy: 0, send: 0 })[r.event] += r.n
     const top = Object.entries(groups)
       .sort((a, b) => b[1].visit - a[1].visit)
       .slice(0, 15)
     const most = Math.max(1, ...top.map(([, s]) => s.visit))
     return top.length
-      ? `<table><tr><th>${title}<th class="bar"><th>Visits<th>Copied or sent</tr>${top.map(([name, s]) => `<tr><td>${esc(name)}<td class="bar"><i style="width:${(s.visit / most) * 100}%"></i><td>${num(s.visit)}<td>${num(s.copy + s.send)}</tr>`).join('')}</table>`
+      ? `<table><tr><th>${title}<th class="bar"><th>Visits<th>Opened, copied or sent</tr>${top.map(([name, s]) => `<tr><td>${esc(name)}<td class="bar"><i style="width:${(s.visit / most) * 100}%"></i><td>${num(s.visit)}<td>${num(s.open + s.copy + s.send)}</tr>`).join('')}</table>`
       : '<p class="note">No visits counted yet.</p>'
   }
   const card = (name, value, about) => `<div><b>${value}</b><span>${name}</span><small>${about}</small></div>`
@@ -120,7 +121,7 @@ th, td { text-align: right; padding: 7px 0 7px 16px; border-bottom: 1px solid #3
     .map(([d, t]) => `<a href="?days=${d}"${d === days ? ' aria-current="page"' : ''}>${t}</a>`)
     .join('')}</nav></header>
 ${rows ? '' : '<p class="bad">The visit counts could not be read. Reload in a minute.</p>'}
-<div class="cards">${card('Try rate', rate, `copied the command, of ${num(computer)} computer visits`)}${card('Visits', num(visits), 'computers and phones')}${card('Copies', num(copies), `and ${num(sends)} sent from a phone`)}${card('npm downloads', num(downloads), 'includes bots and mirrors')}</div>
+<div class="cards">${card('Try rate', rate, `opened a folder or copied the command, of ${num(computer)} computer visits`)}${card('Visits', num(visits), 'computers and phones')}${card('Opened', num(opens), 'a folder, in the browser')}${card('Copies', num(copies), `and ${num(sends)} sent from a phone`)}${card('npm downloads', num(downloads), 'includes bots and mirrors')}</div>
 <h2>Where from</h2>
 ${table('Source', r => (AI.test(r.source) ? 'AI assistants' : r.source))}
 <h2>Which page</h2>

@@ -23,7 +23,8 @@ const drawingFor =
 <g text-anchor="middle" fill="#d4d4d4"><text x="117" y="136">Tokens of each call</text><text x="573" y="136">For each conversation</text><text x="117" y="302">${codex ? 'Across conversations' : 'Not in these logs yet'}</text><text x="573" y="302">Can’t be estimated yet</text></g>
 </svg>`
 
-export function showQuota(tool) {
+// `pro`: only where the page can't see the plan itself. It is called when the user says they have Claude Pro.
+export function showQuota(tool, pro) {
   const codex = tool === 'codex'
   const drawing = el('div', 'drawing')
   drawing.innerHTML = drawingFor(codex)
@@ -38,6 +39,12 @@ export function showQuota(tool) {
         ? `Codex records usage for the account. To estimate each conversation’s share, the app needs one plan and at least ${spelled(NEEDS.windows)} 5-hour windows where usage rose by ${NEEDS.rise} percentage points or more alongside priced calls. These traces don’t give that yet.`
         : 'The logs show your limit only at the moment you reach it. To estimate each conversation’s share, the app needs one 5-hour limit reached in these logs, or a Claude Pro plan. These logs don’t give that yet.',
     ),
+    pro && !codex
+      ? button('I have Claude Pro', () => {
+          document.querySelector('dialog[open]')?.close()
+          pro()
+        })
+      : '',
   )
 }
 

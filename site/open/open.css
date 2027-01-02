@@ -1,0 +1,26 @@
+/* Opening the logs: on the first page, and in a window over the costs. */
+.open { padding: 44px 32px; border: 2px dashed #8c8c8c; border-radius: 14px; color: #d4d4d4; text-align: center; font-size: 18px; transition: background .15s, border-color .15s; }
+.open[data-drag] { border: 2px solid #fff; background: #222; }
+.open p { margin: 20px 0 0; text-wrap: balance; }
+.open .said:empty { display: none; }
+.open .said { color: #fff; font-weight: 500; }
+.open .safe { color: #a6a6a6; font-size: 16px; }
+.open kbd { padding: 1px 7px; border: 1px solid #8c8c8c; border-radius: 5px; font: 15px ui-monospace, monospace; white-space: nowrap; }
+.picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.pick { padding: 12px 32px; border: 0; border-radius: 99px; background: #fff; color: #000; font: inherit; font-size: 24px; font-weight: 500; line-height: 1.3; cursor: pointer; }
+.again { margin-bottom: 32px; text-align: center; }
+.again p { margin: 16px 0 0; color: #a6a6a6; }
+.add { box-sizing: border-box; width: min(820px, calc(100vw - 48px)); padding: 32px; border: 1px solid #333; border-radius: 14px; background: #000; color: #fff; text-align: center; }
+.add::backdrop { background: #000a; }
+.add h2 { margin: 0 0 24px; color: #fff; font-size: 30px; font-weight: 700; }
+.later { margin-top: 20px; padding: 8px 20px; border: 0; background: none; color: #d4d4d4; font: inherit; font-size: 16px; text-decoration: underline; cursor: pointer; }
+.over { position: fixed; inset: 0; z-index: 99; width: 100%; height: 100%; border: 0; background: #efeeec; }
+[data-over] body { overflow: hidden; }
+/* On the costs: what these numbers are made from. */
+.savedbar { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; color: #555; font-size: 15px; }
+.savedbar button { padding: 0; border: 0; background: none; color: #111; font: inherit; text-decoration: underline; cursor: pointer; }
+#run #open h2 { margin-top: 0; }
+#run #npx { margin-bottom: 12px; }
+.why { margin: 0 0 32px; color: #a6a6a6; font-size: 18px; }
+/* A phone has no logs to open. */
+@media (hover: none) and (pointer: coarse) { #open { display: none; } }

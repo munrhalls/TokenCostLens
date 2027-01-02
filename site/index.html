@@ -279,6 +279,7 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
   .cta code { border-radius: 99px; }
 }
 </style>
+<link rel="stylesheet" href="/open/open.css">
 </head>
 <body>
 <header class="appbar"><div class="col"><img src="logo.svg" alt="" width="66" height="66"><div class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></div><nav id="menu" aria-label="Pages"><a href="how">How it works</a><a href="about">About</a></nav></div></header>
@@ -296,6 +297,9 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 <div class="controls"><button id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="paused" d="M7 4.5v15l12.5-7.5z"/><path class="playing" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button><div id="chapters"></div><button id="full" type="button" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path class="out" d="M4.5 9.5v-5h5M14.5 4.5h5v5M19.5 14.5v5h-5M9.5 19.5h-5v-5"/><path class="in" d="M9.5 4.5v5h-5M19.5 9.5h-5v-5M14.5 19.5v-5h5M4.5 14.5h5v5"/></svg></button></div>
 </figure>
 <section id="run">
+<div id="open"><h2>Open your logs</h2></div>
+<h2 id="npx">Optional: run it in your terminal</h2>
+<p class="why">It finds both logs by itself and is always up to date. It also prints costs in the terminal.</p>
 <div class="cta"><code>npx -y tokencostlens</code><button type="button" onclick="navigator.clipboard.writeText('npx -y tokencostlens').then(() => this.textContent = 'Copied')">Copy</button></div>
 <p class="note">Paste it in a terminal. It needs Node 22 or later.</p>
 <p class="note">Free and open source. <a href="https://github.com/munrhalls/TokenCostLens">Read the code</a></p>
@@ -355,6 +359,7 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 </section>
 <nav class="links" aria-label="More pages"><a href="how">How it works</a><a href="about">About</a></nav>
 </main>
+<script type="module" src="/open/home.mjs"></script>
 <script type="module">
 const $ = id => document.getElementById(id), movie = $('movie'), play = $('play')
 // Seconds in the movie.

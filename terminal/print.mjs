@@ -11,7 +11,8 @@ import { list as prices, refresh } from '../costs/prices.mjs'
 import { changedSince, claudePlan, collect, nameOf, talkOf } from '../read/traces.mjs'
 
 export const CODE = { claude: '38;5;173', codex: '38;5;75' } // the colour of each tool in a terminal
-const KINDS = [
+// The rows a cost is split in, each with its kinds of cost.
+export const KINDS = [
   ['Output', 'output'],
   ['Cache write', 'write'],
   ['Cache rewrite', 'exp5m', 'exp1h'],
@@ -129,6 +130,9 @@ export const notes = lines =>
     .concat(prices.fresh ? [] : 'Offline: prices of ' + day(prices.checked) + '.')
     .filter(Boolean)
     .map(dim)
+// A log that could not be read may hold any cost.
+export const unreadNote = (tool, count) =>
+  count > 0 && `${TOOLS[tool].name}: ${many(count, 'log')} not read, ${count > 1 ? 'their' : 'its'} cost is not in the total.`
 // Claude Code's own total may hold calls that are in the traces but have no price here.
 export const NO_CALLS = noCall => 'with no calls in the logs' + (noCall.some(x => x.unpriced) ? ', or no price' : '')
 const lost = (noCall, how, slice) => {
@@ -149,7 +153,21 @@ export function period(name, records, now, quota) {
       used.flatMap(t => [all[t].start, ...sides[t].incomplete.noPrice.map(c => c.time ?? Infinity)]).reduce((a, b) => Math.min(a, b), now),
     year = new Date(from).getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }
   const title = { today: 'Today', week: 'This week', month: 'This month', all: 'All time' }[name]
-  if (!used.length) return [bold(title), `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your logs'}.`]
+  // What could not be read, also from a tool without costs. Broken lines have no time, so only all time has them.
+  const unread = Object.keys(TOOLS).flatMap(t => {
+    const number = kind => all[t].incomplete.find(g => g.kind === kind)?.number ?? 0,
+      lines = number('damaged')
+    return [
+      unreadNote(t, number('unread')),
+      lines > 0 && `${TOOLS[t].name}: ${many(lines, 'damaged line')}, any cost in ${lines > 1 ? 'them' : 'it'} is not in the total.`,
+    ].filter(Boolean)
+  })
+  if (!used.length)
+    return [
+      bold(title),
+      `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your logs'}.`,
+      ...(unread.length ? ['', ...unread.map(dim)] : []),
+    ]
   const out = [bold(title) + dim(`  ${name === 'today' ? day(now) : day(from, year) + ' – ' + day(now)}. ${ruler(used.map(t => how[t]))}`)]
   for (const t of used) {
     const { total, projects } = all[t],
@@ -164,8 +182,8 @@ export function period(name, records, now, quota) {
     if (total > 0) for (const p of shown) out.push(row('  ' + cut(p.name, NAME - 4), h.of(p.cost), bar(p.cost)))
     if (projects.length > room) out.push(row('  Other projects', h.of(rest), bar(rest)))
   }
-  const last = notes(
-    used.flatMap(t => [
+  const last = notes([
+    ...used.flatMap(t => [
       how.why[t],
       all[t].unpriced && `${TOOLS[t].name}: ${all[t].unpriced}.`,
       lost(
@@ -174,7 +192,8 @@ export function period(name, records, now, quota) {
         slice,
       ),
     ]),
-  )
+    ...unread,
+  ])
   return last.length ? [...out, '', ...last] : out
 }
 

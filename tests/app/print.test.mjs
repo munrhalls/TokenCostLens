@@ -6,8 +6,10 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { KINDS } from '../../costs/kinds.mjs'
 import { sliceOf } from '../../costs/trends/trends-data.mjs'
 import { readClaude } from '../../read/read-claude.mjs'
+import { KINDS as ROWS } from '../../terminal/print.mjs'
 import { simple } from '../../terminal/simple.mjs'
 import * as codex from '../tools/codex-trace.mjs'
 import { openChrome, startApp } from '../tools/app.mjs'
@@ -46,6 +48,10 @@ test('Today, a week from Monday and a month from the 1st.', () => {
   assert.equal(sliceOf('all', sunday), null)
 })
 
+test('The rows of last and chat hold every kind of cost once.', () => {
+  assert.deepEqual(ROWS.flatMap(([, ...kinds]) => kinds).sort(), Object.keys(KINDS).sort())
+})
+
 test('Today holds the calls of today only, also from a conversation begun earlier, and no conversation title.', t => {
   const home = logs(t), midnight = new Date(now).setHours(0, 0, 0, 0)
   save(home, 'claude/projects/a/talk.jsonl', prompt(midnight - 2, 'Secret words'), call(midnight - 1, 'a', 1), call(midnight, 'b', 2))
@@ -68,6 +74,23 @@ test('Costs without calls are named, only for the time asked about.', t => {
   // Quota units need every log, but the amount stays the one of today.
   assert.match(tcl(home, 'today --quota').line('Not counted'), /up to \$0\.25 /)
   assert.match(tcl(home, 'all').line('Not counted'), /: \$8\.25 /)
+})
+
+test('A log that can’t be read is named in every print whose time it may belong to, also without costs; broken lines only in all.', t => {
+  const home = logs(t), locked = path.join(home, 'claude/projects/a/locked.jsonl')
+  save(home, 'claude/projects/a/locked.jsonl', prompt(now, 'Shut'), call(now, 'a', 1))
+  fs.chmodSync(locked, 0)
+  try { fs.readFileSync(locked); return t.skip('This system reads a locked file anyway.') } catch { /* locked, as it should be */ }
+  const said = args => tcl(home, args).stdout.split('\n').filter(l => /not read|damaged/.test(l)), NOTE = 'Claude Code: 1 log not read, its cost is not in the total.'
+  const all = ['today', 'week', 'month', 'all', 'simple', 'simple today', 'simple week', 'simple month']
+  for (const args of all) assert.deepEqual(said(args), [NOTE], args + ' without costs')
+  const talk = 'claude/projects/b/talk.jsonl'
+  save(home, talk, prompt(now, 'Plant'), call(now, 'b', 2))
+  fs.appendFileSync(path.join(home, talk), '{"type":"assist\n')
+  for (const args of all) assert.deepEqual(said(args), args === 'all' ? [NOTE, 'Claude Code: 1 damaged line, any cost in it is not in the total.'] : [NOTE], args)
+  // Last written to long ago: it can't hold a call of this month.
+  fs.utimesSync(locked, new Date(now - 100 * DAY), new Date(now - 100 * DAY))
+  for (const args of all) assert.equal(said(args).includes(NOTE), args === 'all', args + ' with an old log')
 })
 
 test('simple: now and before, up to the same point, for both tools; the parts of a period add up to both totals.', () => {

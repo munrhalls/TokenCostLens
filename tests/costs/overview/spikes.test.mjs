@@ -43,19 +43,19 @@ test('A spike after a pause shows the pause, its prompt and the re-written cache
   const l = spikes.levels.find(l => l.level === 'Calls')
   assert.equal(l.spikes.length, 1)
   assert.equal(l.spikes[0].name, 'Call 12')
-  assert.deepEqual(factsOf(l, l.spikes[0]), [['First prompt', 'Plan the garden'], ['Prompt before it', 'Now the fence'], ['Just before', '3h 10min without a call']])
+  assert.deepEqual(factsOf(l, l.spikes[0], 'claude'), [['Why', '400,000 tokens of new text were added. The trace doesn’t show what most of it was'], ['First prompt', 'Plan the garden'], ['Prompt before it', 'Now the fence']])
   assert.ok(l.kinds(l.spikes[0])[2] > 0, 'part of it is a 1h re-write')
 })
 
-test('What stands beside the call spikes: the middle one, the late ones and the pause before each.', () => {
+test('What stands beside the call spikes: the middle one, the late ones and the reason for each.', () => {
   // 40 small calls a minute apart, then three spikes: 70 minutes later, 6 minutes later and 1 minute later.
   const minutes = [...Array(40).keys(), 109, 115, 116], outputs = [...Array(40).fill(1), 100000, 300000, 150000], start = Date.UTC(2026, 0, 1)
   const calls = minutes.map((m, i) => ({ key: 'c' + i, line: i, model: 'claude-opus-5-6', time: start + m * 60000, prompt: 0, searches: 0, events: [], results: [], did: '', tokens: { cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0, input: 0, output: outputs[i] } }))
   const { levels } = overview([{ tool: 'claude', file: '/a/one.jsonl', session: 'one', title: 'Garden', cwd: '/work/garden', start, end: start, calls, prompts: [{ line: 1, text: 'Plan the garden', from: 'you' }], own: null, damaged: [] }]).claude.spikes
   const [projects, , , l] = levels
   assert.deepEqual(typicalOf(l), [['Typical call spike', '$3.00, half cost more and half less'], ['After an hour or more without a call', '1 of 3 spikes, $2.00']])
-  assert.deepEqual(l.spikes.map(x => [x.cost, factsOf(l, x).at(-1)[1]]), [[6, '6min without a call'], [3, 'Call 42, $6.00'], [2, '1h 10min without a call']])
-  assert.deepEqual(factsOf(projects, projects.shown[0])[1], ['Conversations that are spikes', '0 of 1, $0.00'])
+  assert.deepEqual(l.spikes.map(x => [x.cost, factsOf(l, x, 'claude')[0][1]]), [[6, 'Claude wrote 300,000 tokens, its thinking included'], [3, 'Claude wrote 150,000 tokens, its thinking included'], [2, 'Claude wrote 100,000 tokens, its thinking included']])
+  assert.deepEqual(factsOf(projects, projects.shown[0], 'claude')[1], ['Conversations that are spikes', '0 of 1, $0.00'])
 })
 
 test('A conversation has the calls of its subagent in the order they happened, each with its own tokens.', () => {

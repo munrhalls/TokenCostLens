@@ -7,6 +7,7 @@ import { button, el, facts, oneOpen, pct, titled } from '../../elements/dom.mjs'
 import { factsOf, typicalOf } from './spike-facts.mjs'
 import { bring } from '../../elements/smooth.mjs'
 import { openView } from '../../call/talk.mjs'
+import { whyOf } from '../../call/why.mjs'
 import { LEVEL, SORT, terms } from '../../elements/terms.mjs'
 
 const date = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -29,10 +30,10 @@ const spectrum = (l, tool, pick) =>
         .join(''),
   })
 
-const reason = (l, x) => {
+const reason = (l, x, tool) => {
   if (l.word === 'projects') return x.where
   if (l.word !== 'calls') return `${many(x.calls.length, 'call')} · ${x.where}`
-  return x.open.pause ? `After ${x.open.pause}` : `Mostly ${SORT[x.kind][0].toLowerCase()} · ${x.where}`
+  return whyOf(x.open, tool).text
 }
 const spikeLine = (l, x, tool) => {
   const a = el(
@@ -40,7 +41,7 @@ const spikeLine = (l, x, tool) => {
     '',
     el('span', '', el('b', '', x.name)),
     el('b', '', usd(x.cost)),
-    el('small', '', reason(l, x)),
+    el('small', l.word === 'calls' ? 'whole' : '', reason(l, x, tool)),
     el('small', 'times', `${x.cost < l.line ? ((x.cost / l.line) * TIMES).toFixed(1) : n(Math.round((x.cost / l.line) * TIMES))}x average`),
   )
   a.href = detailsUrl(tool, l.word, l.shown.indexOf(x))
@@ -233,7 +234,7 @@ export function details(data, tool, word) {
               'li',
               '',
               el('div', 'rank', String(i + 1)),
-              el('div', '', el('h3', '', x.name), el('p', '', x.where), facts(factsOf(l, x)), go),
+              el('div', '', el('h3', '', x.name), el('p', '', x.where), facts(factsOf(l, x, tool)), go),
               el('div', '', el('div', 'cost', usd(x.cost)), anatomy(l.kinds(x), tool)),
             )
           return li

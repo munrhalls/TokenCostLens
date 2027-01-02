@@ -169,3 +169,15 @@
 .inside .names a[aria-current] { background: #fff; }
 .names a[aria-current]::after { transform: rotate(90deg); }
 .inside .names a, .biggest > li > div > .pill { scroll-margin-top: 76px; }
+
+/* Why a call cost what it did, and what it read */
+.names small.whole { white-space: normal; }
+.why b { color: var(--ink); }
+.result { margin-top: 4px; }
+.result summary { width: fit-content; cursor: pointer; color: #555; }
+.result summary:hover { color: var(--ink); }
+.result[open] { padding-bottom: 12px; }
+.result pre { margin: 8px 0; padding: 12px 16px; max-width: 900px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 20px; color: var(--ink); background: var(--soft); border-radius: 6px; }
+.result p { margin: 8px 0 0; }
+.result a { color: inherit; white-space: pre-wrap; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.result small { display: block; font-size: inherit; color: #555; }

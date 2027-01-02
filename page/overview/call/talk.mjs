@@ -1,24 +1,17 @@
 // One conversation or one project, opened in place: its columns, and what the chosen one was.
 import { usd } from '../../../costs/units/amounts.mjs'
 import { sumOf } from './check.mjs'
-import { levelOf, mainPart, TIMES } from '../../../costs/overview/spikes-data.mjs'
+import { levelOf, TIMES } from '../../../costs/overview/spikes-data.mjs'
 import { many, n, TOOLS } from '../../../costs/words.mjs'
 import { anatomy, columns, inside, podium, room, txt } from '../elements/columns.mjs'
 import { button, el, facts, head, titled } from '../elements/dom.mjs'
 import { bring } from '../elements/smooth.mjs'
 import { lineOf } from '../../traces.mjs'
+import { resultOf, resultSum } from './result.mjs'
+import { whyOf } from './why.mjs'
 import { causes, terms } from '../elements/terms.mjs'
 import { isCut, wholePrompt } from '../../../read/lines.mjs'
 
-const PART = {
-  read: 'read from cache',
-  write: 'written to cache',
-  exp1h: 'written to cache',
-  exp5m: 'written to cache',
-  input: 'of input outside the cache',
-  output: 'of output',
-  resent: 'of input outside the cache',
-}
 const BY = { you: 'Your prompt', agent: 'Prompt from an agent', tool: 'Automatic message', none: 'Prompt' }
 const chartTitle = (title, note) => el('div', 'chart-title', el('h3', '', title), el('p', '', note))
 
@@ -114,31 +107,29 @@ export function talkView(data, tool, start, close) {
     next.disabled = !after()
     name.firstChild.textContent = `Call ${n(at.number)}, ${usd(at.cost)}`
     where.textContent = spikes.includes(at) ? `Spike ${spikes.indexOf(at) + 1} of ${spikes.length}` : 'Not a spike'
-    const { prompt, number, prior: previous } = at,
-      rows = [],
-      { part, tokens } = mainPart(at),
-      later = prompt.index > 0
-    const asked = () => rows.push([later ? BY[prompt.by] : 'First prompt', prompt.text || 'No text in the trace'])
-    const before = () => {
-      if (previous) rows.push(['Call before', `Call ${n(previous.number)}, ${usd(previous.cost)}`])
-      if (at.before) rows.push(['Then', at.before])
-    }
-    // The first prompt only when it is another one. A new prompt comes after the pause.
-    if (later) rows.push(['First prompt', talk.first.text || 'No text in the trace'])
-    if (previous?.prompt !== prompt) {
-      before()
-      asked()
-    } else {
-      asked()
-      before()
-    }
-    const list = facts(rows)
-    list.append(
-      el('dt', 'now', `Call ${n(number)}`),
-      el('dd', 'now', `${usd(at.cost)}, with ${many(tokens, 'token')} ${PART[part]}`, at.did ? el('span', '', at.did) : null),
-      el('dt', '', 'Cost anatomy'),
-      el('dd', '', anatomy(at.kinds, tool)),
-    )
+    const { prompt } = at,
+      later = prompt.index > 0,
+      why = whyOf(at, tool)
+    // The answer first. Then who asked for it, and what the call did.
+    const list = facts([
+      [
+        'Why',
+        el(
+          'div',
+          'why',
+          el('b', '', why.text + '.'),
+          el('span', '', ` ${why.result ? 'About ' : ''}${usd(why.cost)} of ${usd(at.cost)}.`),
+          why.biggest ? el('div', '', `The biggest single result: ${why.biggest}, about ${usd(why.result.cost)}.`) : null,
+          why.result ? resultOf(why.result, at.raw.file, tool, !!why.biggest) : null,
+        ),
+      ],
+      [later ? BY[prompt.by] : 'First prompt', prompt.text || 'No text in the trace'],
+      ...(later ? [['First prompt', talk.first.text || 'No text in the trace']] : []),
+      ...(at.did ? [['What it did', at.did]] : []),
+    ])
+    list.append(el('dt', '', 'Cost anatomy'), el('dd', '', anatomy(at.kinds, tool)))
+    const sum = sumOf(at.raw, tool)
+    if (why.result) sum.append(...resultSum(why.result, tool))
     // This call's prompt first: it is the one the button names.
     const texts = [...(later ? [[BY[prompt.by], prompt]] : []), ['First prompt of the conversation', talk.first]]
       .filter(([, p]) => p.asked?.text)
@@ -146,22 +137,20 @@ export function talkView(data, tool, start, close) {
     // Only when the page shows less than the whole text.
     const cutHere = [talk.first, prompt].some(p => (p.asked?.text ?? '').replace(/\s+/g, ' ').trim() !== p.text)
     // Each opens right under the buttons, so one open part closes the other.
-    const parts = [['Check this number', sumOf(at.raw, tool)], ...(cutHere ? [['Full prompt', wholeOf(texts)]] : [])].map(
-      ([name, box]) => ({
-        box,
-        b: button(name, () => {
-          const open = box.hidden
-          for (const p of parts) {
-            p.box.hidden = !(open && p.box === box)
-            p.b.ariaExpanded = String(!p.box.hidden)
-          }
-          if (open) {
-            box.fill?.()
-            bring(box, 'nearest')
-          }
-        }),
+    const parts = [['Check this number', sum], ...(cutHere ? [['Full prompt', wholeOf(texts)]] : [])].map(([name, box]) => ({
+      box,
+      b: button(name, () => {
+        const open = box.hidden
+        for (const p of parts) {
+          p.box.hidden = !(open && p.box === box)
+          p.b.ariaExpanded = String(!p.box.hidden)
+        }
+        if (open) {
+          box.fill?.()
+          bring(box, 'nearest')
+        }
       }),
-    )
+    }))
     for (const p of parts) {
       p.box.hidden = true
       p.b.ariaExpanded = 'false'

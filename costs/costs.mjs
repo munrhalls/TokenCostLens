@@ -85,6 +85,59 @@ export function price({ model, tokens, speed, geo, searches = 0, time }) {
   return { cost: sum(dollars, v => v), rates, dollars, notes, read: date(row.read) }
 }
 
+// The biggest tool result a call read for the first time: its name, tokens and cost. The traces don't count a single result, so this is
+// worked out: what the conversation grew by since the call before, without what that call wrote, shared between the results by their length.
+// `low` and `high` hold 9 of 10 cases, tested on one person's traces. One result: the tool itself can add a little text, so up to EXTRA tokens less.
+// Several: text of the same length differs in tokens, tested by joining single results whose own growth is known.
+// null when something else was added too, or the growth can't be known.
+const EXTRA = { claude: 770, codex: 53 },
+  SHARE = [0.82, 1.08]
+function biggestResult(raw, before, p, tool) {
+  const top = raw.results?.[0]
+  if (
+    !top ||
+    !before ||
+    raw.resultSize == null ||
+    raw.events.length ||
+    before.prompt !== raw.prompt ||
+    before.model !== raw.model ||
+    !p.dollars
+  )
+    return null
+  const { cacheRead, cacheWrite5m, cacheWrite1h, input } = raw.tokens,
+    fresh = cacheWrite5m + cacheWrite1h + input,
+    added = cacheRead + fresh - before.cached - before.input - before.output
+  if (added <= 0 || added > fresh) return null
+  // Images are counted by their size in pixels, the rest is text. A token is at least one character: with more tokens than that, something else came too.
+  const images = Math.min(added, raw.images?.tokens ?? 0),
+    words = added - images
+  if (!top.mixed && words > raw.resultSize + EXTRA[tool]) return null
+  const tokens =
+    raw.results.length === 1
+      ? added
+      : (top.image ? (top.image * images) / raw.images.tokens : 0) + (raw.resultSize ? (words * top.size) / raw.resultSize : 0)
+  const dollars = sum([...KINDS.keys()], i => (KINDS[i] === 'cacheRead' || KINDS[i] === 'output' ? 0 : p.dollars[i]))
+  const several = raw.results.length > 1,
+    low = several ? tokens * SHARE[0] : Math.max(0, added - EXTRA[tool]),
+    high = several ? Math.min(added, tokens * SHARE[1]) : added
+  return {
+    count: raw.resultCount,
+    use: top.use,
+    id: top.id,
+    line: top.line,
+    text: top.size > 0,
+    several,
+    wrote: before.output,
+    added,
+    tokens,
+    low,
+    high,
+    image: !!top.image,
+    images: { count: raw.images?.count ?? 0, tokens: images },
+    cost: (dollars * tokens) / fresh,
+  }
+}
+
 export const sum = (list, f) => list.reduce((t, x) => t + f(x), 0)
 const most = f => (a, b) => f(b) - f(a)
 const hash = s => {
@@ -187,6 +240,8 @@ function side(records, tool) {
         stop: raw.stop,
         events: raw.events,
         results: raw.results,
+        resultCount: raw.resultCount,
+        biggestResult: biggestResult(raw, before, p, r.tool),
         did: raw.did,
         before,
         typed: raw.typed,
@@ -200,6 +255,8 @@ function side(records, tool) {
         cost: p.cost,
         cached: raw.tokens.cacheRead + raw.tokens.cacheWrite5m + raw.tokens.cacheWrite1h,
         input: raw.tokens.input,
+        output: raw.tokens.output,
+        prompt: raw.prompt,
         // Seconds the cache lives: a call that only reads keeps the life of the write before it.
         life: raw.tokens.cacheWrite1h ? 3600 : raw.tokens.cacheWrite5m ? 300 : (before?.life ?? 300),
       }

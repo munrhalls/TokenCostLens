@@ -27,7 +27,7 @@ const PAGE = {
       ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
       ['page/overview/sections/time', 'time'],
       ['page/overview/sections/quota', 'explainer', 'quota'],
-      ['page/overview/call', 'check', 'explain', 'talk'],
+      ['page/overview/call', 'check', 'explain', 'result', 'talk', 'why'],
       ['page/overview/elements', 'columns', 'dialog', 'dom', 'smooth', 'terms'],
     ]
       .flatMap(([folder, ...names]) => names.map(name => `${folder}/${name}.mjs`))

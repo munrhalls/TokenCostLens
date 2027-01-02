@@ -79,7 +79,8 @@ Both tools keep a log of every call on your computer, called a trace here. A cos
 - **It is not your bill.** On a subscription, it is what the same tokens would cost at API list price.
 - **Each call keeps the price of its own time.** Prices are checked daily. Calls before 27 December 2026 use the prices of that day.
 - **Gaps are shown, not hidden.** Calls missing from a trace, calls without a public price and damaged lines are not in the total. **Incomplete traces** lists each one with its reason.
-- **Two things the traces can’t give:** the tokens of a single file or tool result, and Codex’s own cost total to compare with. Codex’s web searches are not in its total.
+- **Each expensive call says why.** A long answer, an expired cache, a file it read. The traces don’t count the tokens of a single file or tool result, so that cost is worked out from how much the conversation grew, and shown as a range.
+- **One thing the traces can’t give:** Codex’s own cost total to compare with. Codex’s web searches are not in its total.
 
 [How it works](https://tokencostlens.com/how) goes through one call step by step.
 

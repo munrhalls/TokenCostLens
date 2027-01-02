@@ -29,20 +29,63 @@ export function wholePrompt(raw) {
   return message ? claudePrompt(message) : codexPrompt(payload)
 }
 export const sizeOf = c => (typeof c === 'string' ? c.length : blocks(c).reduce((n, b) => n + String(b.text ?? '').length, 0))
+// Something whose size can't be told from its characters. The name of a tool that was looked up adds next to nothing.
+export const isMixed = c => blocks(c).some(b => typeof b.text !== 'string' && b.type !== 'tool_reference')
+// What a tool was asked for: a short name for people, and the whole path, command or input.
+export function useOf(tool, input) {
+  const has = k => typeof input?.[k] === 'string' && input[k],
+    whole =
+      has('file_path') ||
+      has('command') ||
+      has('cmd') ||
+      has('url') ||
+      has('query') ||
+      has('pattern') ||
+      (typeof input === 'string' ? input : ''),
+    name = tool.split('__').pop()
+  // Codex runs commands from a line of code: the command in it says more than the code around it.
+  const inner = whole.match(/\bcmd\s*:\s*([`"'])([^]*?)\1/)?.[2]
+  const short = inner
+    ? inner
+    : has('file_path')
+      ? whole.split(/[\\/]/).pop()
+      : has('description') || whole.replace(/^\s*cd \S+\s*(&&|;)\s*/, '') || name
+  return { file: !!has('file_path'), short: oneLine(short).slice(0, 80), whole: whole.slice(0, 2000) }
+}
+// Where a long output was saved, for the call that reads that file later. Its name is made up, the command behind it is not.
+export const savedTo = s => s.slice(0, 2000).match(/(?:saved to|written to): (\S+\.\w+)/)?.[1]
+// The whole text of one tool result, from its line in a trace of either tool.
+export function resultText(raw, id) {
+  const { message, payload } = JSON.parse(raw),
+    content = !message ? payload.output : (blocks(message.content).find(b => b.tool_use_id === id)?.content ?? message.content)
+  return typeof content === 'string'
+    ? content
+    : blocks(content)
+        .map(b => b.text ?? '')
+        .join('\n')
+}
 export const oneLine = s => s.replace(/\s+/g, ' ').slice(0, 110)
 export const timeOf = d => Date.parse(d.timestamp) || null
 export function count(v) {
   if (!Number.isSafeInteger(v) || v < 0) throw Error('The token counts on this line can’t be read')
   return v
 }
-// The three biggest tool results and every other event recorded between two calls.
+// The three biggest tool results and every other event recorded between two calls. `resultSize`: the characters of all the results,
+// null when one of several holds something of unknown size. `images`: how many are images of a known size, and their tokens.
+const weight = b => b.size / 2.3 + (b.image ?? 0) // about 2.3 characters per token, only to put them in order
 export function between(list) {
+  const all = list.filter(b => b.size != null),
+    images = all.filter(b => b.image)
   return {
+    resultCount: all.length,
+    resultSize: all.length > 1 && all.some(b => b.mixed) ? null : all.reduce((t, b) => t + b.size, 0),
+    images: { count: images.length, tokens: images.reduce((t, b) => t + b.image, 0) },
     events: list.filter(b => b.size == null),
-    results: list
-      .filter(b => b.size != null)
-      .sort((a, b) => b.size - a.size)
-      .slice(0, 3),
+    results: [...all]
+      .sort((a, b) => weight(b) - weight(a))
+      .slice(0, 3)
+      // Only the biggest one is shown, so only it keeps all that was asked for.
+      .map(({ use, ...b }, i) => (i ? b : { ...b, use })),
   }
 }
 

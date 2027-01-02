@@ -26,7 +26,7 @@ export const clean = s =>
     .replace(/^Another Claude session sent a message:\s*/, '')
 const firstLine = s => cut(clean(s.trim().split('\n')[0]) || clean(s), 70) || 'No prompt in the trace'
 
-function pause(seconds) {
+export function pause(seconds) {
   const m = Math.round(seconds / 60),
     h = Math.floor(m / 60)
   return h >= 48 ? Math.round(h / 24) + ' days' : h ? `${h}h ${m % 60}min` : m + 'min'

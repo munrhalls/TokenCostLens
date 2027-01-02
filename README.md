@@ -98,7 +98,7 @@ A subscription runs out of quota, not dollars. Switch the page to quota units, w
 | **Rate for an amount** | The median of the 3 moments closest in time. `claude -p` counts 1.5 times | The median of your windows |
 | **Range** | ±55% | From your lowest window to your highest |
 
-The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these traces, such as claude.ai or another computer, can’t be seen. The weekly limit is not covered. **How it’s measured** on the page works it out with your own numbers.
+The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these traces, such as claude.ai or another computer, can’t be seen. The weekly limit is not covered. **How it’s measured** on the page works it out with your own numbers. An example, step by step: [What used up my Claude Code 5-hour limit?](https://tokencostlens.com/claude-code-5-hour-limit)
 
 ## It stays on your computer
 

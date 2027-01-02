@@ -17,7 +17,7 @@ export const mainPart = call => {
   const part = PARTS[call.kinds.indexOf(Math.max(...call.kinds))]
   return { part, tokens: call.tokens[COUNT[part]] }
 }
-const kindsOf = calls => PARTS.map((_, j) => calls.reduce((t, c) => t + c.kinds[j], 0))
+export const kindsOf = calls => PARTS.map((_, j) => calls.reduce((t, c) => t + c.kinds[j], 0))
 export const cut = (s, max) => (s.length <= max ? s : s.slice(0, max).replace(/\s+\S*$/, '') + ' …')
 export const clean = s =>
   (s.match(/<summary>([^]*?)<\/summary>/)?.[1] ?? s.replace(/<[^>]+>/g, ' '))

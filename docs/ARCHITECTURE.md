@@ -68,7 +68,8 @@ The quota decision comes from a measurement. In [the first version](https://gith
 **A new price never changes an old cost.** Prices are kept as a history that only grows:
 
 ```mermaid
-flowchart LR
+%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 40}}}%%
+flowchart TB
   A["Daily run reads<br>both official price pages"] --> B{"Is everything<br>as expected?"}
   B -->|yes| C["Add a dated row<br>for each changed price"]
   B -->|no| D["Stop, keep the list,<br>GitHub mails the owner"]

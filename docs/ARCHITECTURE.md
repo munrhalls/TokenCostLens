@@ -43,7 +43,7 @@ flowchart TB
 | [`costs/`](../costs) | prices, sums, spikes, periods of time and quota units; no page code |
 | [`server.mjs`](../server.mjs) | give the page and the records to this computer's browser |
 | [`page/`](../page) | draw and open amounts |
-| [`terminal/`](../terminal) | the prints and `--json` |
+| [`terminal/`](../terminal) | the prints, `--json` and the live line |
 | [`site/`](../site) | the website, [tokencostlens.com](https://tokencostlens.com/) |
 | [`stats/`](../stats) | the website's counts of visits and copied commands; the app sends nothing to it |
 | [`tests/`](../tests) | the same folders as the app; [which test protects what](../tests/CLAUDE.md) |

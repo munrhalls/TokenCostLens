@@ -18,6 +18,7 @@
 - Reads: `~/.claude/projects`, `~/.codex/sessions`, `~/.codex/archived_sessions`, `~/.codex/session_index.jsonl` (conversation names), and the plan name and usage limits (used, reset times) in `~/.claude.json`, or the folders under `CLAUDE_CONFIG_DIR` and `CODEX_HOME`. Sends nothing. All it downloads is the public price list.
 - Not for: your bill (amounts are API list price × recorded tokens), exact shares of a usage limit, the share of the weekly limit each conversation took, or why a call cost what it did.
 - What used up a 5-hour limit, an example step by step: https://tokencostlens.com/claude-code-5-hour-limit
+- ccusage or TokenCostLens, both run on the same logs: https://tokencostlens.com/ccusage-or-tokencostlens
 - How the numbers are worked out: https://tokencostlens.com/how
 - Source: https://github.com/munrhalls/TokenCostLens
 - How it is built: https://github.com/munrhalls/TokenCostLens/blob/main/docs/ARCHITECTURE.md

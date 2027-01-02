@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>TokenCostLens: where did my Claude Code and Codex usage go?</title>
-<meta name="description" content="See where your Claude Code and Codex CLI usage went, in dollars or as a share of your 5-hour limit, by project, conversation and prompt. In the browser or the terminal, no account.">
+<title>TokenCostLens: Claude Code and Codex usage and cost tracker</title>
+<meta name="description" content="Claude Code and Codex usage and cost tracker. See where your usage went, in dollars or as a share of your 5-hour limit, by project, conversation and prompt. In the browser or the terminal, no account.">
 <link rel="canonical" href="https://tokencostlens.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tokencostlens.com/">
-<meta property="og:title" content="TokenCostLens: where did my Claude Code and Codex usage go?">
-<meta property="og:description" content="See where your Claude Code and Codex CLI usage went, in dollars or as a share of your 5-hour limit, by project, conversation and prompt. In the browser or the terminal, no account.">
+<meta property="og:title" content="TokenCostLens: Claude Code and Codex usage and cost tracker">
+<meta property="og:description" content="Claude Code and Codex usage and cost tracker. See where your usage went, in dollars or as a share of your 5-hour limit, by project, conversation and prompt. In the browser or the terminal, no account.">
 <meta property="og:image" content="https://tokencostlens.com/screenshot.png">
 <meta property="og:image:alt" content="The Costs page for Claude Code: the total at API list price, the split between models, and what went to cache reads, output and cache writes. Made from invented traces.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="TokenCostLens: where did my Claude Code and Codex usage go?">
-<meta name="twitter:description" content="See where your Claude Code and Codex CLI usage went, in dollars or as a share of your 5-hour limit, by project, conversation and prompt. In the browser or the terminal, no account.">
+<meta name="twitter:title" content="TokenCostLens: Claude Code and Codex usage and cost tracker">
+<meta name="twitter:description" content="Claude Code and Codex usage and cost tracker. See where your usage went, in dollars or as a share of your 5-hour limit, by project, conversation and prompt. In the browser or the terminal, no account.">
 <meta name="twitter:image" content="https://tokencostlens.com/screenshot.png">
 <meta name="twitter:image:alt" content="The Costs page for Claude Code: the total at API list price, the split between models, and what went to cache reads, output and cache writes. Made from invented traces.">
 <link rel="icon" href="icon.svg">
 <link rel="alternate" type="text/plain" href="llms.txt" title="For coding agents">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "TokenCostLens", "description": "See where your Claude Code and Codex CLI usage went, in dollars or as a share of your 5-hour limit, by project, conversation and prompt. In the browser or the terminal, no account.", "url": "https://tokencostlens.com/", "image": "https://tokencostlens.com/screenshot.png", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "softwareRequirements": "Node.js 22 or later", "featureList": ["Claude Code and Codex CLI cost today, this week, this month or all time", "Cost of the last prompt and of the current conversation in the terminal", "Cost by project, conversation, prompt and call", "Estimated share of the 5-hour limit", "Runs on your computer, sends nothing out"], "downloadUrl": "https://www.npmjs.com/package/tokencostlens", "sameAs": "https://github.com/munrhalls/TokenCostLens", "license": "https://opensource.org/license/mit", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "TokenCostLens", "description": "Claude Code and Codex usage and cost tracker. See where your usage went, in dollars or as a share of your 5-hour limit, by project, conversation and prompt. In the browser or the terminal, no account.", "url": "https://tokencostlens.com/", "image": "https://tokencostlens.com/screenshot.png", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "softwareRequirements": "Node.js 22 or later", "featureList": ["Claude Code and Codex CLI cost today, this week, this month or all time", "Cost of the last prompt and of the current conversation in the terminal", "Cost by project, conversation, prompt and call", "Estimated share of the 5-hour limit", "Runs on your computer, sends nothing out"], "downloadUrl": "https://www.npmjs.com/package/tokencostlens", "sameAs": "https://github.com/munrhalls/TokenCostLens", "license": "https://opensource.org/license/mit", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <style>
 @font-face { font-family: Jost; src: url(jost.woff2) format('woff2'); font-weight: 300 500; size-adjust: 108%; }
 @font-face { font-family: Jost; src: url(jost-bold.woff2) format('woff2'); font-weight: 700; size-adjust: 108%; }
@@ -282,7 +282,7 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 <link rel="stylesheet" href="/open/open.css">
 </head>
 <body>
-<header class="appbar"><div class="col"><img src="logo.svg" alt="" width="66" height="66"><div class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></div><nav id="menu" aria-label="Pages"><a href="how">How it works</a><a href="about">About</a></nav></div></header>
+<header class="appbar"><div class="col"><img src="logo.svg" alt="" width="66" height="66"><div class="brand"><b>TokenCostLens</b><span>Claude Code and Codex usage and cost tracker</span></div><nav id="menu" aria-label="Pages"><a href="how">How it works</a><a href="about">About</a></nav></div></header>
 <main class="col">
 <div class="intro">
 <h1>Where did my AI usage go?</h1>
@@ -354,7 +354,7 @@ h2 { margin: 0 0 48px; font-size: 36px; font-weight: 700; line-height: 1.3; }
 </ol>
 <p class="stays"><b>Everything stays on your computer.</b> Nothing is sent out.</p>
 <p class="note">Only want a number? <code>npx tokencostlens today</code> prints today’s cost in the terminal, <code>last</code> your last prompt’s.</p>
-<p class="note">On a subscription? Switch the page from dollars to quota units: an estimate of how much of your 5-hour limit each conversation used. For Claude Code it needs a Pro plan, or one 5-hour limit reached in your logs. <a href="claude-code-5-hour-limit">What used up my 5-hour limit?</a></p>
+<p class="note">On a subscription? Switch the page from dollars to quota units: an estimate of how much of your 5-hour limit each conversation used. For Claude Code it needs a Pro plan, or one 5-hour limit reached in your logs. <a href="claude-code-5-hour-limit">What used up my 5-hour limit?</a> · <a href="ccusage-or-tokencostlens">ccusage or TokenCostLens?</a></p>
 <p class="note">No fabrications: incomplete logs are kept apart, for you to explore separately.</p>
 </section>
 <nav class="links" aria-label="More pages"><a href="how">How it works</a><a href="about">About</a></nav>

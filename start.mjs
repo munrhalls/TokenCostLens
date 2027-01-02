@@ -29,6 +29,9 @@ tcl is short for tokencostlens: both names do the same.
   tcl simple week  what that cost is made of: models, thinking effort, cache
                    and output, and when. Also: simple today, simple month
 
+  tcl line on      show context, limits, today's cost and cost spikes live in
+                   Claude Code and Codex. tcl line off takes it out
+
   --quota          quota units with their range, not dollars. For last, chat,
                    today, week, month and all
                      tcl today --quota
@@ -43,7 +46,8 @@ It reads the traces in ~/.claude/projects, ~/.codex/sessions and
 ~/.codex/session_index.jsonl, or under CLAUDE_CONFIG_DIR and CODEX_HOME.
 From ~/.claude.json it takes only the name of your plan and your usage limits:
 how much is used and when they reset.
-It sends nothing. All it downloads is the public price list.
+It sends nothing. All it downloads is the public price list. It writes no files,
+except with tcl line on: its setting, and amounts in ~/.tokencostlens.
 --json has project names, no prompts, titles or full paths; an agent that
 runs it sends what it reads to its provider. The same goes for tcl today, week,
 month and all. tcl last shows the start of the prompt, tcl chat the title,
@@ -56,10 +60,11 @@ let port = 0,
   help = false,
   quota = false,
   command = ''
-const PARTS = { today: 'day', week: 'week', month: 'month' }
+const PARTS = { today: 'day', week: 'week', month: 'month' },
+  LINE = ['on', 'off', 'measure', 'codex'] // the last two are for the line itself
 let part = ''
 const PRINTS = ['last', 'chat', 'today', 'week', 'month', 'all']
-const COMMANDS = ['open', 'simple', ...PRINTS],
+const COMMANDS = ['open', 'simple', 'line', ...PRINTS],
   OPTIONS = ['--quota', '--json', '--no-open', '--port', '--version', '--help']
 const wrong = why => {
   console.error(why + '\nSee tcl --help.')
@@ -90,11 +95,18 @@ while (args.length) {
   } else if (arg === '--quota') quota = true
   else if (!command && COMMANDS.includes(arg)) command = arg
   else if (command === 'simple' && !part && Object.hasOwn(PARTS, arg)) part = arg
+  else if (command === 'line' && !part && LINE.includes(arg)) part = arg
   else if (arg === '--port' && /^\d+$/.test(args[0]) && args[0] < 65536) port = Number(args.shift())
   else if (arg === '--port') wrong('--port needs a number from 0 to 65535.')
   else if (arg[0] === '-') wrong('Unknown option: ' + arg + '.' + meant(arg, OPTIONS))
   else if (command && COMMANDS.includes(arg)) wrong('One command at a time: ' + (part || command) + ' or ' + arg + '.')
-  else wrong('Unknown command: ' + arg + '.' + meant(arg, command === 'simple' ? Object.keys(PARTS) : COMMANDS))
+  else
+    wrong(
+      'Unknown command: ' +
+        arg +
+        '.' +
+        meant(arg, command === 'simple' ? Object.keys(PARTS) : command === 'line' ? LINE.slice(0, 2) : COMMANDS),
+    )
 }
 
 const prints = PRINTS.includes(command)
@@ -114,6 +126,13 @@ const failed = e =>
 if (help) console.log(HELP)
 else if (json) import('./terminal/json.mjs').then(m => m.printJson()).catch(failed)
 else if (command === 'simple') import('./terminal/simple.mjs').then(m => m.print(PARTS[part])).catch(failed)
+else if (command === 'line')
+  (part === 'codex'
+    ? import('./terminal/line-codex.mjs').then(m => m.serveCodex())
+    : part === 'on' || part === 'off'
+      ? import('./terminal/line-setup.mjs').then(m => m[part]())
+      : import('./terminal/line.mjs').then(m => (part ? m.measure() : m.line()))
+  ).catch(failed)
 else if (prints) import('./terminal/print.mjs').then(m => m.print(command, quota)).catch(failed)
 else
   import('./server.mjs')

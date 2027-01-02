@@ -63,7 +63,7 @@ export async function read(pick) {
 }
 
 // The prompts of a conversation, oldest first, each with its calls. `done`: the newest one that is answered, `waiting`: a newer one that isn't.
-function promptsOf(side, session, file) {
+export function promptsOf(side, session, file) {
   const files = side.priced.filter(c => (c.session || c.id) === session)
   // Calls without a price too: they can be the newest prompt, or a part of it.
   const every = [...files.flatMap(pricedCalls), ...side.incomplete.noPrice.filter(c => c.session === session)].sort(

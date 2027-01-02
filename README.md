@@ -4,7 +4,7 @@
 [![Tests](https://github.com/munrhalls/TokenCostLens/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/munrhalls/TokenCostLens/actions/workflows/test.yml)
 [![MIT license](https://img.shields.io/npm/l/tokencostlens)](LICENSE)
 
-**See where your Claude Code and Codex CLI usage went, in dollars or as a share of your 5-hour limit, and open any amount down to the prompt behind it.**
+**Claude Code and Codex usage and cost tracker. See where your usage went, in dollars or as a share of your 5-hour limit, and open any amount down to the prompt behind it.**
 
 ```bash
 npx tokencostlens
@@ -14,7 +14,7 @@ It opens a page in your browser. It needs Node 22 or later, no account and no se
 
 ![The Costs page for Claude Code: the total at API list price, the split between models, what went to cache reads, output and cache writes, and the cost of each thinking effort](docs/screenshot.png)
 
-[Watch the 46-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [How it is built](docs/ARCHITECTURE.md)
+[Watch the 46-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Live](#live-while-you-work) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [ccusage or TokenCostLens?](https://tokencostlens.com/ccusage-or-tokencostlens) · [How it is built](docs/ARCHITECTURE.md)
 
 All pictures and amounts here are made from invented conversations.
 
@@ -71,6 +71,22 @@ Codex                            $3.10
 
 `--quota` prints quota units instead of dollars, except for `simple`, `--json` prints data, and `--help` lists the rest. After `npm install -g tokencostlens` the short name works too: `tcl today`. Inside Claude Code, type `! npx -y tokencostlens last`.
 
+## Live, while you work
+
+```text
+context ████░░░░░░ 41%   5h ████░░░░░░ 42% · 1h 30m   week ██░░░░░░░░ 18% · 3d 3h
+today $12.40   ▲ last prompt $3.10, 6x your average
+```
+
+Two quiet lines under the input of Claude Code and Codex. `▲` shows only for a prompt that cost at least 5x your average of the last 7 days, in red from 10x, also while it is still running.
+
+```bash
+npm install -g tokencostlens
+tcl line on
+```
+
+`tcl line off` takes it out and leaves your settings as they were. A status line you already had in Claude Code stays, above this one (not on Windows: there nothing is changed). The limits are the ones Claude Code and Codex give for your plan. The amounts are those of `tcl today` and `tcl last`, measured again every 10 seconds or later. It uses no tokens. It needs 20 prompts in the last 7 days before it can say what is usual.
+
 ## Check any number
 
 Both tools keep a log of every call on your computer, called a trace here. A cost is the tokens in that log × the public API price. Click a call, then **Check this number**, to see the whole sum and the line it came from:
@@ -100,13 +116,13 @@ A subscription runs out of quota, not dollars. Switch the page to quota units, w
 | **Rate for an amount** | The median of the 3 moments closest in time. `claude -p` counts 1.5 times | The median of your windows |
 | **Range** | ±55% | From your lowest window to your highest |
 
-The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these traces, such as claude.ai or another computer, can’t be seen. Quota units don’t cover the weekly limit: **Week limit** under **Cost over time** shows what that week cost. **How it’s measured** on the page works it out with your own numbers. An example, step by step: [What used up my Claude Code 5-hour limit?](https://tokencostlens.com/claude-code-5-hour-limit)
+The ±55% was tested on one Claude Pro account, where it held 11 of the 12 moments the limit was reached. Use outside these traces, such as claude.ai or another computer, can’t be seen. Quota units don’t cover the weekly limit: **Week limit** under **Cost over time** shows what that week cost, and the [live line](#live-while-you-work) how full it is. **How it’s measured** on the page works it out with your own numbers. An example, step by step: [What used up my Claude Code 5-hour limit?](https://tokencostlens.com/claude-code-5-hour-limit)
 
 ## It stays on your computer
 
 ![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your traces and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/look/images/local.svg)
 
-No account, no telemetry, and it writes no files. All it downloads is the public price list, and it also works without internet.
+No account, no telemetry, and it writes no files, unless you turn on the [live line](#live-while-you-work): that one adds itself to the settings of Claude Code and Codex, and keeps amounts, conversation ids and the price list in `~/.tokencostlens`. All it downloads is the public price list, and it also works without internet.
 
 While the app runs, other programs and users on this computer can open its page too. Ctrl+C in the terminal stops it.
 

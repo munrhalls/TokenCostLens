@@ -354,7 +354,7 @@ function brief(id, d) {
   if (!narrow.matches) return box.replaceChildren()
   if (progress) return box.replaceChildren(title, el('p', 'reading', progress))
   const time = el('p', '', period()),
-    left = [d?.unread ? `${d.unread}: press Update` : null, d?.unpriced].filter(Boolean).map(s => el('p', '', s))
+    left = [d?.unread ? d.unread + UNREAD.act : null, d?.unpriced].filter(Boolean).map(s => el('p', '', s))
   if (!(d?.total > 0)) {
     const why =
       ever.some(t => t.id === id) && slice

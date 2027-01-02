@@ -4,7 +4,7 @@
 [![Tests](https://github.com/munrhalls/TokenCostLens/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/munrhalls/TokenCostLens/actions/workflows/test.yml)
 [![MIT license](https://img.shields.io/npm/l/tokencostlens)](LICENSE)
 
-**See where your Claude Code and Codex CLI usage went, in dollars or as a share of your 5-hour limit, and open any amount down to the prompt behind it.**
+**Claude Code and Codex usage and cost tracker. See where your usage went, in dollars or as a share of your 5-hour limit, and open any amount down to the prompt behind it.**
 
 ```bash
 npx tokencostlens
@@ -14,7 +14,7 @@ It opens a page in your browser. It needs Node 22 or later, no account and no se
 
 ![The Costs page for Claude Code: the total at API list price, the split between models, what went to cache reads, output and cache writes, and the cost of each thinking effort](docs/screenshot.png)
 
-[Watch the 46-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [How it is built](docs/ARCHITECTURE.md)
+[Watch the 46-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [ccusage or TokenCostLens?](https://tokencostlens.com/ccusage-or-tokencostlens) · [How it is built](docs/ARCHITECTURE.md)
 
 All pictures and amounts here are made from invented conversations.
 

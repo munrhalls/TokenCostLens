@@ -1,7 +1,7 @@
 {
   "name": "tokencostlens",
-  "version": "1.7.0",
-  "description": "See what Claude Code and Codex CLI cost: today, this week, the last prompt or any conversation, in dollars or as a share of your 5-hour limit. In the terminal or the browser, on your computer only.",
+  "version": "1.7.1",
+  "description": "Claude Code usage tracker that covers Codex usage too. See your Claude Code cost and Codex cost by project, conversation and prompt, or as a share of your 5-hour limit.",
   "keywords": [
     "claude-code",
     "claude",

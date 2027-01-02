@@ -64,7 +64,7 @@ for (const [name, type, options] of [['Chrome', chromium, { channel: 'chrome' }]
     await choose(page, 'Open Claude Code', path.join(claude, 'projects'))
     await shows(over, CLAUDE)
     await tab(over, 'Codex')
-    await over.getByRole('button', { name: 'Open your Codex folder' }).click()
+    await over.getByRole('button', { name: 'Add Codex', exact: true }).click()
     await choose(page, 'Open Codex', path.join(codex, 'sessions'))
     await shows(over, CODEX)
     await tab(over, 'Claude Code')

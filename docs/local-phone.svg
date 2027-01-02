@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" font-family="system-ui, sans-serif" role="img" aria-label="npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your logs and passes them to a page in your browser, which adds up your costs. Nothing is sent out.">
+ <defs><marker id="tip" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="5" markerHeight="5" orient="auto"><path d="M2 1l8 5-8 5" fill="none" stroke="#d4d4d4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+ <rect width="400" height="560" rx="12" fill="#000"/>
+ <g text-anchor="middle">
+  <rect x="80" y="18" width="240" height="40" rx="10" fill="#1a1a1a" stroke="#d4d4d4"/><text x="200" y="44" font-family="ui-monospace, monospace" font-size="18" fill="#fff">npx tokencostlens</text>
+  <text x="200" y="84" font-size="16" fill="#d4d4d4">Downloads the code and the price list</text>
+  <rect x="16" y="130" width="368" height="330" rx="16" fill="none" stroke="#8c8c8c" stroke-width="2"/><text x="200" y="160" font-size="16" fill="#d4d4d4">Your computer</text>
+  <g fill="#1a1a1a" stroke="#d4d4d4"><rect x="40" y="178" width="320" height="64" rx="10"/><rect x="40" y="276" width="320" height="64" rx="10"/><rect x="40" y="374" width="320" height="64" rx="10"/></g>
+  <g font-size="18" font-weight="600" fill="#fff"><text x="200" y="205">Your logs</text><text x="200" y="303">TokenCostLens</text><text x="200" y="401">A page in your browser</text></g>
+  <g font-size="16" fill="#d4d4d4"><text x="200" y="228">Claude Code and Codex</text><text x="200" y="326">Reads them, writes no files</text><text x="200" y="424">Adds up your costs</text></g>
+  <text x="200" y="502" font-size="20" font-weight="600" fill="#fff">✕ Nothing is sent out</text><text x="200" y="530" font-size="16" fill="#d4d4d4">Test it: turn the internet off, reload</text>
+ </g>
+ <g stroke="#d4d4d4" stroke-width="3" stroke-linecap="round" marker-end="url(#tip)"><path d="M200 94V122"/><path d="M200 246V268"/><path d="M200 344V366"/></g>
+</svg>

@@ -10,11 +10,16 @@
 npx tokencostlens
 ```
 
-It opens a page in your browser. It needs Node 22 or later, no account and no setup. Ctrl+C stops it.
+It opens a page in your browser. It needs Node 22 or later, no account and no setup. Ctrl+C stops it. Your logs stay on your computer.
+
+Without installing: open [tokencostlens.com](https://tokencostlens.com/) on a computer and choose your `.claude` or `.codex` folder. Your browser reads it, uploads none of it, and keeps what it read until you delete it there.
 
 The address is http://127.0.0.1:4777 every time, or a free port if that one is taken. In the terminal, one key prints `today`, `week`, `month`, `last` or `simple`, `i` turns the [live line](#live-while-you-work) on or off after a `y`, and `q` quits.
 
-![The Costs page for Claude Code: the total at API list price, the split between models, what went to cache reads, output and cache writes, and the cost of each thinking effort](docs/screenshot.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/munrhalls/TokenCostLens/main/docs/screenshot-phone.png">
+  <img src="docs/screenshot.png" alt="The Costs page for Claude Code: the total at API list price, the split between models, what went to cache reads, output and cache writes, and the cost of each thinking effort">
+</picture>
 
 [Watch the 46-second movie](https://tokencostlens.com/) · [Terminal](#in-the-terminal) · [Live](#live-while-you-work) · [Check a number](#check-any-number) · [5-hour limit](#share-of-your-5-hour-limit) · [Privacy](#it-stays-on-your-computer) · [ccusage or TokenCostLens?](https://tokencostlens.com/ccusage-or-tokencostlens) · [How it is built](docs/ARCHITECTURE.md)
 
@@ -38,11 +43,17 @@ Claude Code and Codex each have their own side, with the same views.
 
 **Compare** puts today, this week and this month next to the same stretch before, in total and per prompt:
 
-![The Compare page: today against yesterday, this week against last week and this month against December, each up to the same point, with how much more the total and the cost per prompt are, and what today is made of](docs/simple.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/munrhalls/TokenCostLens/main/docs/simple-phone.png">
+  <img src="docs/simple.png" alt="The Compare page: today against yesterday, this week against last week and this month against December, each up to the same point, with how much more the total and the cost per prompt are, and what today is made of">
+</picture>
 
-**Cost spikes** finds the few things that cost at least 5x the average. Each one opens in its conversation, with the prompt and the pause before it.
+**Cost spikes** finds the few things that cost at least 5x the average. Each one opens in its conversation, with its prompt. A call also says [why it cost that much](#check-any-number).
 
-![Cost spikes: 3 of 51 conversations cost 68% of the total. The same total is split on four levels, projects, conversations, prompts and calls, with the biggest spikes named next to each](docs/spikes.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/munrhalls/TokenCostLens/main/docs/spikes-phone.png">
+  <img src="docs/spikes.png" alt="Cost spikes: 2 of 77 conversations cost 30% of the total. The same total is split on four levels, projects, conversations, prompts and calls, with the biggest spikes next to each. A call says why: after 1h 37min without a call, the stored copy of the conversation had expired">
+</picture>
 
 ## In the terminal
 
@@ -92,7 +103,10 @@ It shows at once in Claude Code, and in Codex from its next start. `npx tokencos
 
 Both tools keep a log of every call on your computer. A cost is the tokens in that log × the public API price. Click a call, then **Check this number**, to see the whole sum and the line it came from:
 
-![One call worked out: 180,853 tokens read from cache at $0.20 per million, 4,450 written at $8.00, 4 of input at $4.00 and 873 of output at $20.00 add up to $0.089247, with a link to Anthropic’s price list](docs/check.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/munrhalls/TokenCostLens/main/docs/check-phone.png">
+  <img src="docs/check.png" alt="One call worked out: 163,867 tokens read from cache at $0.20 per million, 5,066 written at $8.00, 5 of input at $4.00 and 14,200 of output at $20.00 add up to $0.357321, with a link to Anthropic’s price list">
+</picture>
 
 - **It is not your bill.** On a subscription, it is what the same tokens would cost at API list price.
 - **Each call keeps the price of its own time.** Prices are checked daily. Calls before 27 December 2026 use the prices of that day.
@@ -106,7 +120,10 @@ Both tools keep a log of every call on your computer. A cost is the tokens in th
 
 A subscription runs out of quota, not dollars. Switch the page to quota units, where **1 unit = 1% of your 5-hour window**. Hold a button to see every amount as a range:
 
-![The Costs page in quota units while “Hold to see ranges” is pressed: the total is 13.0–44.8 units, and each model and each kind of token has its own range](docs/quota.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/munrhalls/TokenCostLens/main/docs/quota-phone.png">
+  <img src="docs/quota.png" alt="The Costs page in quota units while “Hold to see ranges” is pressed: the total is 22.3–76.8 units, and each model and each kind of token has its own range">
+</picture>
 
 **It is an estimate with a range.** The logs hold no quota for a single call, so the app works out from them how many units $1 used:
 
@@ -121,9 +138,16 @@ The ±55% was tested on one Claude Pro account, where it held 11 of the 12 momen
 
 ## It stays on your computer
 
-![npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your logs and passes them to a page in your browser, which adds up your costs. Nothing is sent out.](page/look/images/local.svg)
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/munrhalls/TokenCostLens/main/docs/local-phone.svg">
+  <img src="page/look/images/local.svg" alt="npx tokencostlens downloads the code from npm, and the public price list. On your computer the code reads your logs and passes them to a page in your browser, which adds up your costs. Nothing is sent out.">
+</picture>
 
-No account, no telemetry, and it writes no files, unless you turn on the [live line](#live-while-you-work): that one adds itself to the settings of Claude Code and Codex, and keeps a copy of the app, amounts, conversation ids and the price list in `~/.tokencostlens`. All it downloads is the public price list, and it also works without internet.
+No account, no telemetry, and it writes no files. Your browser remembers only how you left the page: the tool, the unit and the time.
+
+The one exception is the [live line](#live-while-you-work), if you turn it on. It adds itself to the settings of Claude Code and Codex, and keeps a copy of the app, amounts, conversation ids and the price list in `~/.tokencostlens`.
+
+All the app downloads is the public price list. Without internet it uses the list it came with.
 
 While the app runs, other programs and users on this computer can open its page too. Ctrl+C in the terminal stops it.
 
@@ -136,6 +160,7 @@ While the app runs, other programs and users on this computer can open its page 
 | `~/.codex/sessions`, `~/.codex/archived_sessions` | Codex logs |
 | `~/.codex/session_index.jsonl` | Codex conversation names |
 | `~/.claude.json` | only the name of your Claude plan, for quota units, and your usage limits: how much is used and when they reset |
+| `~/.claude/settings.json`, `~/.codex/config.toml` | only for `line on` and `line off`: to add the live line and take it out |
 
 If `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is set, it reads there instead.
 
@@ -145,7 +170,14 @@ If `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is set, it reads there instead.
 
 Every command in the terminal table asks nothing and needs no browser, key or account. Add `-y` to skip npm’s install question: `npx -y tokencostlens today`. `npx -y tokencostlens --json` prints one JSON object: for each tool the totals of all time, the incomplete parts, and the 5 biggest projects, conversations and jumps in cost, in dollars.
 
-An agent sends what it reads to its provider. `last` shows the start of the prompt and `chat` the conversation’s title. `simple` holds only amounts. The others hold project names, but no prompts, titles or full paths. The same facts for agents: [llms.txt](https://tokencostlens.com/llms.txt).
+An agent sends what it reads to its provider. What each command shows:
+
+- `simple`: only amounts
+- `today`, `week`, `month`, `all`, `--json`: project names, but no prompts, titles or full paths
+- `last`: the project name and the start of the prompt
+- `chat`: the project name and the conversation’s title, which can be the start of its first prompt
+
+The same facts for agents: [llms.txt](https://tokencostlens.com/llms.txt).
 
 ## More
 

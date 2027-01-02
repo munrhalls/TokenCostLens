@@ -44,7 +44,7 @@ flowchart TB
 | [`server.mjs`](../server.mjs) | give the page and the records to this computer's browser |
 | [`page/`](../page) | draw and open amounts |
 | [`terminal/`](../terminal) | the prints, `--json` and the live line |
-| [`site/`](../site) | the website, [tokencostlens.com](https://tokencostlens.com/) |
+| [`site/`](../site) | the website, [tokencostlens.com](https://tokencostlens.com/). [`site/open/`](../site/open) runs the same page on a folder the visitor chooses, read in the browser |
 | [`stats/`](../stats) | the website's counts of visits and copied commands; the app sends nothing to it |
 | [`tests/`](../tests) | the same folders as the app; [which test protects what](../tests/CLAUDE.md) |
 
@@ -68,7 +68,8 @@ The quota decision comes from a measurement. In [the first version](https://gith
 **A new price never changes an old cost.** Prices are kept as a history that only grows:
 
 ```mermaid
-flowchart LR
+%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 40}}}%%
+flowchart TB
   A["Daily run reads<br>both official price pages"] --> B{"Is everything<br>as expected?"}
   B -->|yes| C["Add a dated row<br>for each changed price"]
   B -->|no| D["Stop, keep the list,<br>GitHub mails the owner"]
@@ -77,7 +78,7 @@ flowchart LR
   E -->|"offline, late or invalid"| F["Use the list<br>that came with the app"]
 ```
 
-The run stops when a table has other columns, when most models are missing, when a price moves more than 4x, or when an earlier row would change.
+[The daily run](../.github/read-prices.mjs) stops when a table has other columns, when most models are missing, when a price moves more than 4x, or when an earlier row would change. The app's own check is in [`costs/price-list.mjs`](../costs/price-list.mjs).
 
 **The quota rate comes from the user's own logs.** For Claude Code, the dollars used up to the moment a limit was reached are 100 units. For Codex, the rise of its usage meter is divided by the dollars of the same time. An amount uses a median, so one odd window doesn't decide it. The code is in [`costs/units/quota.mjs`](../costs/units/quota.mjs).
 
@@ -99,7 +100,7 @@ Logs hold private prompts and code, and any website open in the same browser cou
 | Question | How it is tested |
 |---|---|
 | Are the sums right? | Random invented conversations are priced call by call in the test and compared with the app |
-| Are the prices right? | Every Claude model and six Codex models are typed in a second time from the official pages and compared |
+| Are the prices right? | Every Claude model and seven Codex models are typed in a second time from the official pages and compared |
 | Does the page show those sums? | The app is clicked through in Chrome, Firefox and WebKit, and in Edge on Windows |
 | Does anything leave the computer? | The browser test writes down every request; none may go out |
 | Does a broken log look fine? | Damaged, cut-off and unreadable logs must be listed |

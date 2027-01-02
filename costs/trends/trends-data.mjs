@@ -122,14 +122,19 @@ export const before = (p, now) => {
 }
 
 // A period, `a`, next to the one before, `b`, up to the time `until`. `b` is null when the traces don't reach back to its start.
-// `first` is the time of the first call there is, `at` measures a stretch of time.
-export function compare(kind, now, back, { first, at }) {
+// `first` is the time of the first call there is, `at` measures a stretch of time. `whole`: the traces hold every call since then.
+// `since` is the later of the two: a call from before it may be one of a few that are left.
+export function compare(kind, now, back, { first, at, whole = -Infinity }) {
   const p = period(kind, now, back),
     prev = period(kind, now, back + 1),
     until = back ? prev.to : samePoint(prev, now)
-  const full = first <= prev.from || (kind === 'day' && first < prev.to)
-  return { p, prev, until, a: at(p.from, p.to), b: full ? at(prev.from, until) : null }
+  const since = Math.max(first, whole),
+    full = since <= prev.from || (kind === 'day' && since < prev.to)
+  return { p, prev, until, since, a: at(p.from, p.to), b: full ? at(prev.from, until) : null }
 }
+
+// Claude Code deletes a log that nothing was written to for `days`, 30 unless its settings say otherwise. Codex keeps its logs.
+export const wholeSince = (tool, now, days) => (tool === 'claude' ? now - (days ?? 30) * 24 * 3600000 : -Infinity)
 
 export const difference = (a, b) =>
   a == null || b == null

@@ -56,17 +56,21 @@ export async function read(pick) {
 
 // The conversation this runs in, else the newest one that somebody typed in. For last, the newest one with an answer.
 async function current(name) {
+  const answered = r => promptsOf(built([r])[r.tool], r.session || nameOf(r), r.file).done
+  let unanswered
   const ids = [process.env.CLAUDE_CODE_SESSION_ID, process.env.CODEX_THREAD_ID].filter(Boolean)
   for (const id of ids) {
     const [r] = await read(files => files.filter(f => nameOf(f) === id || (f.tool === 'codex' && nameOf(f).endsWith(id))))
-    if (r?.calls.length) return { r, sure: true }
+    if (!r?.calls.length) continue
+    if (name !== 'last' || answered(r)) return { r, sure: true }
+    unanswered = { r, sure: true }
+    break
   }
   let files
   await read(all => {
     files = all.filter(f => talkOf(f) === nameOf(f))
     return []
   })
-  let unanswered
   // Each batch is twice the one before: scripts can leave hundreds of newer conversations, and every read has to start its workers.
   for (let from = 0, size = 4; from < files.length; from += size, size *= 2) {
     const batch = files.slice(from, from + size),
@@ -74,8 +78,7 @@ async function current(name) {
     for (const { file } of batch) {
       const r = records.get(file)
       if (!r.calls.length || !r.prompts.some(p => p.from === 'you')) continue
-      if (name !== 'last' || promptsOf(built([r])[r.tool], r.session || nameOf(r), r.file).done)
-        return { r, sure: false, skipped: !!unanswered }
+      if (name !== 'last' || answered(r)) return { r, sure: false, skipped: unanswered && (unanswered.sure ? 'this' : 'newer') }
       unanswered ??= { r, sure: false }
     }
   }
@@ -168,7 +171,12 @@ export function period(name, records, now, quota) {
       `No Claude Code or Codex costs${slice ? ' since ' + day(from) : ' in your logs'}.`,
       ...(unread.length ? ['', ...unread.map(dim)] : []),
     ]
-  const out = [bold(title) + dim(`  ${name === 'today' ? day(now) : day(from, year) + ' – ' + day(now)}. ${ruler(used.map(t => how[t]))}`)]
+  // Quota units of two tools can't be added up.
+  const both = used.some(t => how[t].quota) ? 0 : sum(used, t => all[t].total)
+  const out = [
+    bold(title + (both > 0 ? ' ' + dollars(both) : '')) +
+      dim(`  ${name === 'today' ? day(now) : day(from, year) + ' – ' + day(now)}. ${ruler(used.map(t => how[t]))}`),
+  ]
   for (const t of used) {
     const { total, projects } = all[t],
       h = how[t],
@@ -243,7 +251,12 @@ export function conversation(name, records, { r, sure, skipped }, now, quota) {
     ...out,
     ...notes([
       ruler([h]) + '.',
-      !sure && (skipped ? 'A newer conversation isn’t answered yet.' : 'This is the newest conversation on this computer.'),
+      !sure &&
+        ({
+          this: 'No answer in this conversation yet. This is the newest one with an answer.',
+          newer: 'A newer conversation isn’t answered yet.',
+        }[skipped] ??
+          'This is the newest conversation on this computer.'),
       how.why[tool],
       waiting && `A newer prompt isn’t finished${newest.some(c => c.cost != null) ? `: ${h.of(cost(newest))} so far` : ''}.`,
       unpriced.length && unpricedWords(unpriced) + ' not priced.',

@@ -57,6 +57,7 @@ test('Today holds the calls of today only, also from a conversation begun earlie
   save(home, 'claude/projects/a/talk.jsonl', prompt(midnight - 2, 'Secret words'), call(midnight - 1, 'a', 1), call(midnight, 'b', 2))
   save(home, 'claude/projects/b/old.jsonl', prompt(now - 60 * DAY, 'Older', '/work/shed'), call(now - 60 * DAY, 'c', 4))
   const today = tcl(home, 'today'), all = tcl(home, 'all')
+  assert.match(today.stdout, /^Today \$2\.00 {2}/)
   assert.match(today.line('Claude Code'), / \$2\.00$/)
   assert.match(today.line('garden'), / \$2\.00  █{20}$/)
   assert.match(all.line('Claude Code'), / \$7\.00$/)
@@ -119,6 +120,11 @@ test('compare: an old file without calls is no reason to compare with a month th
   save(home, 'claude/projects/a/empty.jsonl', prompt(now - 100 * DAY, 'Never answered'))
   assert.match(month(), / \$2\.00 +– +no logs/)
   save(home, 'claude/projects/a/old.jsonl', prompt(now - 100 * DAY, 'Older'), call(now - 100 * DAY, 'a', 1))
+  // Claude Code deletes logs after 30 days, so an old one that is left says nothing about the others.
+  const settings = path.join(home, 'claude/settings.json')
+  fs.writeFileSync(settings, '{"cleanupPeriodDays":1}')
+  assert.match(month(), / \$2\.00 +– +logs kept from /)
+  fs.writeFileSync(settings, '{"cleanupPeriodDays":365}')
   assert.match(month(), / \$2\.00 +\$0\.00 +▲ \$2\.00 more/)
 })
 
@@ -151,6 +157,9 @@ test('last outside a conversation: a newer one without an answer is passed over,
   const { stdout } = tcl(home, 'last')
   assert.match(stdout, /^\$2\.00  “Plant”\n/)
   assert.match(stdout, /A newer conversation isn’t answered yet\./)
+  const inside = tcl(home, 'last', { CLAUDE_CODE_SESSION_ID: 'newer' }).stdout
+  assert.match(inside, /^\$2\.00  “Plant”\n/)
+  assert.match(inside, /No answer in this conversation yet\./)
 })
 
 test('A call without a price is never passed over: last shows its prompt, and every print says it is not priced.', t => {

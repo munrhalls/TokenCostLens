@@ -39,6 +39,16 @@ export function claudePlan() {
   const type = claudeSettings().oauthAccount?.organizationType
   return typeof type === 'string' ? type : ''
 }
+// After how many days without a change Claude Code deletes a log, when its settings say so. Nothing else in this file is kept.
+export function claudeKept() {
+  try {
+    const folder = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
+      days = JSON.parse(fs.readFileSync(path.join(folder, 'settings.json'), 'utf8'))?.cleanupPeriodDays
+    return days > 0 && Number.isFinite(days) ? days : undefined
+  } catch {
+    return undefined
+  }
+}
 // The meter of the two limits, as Claude Code saved it when it last showed the usage: { five, week }, each { time, reset, used }.
 // Only numbers and times leave here. What another account saved is left out.
 export function claudeUsage() {

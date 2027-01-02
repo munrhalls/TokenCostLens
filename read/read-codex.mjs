@@ -1,5 +1,5 @@
 // Reads the text of one Codex CLI trace into the same simple record as read-claude.mjs. No file access here.
-import { between, codexPrompt, count, cut, eachLine, oneLine, sizeOf, timeOf } from './lines.mjs'
+import { between, codexPrompt, count, cut, eachLine, isMixed, oneLine, sizeOf, timeOf, useOf } from './lines.mjs'
 
 export function readCodex(text, file) {
   const readings = [],
@@ -23,6 +23,7 @@ export function readCodex(text, file) {
     unread = 0,
     session = ''
 
+  const uses = new Map()
   eachLine(text, damaged, (d, line) => {
     const p = d.payload && typeof d.payload === 'object' ? d.payload : {},
       time = timeOf(d)
@@ -50,10 +51,18 @@ export function readCodex(text, file) {
     if (d.type === 'compacted') before.push({ line, text: 'The conversation was compacted' })
     if (p.type === 'function_call' || p.type === 'custom_tool_call') {
       const input = p.arguments ?? p.input ?? ''
+      uses.set(p.call_id, useOf(p.name ?? 'tool', input))
       tools.set(p.call_id, oneLine((p.name ?? 'tool') + ' ' + (typeof input === 'string' ? input : JSON.stringify(input))))
     }
     if (p.type === 'function_call_output' || p.type === 'custom_tool_call_output')
-      before.push({ line, text: 'Tool result: ' + (tools.get(p.call_id) ?? 'tool'), size: sizeOf(p.output) })
+      before.push({
+        line,
+        text: 'Tool result: ' + (tools.get(p.call_id) ?? 'tool'),
+        size: sizeOf(p.output),
+        mixed: isMixed(p.output),
+        id: p.call_id,
+        use: uses.get(p.call_id),
+      })
     if (p.type === 'item_completed' && p.item.type === 'UserMessage') {
       const s = codexPrompt(p)
       if (s) {

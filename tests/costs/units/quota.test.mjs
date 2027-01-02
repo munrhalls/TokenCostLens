@@ -36,6 +36,18 @@ test('A used-up window is 100 units, claude -p counts 1.5 times, totals follow, 
   assert.deepEqual(side, before)
 })
 
+test('In quota units the biggest result keeps its part of the call.', () => {
+  const at = (id, t, usage, content = []) => ({ type: 'assistant', timestamp: iso(t), requestId: id, message: { id, model: 'claude-sonnet-4-5', content, usage: { input_tokens: 0, output_tokens: 0, ...usage } } })
+  const record = read('a', ask(T), at('1', T + 1000, { cache_creation_input_tokens: 1000, output_tokens: 100 }, [{ type: 'tool_use', id: 'x', name: 'Read', input: { file_path: '/work/beans.md' } }]),
+    { type: 'user', timestamp: iso(T + 1500), message: { content: [{ type: 'tool_result', tool_use_id: 'x', content: 'x'.repeat(40000) }] } },
+    // 20,000 of the 20,100 new tokens are the file, and nothing else costs anything but the 1,000 read again.
+    at('2', T + 2000, { cache_read_input_tokens: 1000, cache_creation_input_tokens: 20100 }), hit(T + H, T + 4 * H))
+  const side = build([record]).claude, units = convert(side, quotaOf(side, record.hits, 'claude_max')).calls.find(c => c.id === 'a/2')
+  const dollars = side.calls.find(c => c.id === 'a/2')
+  assert.ok(Math.abs(units.cost - dollars.cost) > 1e-3, 'the two units differ')
+  near(units.biggestResult.cost, units.dollars.reduce((a, b) => a + b) - units.dollars[0] - units.dollars[1] * 100 / 20100)
+})
+
 test('One odd window does not move the middle, and without hits only Pro has a value', () => {
   const lines = [100000, 5000, 110000, 90000].flatMap((n, i) => [call('c' + i, T + i * 24 * H, n), hit(T + i * 24 * H + 1000, T + i * 24 * H + 4 * H)])
   const records = [read('a', ask(T), ...lines)], side = build(records).claude, quota = quotaOf(side, records[0].hits, 'claude_pro')

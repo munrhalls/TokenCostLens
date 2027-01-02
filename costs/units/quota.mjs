@@ -107,7 +107,15 @@ export function convert({ jumps, ...side }, quota) {
   }
   const call = once(c => {
     const per = perOf(at, c)
-    return { ...c, spent: { cost: c.cost, dollars: c.dollars }, per, cost: c.cost * per, dollars: c.dollars.map(v => v * per) }
+    const biggestResult = c.biggestResult && { ...c.biggestResult, cost: c.biggestResult.cost * per }
+    return {
+      ...c,
+      spent: { cost: c.cost, dollars: c.dollars },
+      per,
+      cost: c.cost * per,
+      dollars: c.dollars.map(v => v * per),
+      biggestResult,
+    }
   })
   const conversation = once(c => {
     const calls = c.calls.map(call)

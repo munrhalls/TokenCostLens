@@ -2,11 +2,12 @@
 import { usd } from '../../../../costs/units/amounts.mjs'
 import { biggest, clean, cost, cut } from '../../../../costs/overview/spikes-data.mjs'
 import { many, median, n } from '../../../../costs/words.mjs'
+import { whyOf } from '../../../../costs/overview/why.mjs'
 
 const told = s => cut(clean(s), 120) || 'No text in the trace'
 
 // What stands beside a spike in the list of the biggest.
-export function factsOf({ word, lines: line }, x) {
+export function factsOf({ word, lines: line }, x, tool) {
   const spikes = x.calls.filter(c => c.cost >= line.Calls),
     { talk } = x
   const calls = [
@@ -26,13 +27,10 @@ export function factsOf({ word, lines: line }, x) {
     const top = biggest(talk.prompts)
     return [first, ['Most expensive prompt', `${top.name}, ${usd(top.cost)}`], calls]
   }
-  const { prompt, prior, before } = x.open,
+  const { prompt } = x.open,
     later = prompt.index > 0
   if (word === 'prompts') return [...(later ? [first] : []), ['This prompt', told(prompt.text)], calls]
-  return [
-    ...(later ? [first, ['Prompt before it', told(prompt.text)]] : [first]),
-    ['Just before', before || (prior ? `Call ${n(prior.number)}, ${usd(prior.cost)}` : 'Nothing, this is the first call')],
-  ]
+  return [['Why', whyOf(x.open, tool).text], ...(later ? [first, ['Prompt before it', told(prompt.text)]] : [first])]
 }
 
 // What the spikes of a level have in common.

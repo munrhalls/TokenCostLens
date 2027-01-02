@@ -1,5 +1,5 @@
 // Reads the text of one Claude Code trace into one simple record. No file access here.
-import { between, blocks, claudePrompt, count, cut, eachLine, oneLine, sizeOf, textOf, timeOf } from './lines.mjs'
+import { between, blocks, claudePrompt, count, cut, eachLine, isMixed, oneLine, sizeOf, textOf, timeOf, savedTo, useOf } from './lines.mjs'
 
 function toolLabel(name, input) {
   const key = ['file_path', 'command', 'skill', 'url', 'query', 'pattern', 'cmd'].find(k => typeof input?.[k] === 'string')
@@ -38,6 +38,8 @@ export function readClaude(text, file) {
     mainBefore = -1,
     queued = 0
 
+  const uses = new Map(),
+    saved = new Map()
   eachLine(text, damaged, (d, line) => {
     const m = d.message && typeof d.message === 'object' ? d.message : {},
       time = timeOf(d),
@@ -90,6 +92,8 @@ export function readClaude(text, file) {
       for (const b of blocks(m.content))
         if (b.type === 'tool_use') {
           tools.set(b.id, toolLabel(b.name, b.input))
+          const use = useOf(b.name, b.input)
+          uses.set(b.id, use.file && saved.has(use.whole) ? { ...use, made: saved.get(use.whole) } : use)
           asked.set(b.id, key ?? line)
           done.set(key ?? line, [...(done.get(key ?? line) ?? []), b])
         }
@@ -110,7 +114,26 @@ export function readClaude(text, file) {
       }
     } else if (d.type === 'user') {
       const results = blocks(m.content).filter(b => b.type === 'tool_result')
-      for (const b of results) before.push({ line, text: 'Tool result: ' + (tools.get(b.tool_use_id) ?? 'tool'), size: sizeOf(b.content) })
+      // An image takes width x height / 750 tokens (https://platform.claude.com/docs/en/build-with-claude/vision).
+      const seen = d.toolUseResult?.file?.dimensions,
+        image =
+          results.length === 1 &&
+          blocks(results[0].content).some(b => b.type === 'image') &&
+          (seen?.displayWidth * seen?.displayHeight) / 750
+      for (const b of results)
+        before.push({
+          line,
+          text: 'Tool result: ' + (tools.get(b.tool_use_id) ?? 'tool'),
+          size: sizeOf(b.content),
+          ...(image > 0 ? { image } : { mixed: isMixed(b.content) }),
+          id: b.tool_use_id,
+          use: uses.get(b.tool_use_id),
+        })
+      for (const b of results) {
+        const to = savedTo(typeof b.content === 'string' ? b.content : textOf(b.content)),
+          use = uses.get(b.tool_use_id)
+        if (to && use) saved.set(to, use.made ?? use.short)
+      }
       // The usage of a call doesn't count its web searches; the result does.
       if (d.toolUseResult?.searchCount > 0 && results.length) {
         const id = results[0].tool_use_id
@@ -121,6 +144,12 @@ export function readClaude(text, file) {
       if (results.length || !s || d.isCompactSummary) return
       const peer = d.origin?.kind === 'peer'
       if (d.isMeta && !peer) {
+        // A skill's own text comes beside the result of the tool that loaded it.
+        const skill = s.match(/^Base directory for this skill: (.+)/)?.[1].trim()
+        if (skill) {
+          const name = skill.split(/[\\/]/).pop()
+          before.push({ line, text: 'Skill: ' + name, size: s.length, use: { skill: true, short: name, whole: skill } })
+        }
         if (s.includes('usage limit has reset')) before.push({ line, text: 'Resumed after a usage limit reset' })
         return
       }

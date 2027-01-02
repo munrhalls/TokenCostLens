@@ -17,7 +17,7 @@ const PAGE = {
     [
       ['costs', 'costs', 'groups', 'kinds', 'words'],
       ['costs/units', 'amounts', 'quota'],
-      ['costs/overview', 'data', 'spikes-data'],
+      ['costs/overview', 'data', 'spikes-data', 'why'],
       ['costs/trends', 'trends-data'],
       ['page/trends', 'trends'],
       ['read', 'lines'],
@@ -27,7 +27,7 @@ const PAGE = {
       ['page/overview/sections/spikes', 'spike-facts', 'spikes'],
       ['page/overview/sections/time', 'time'],
       ['page/overview/sections/quota', 'explainer', 'quota'],
-      ['page/overview/call', 'check', 'explain', 'talk'],
+      ['page/overview/call', 'check', 'explain', 'result', 'talk'],
       ['page/overview/elements', 'columns', 'dialog', 'dom', 'smooth', 'terms'],
     ]
       .flatMap(([folder, ...names]) => names.map(name => `${folder}/${name}.mjs`))

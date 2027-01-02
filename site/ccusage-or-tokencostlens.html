@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>ccusage or TokenCostLens: which one for Claude Code and Codex costs?</title>
+<meta name="description" content="Both tools run on the same example logs: the same total, $5.22. What each one shows beyond that, and which to use for which question.">
+<link rel="canonical" href="https://tokencostlens.com/ccusage-or-tokencostlens">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://tokencostlens.com/ccusage-or-tokencostlens">
+<meta property="og:title" content="ccusage or TokenCostLens: which one for Claude Code and Codex costs?">
+<meta property="og:description" content="Both tools run on the same example logs: the same total, $5.22. What each one shows beyond that, and which to use for which question.">
+<meta property="og:image" content="https://tokencostlens.com/screenshot.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="about.css">
+<style>
+.cta { display: flex; align-items: center; gap: 16px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 32px 0 0; padding: 10px 10px 10px 24px; border: 1px solid #666; border-radius: 99px; }
+.cta code { font-size: 20px; }
+.cta button { padding: 8px 28px; border: 0; border-radius: 99px; background: #fff; color: #000; font: 500 18px Jost, system-ui, sans-serif; cursor: pointer; }
+.cta + p { margin-top: 12px; color: var(--mute); }
+code, pre { font-family: ui-monospace, monospace; font-size: .88em; }
+pre { max-width: 100%; box-sizing: border-box; margin: 24px 0 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; line-height: 1.5; overflow-x: auto; }
+figure { margin: 32px 0 0; }
+figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
+figcaption { margin-top: 12px; color: var(--mute); }
+main ol, main ul { max-width: 44em; margin: 0; padding-left: 1.3em; }
+li + li { margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; }
+thead th { color: var(--mute); }
+/* On a phone the picture keeps a size you can read, and slides sideways. */
+@media (max-width: 700px) { .pic { overflow-x: auto; border-radius: 12px; } .pic img { width: 680px; max-width: none; } }
+@media (max-width: 400px) { .cta { padding-left: 16px; gap: 10px; } .cta code { font-size: 15px; } .cta button { padding-inline: 18px; } }
+</style>
+</head>
+<body>
+<header class="appbar"><div class="col">
+<a id="home" href="./"><img src="logo.svg" alt="" width="66" height="66"><span class="brand"><b>TokenCostLens</b><span>For Claude Code and Codex CLI, in the terminal</span></span></a>
+<nav id="menu" aria-label="Pages"><a href="how">How it works</a><a href="about">About</a></nav>
+</div></header>
+<main class="col">
+<h1>ccusage or TokenCostLens?</h1>
+<p>Both are free and open source, and both read the logs Claude Code and Codex already keep on your computer. Use <b>ccusage</b> for cost tables by day, week, month or session, across 20 coding tools. Use <b>TokenCostLens</b> to find which conversation, prompt or single call in Claude Code or Codex the cost came from.</p>
+<p>I make TokenCostLens, so the comparison below comes from running both on the same example logs. The commands are shown, so you can run them on yours.</p>
+<section>
+<h2>The same logs, the same total</h2>
+<p>Three invented Claude Code conversations with 7 prompts and 129 calls, all on Claude Opus 5.6:</p>
+<table>
+<thead><tr><th scope="col">Project</th><th scope="col">ccusage</th><th scope="col">TokenCostLens</th></tr></thead>
+<tbody>
+<tr><td>weather-app</td><td>$4.15</td><td>$4.15</td></tr>
+<tr><td>bookshop</td><td>$0.85</td><td>$0.85</td></tr>
+<tr><td>recipe-site</td><td>$0.22</td><td>$0.22</td></tr>
+<tr><td><b>Total</b></td><td><b>$5.22</b></td><td><b>$5.22</b></td></tr>
+</tbody>
+</table>
+<p>The commands: <code>npx ccusage claude daily --instances</code> and <code>npx tokencostlens all</code>. Here both multiplied the tokens by API list prices. That is not your bill.</p>
+</section>
+<section>
+<h2>Where the $4.15 went</h2>
+<p>ccusage lists that conversation as one row, under its session ID. TokenCostLens opens it:</p>
+<table>
+<thead><tr><th scope="col">Its three biggest prompts</th><th scope="col">Calls</th><th scope="col">Cost</th></tr></thead>
+<tbody>
+<tr><td>Now run the whole test suite and fix what fails</td><td>30</td><td>$1.68</td></tr>
+<tr><td>Fix the tiles that load twice when you zoom</td><td>26</td><td>$1.23</td></tr>
+<tr><td>Load only the tiles you can see</td><td>22</td><td>$0.84</td></tr>
+</tbody>
+</table>
+<p>The dearest single call cost $0.07, with the reason next to it: “The conversation is long: 191,456 tokens of it were read again”.</p>
+</section>
+<section>
+<h2>Which one for which question</h2>
+<table>
+<thead><tr><th scope="col">Your question</th><th scope="col">Use</th></tr></thead>
+<tbody>
+<tr><td>What did I use in Gemini CLI, Copilot CLI, OpenCode or another tool?</td><td>ccusage. TokenCostLens covers only Claude Code and Codex.</td></tr>
+<tr><td>Can I see the cost in Claude Code’s status line?</td><td>ccusage: <code>npx ccusage statusline</code></td></tr>
+<tr><td>What did each past 5-hour window cost, in a table?</td><td>ccusage: <code>npx ccusage blocks</code></td></tr>
+<tr><td>What did a day, a month or a project cost?</td><td>Either</td></tr>
+<tr><td>Which prompt or call cost the most?</td><td>TokenCostLens</td></tr>
+<tr><td>What did my last prompt cost?</td><td>TokenCostLens: <code>npx tokencostlens last</code></td></tr>
+<tr><td>What share of my 5-hour limit did one conversation use?</td><td>TokenCostLens, as <a href="claude-code-5-hour-limit">an estimate with a range</a></td></tr>
+<tr><td>Can I see it in a browser page, with charts to click?</td><td>TokenCostLens</td></tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Try it on your own logs</h2>
+<div class="cta"><code>npx -y tokencostlens</code><button type="button">Copy</button></div>
+<p>It needs Node 22 or later, and no account. Your logs stay on your computer. <a href="how">How the costs are worked out</a></p>
+</section>
+<p class="note">Tested on 2 January 2027 with ccusage 20.1.8 and TokenCostLens 1.7.1. ccusage: <a href="https://github.com/ccusage/ccusage">its code and full list of tools</a>. TokenCostLens: <a href="https://github.com/munrhalls/TokenCostLens">read the code</a>. Not made or endorsed by Anthropic or OpenAI.</p>
+</main>
+<script type="module">
+import './count.js'
+const button = document.querySelector('.cta button')
+button.onclick = async () => { await navigator.clipboard.writeText('npx -y tokencostlens'); button.textContent = 'Copied' }
+</script>
+</body>
+</html>

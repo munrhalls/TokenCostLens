@@ -1,7 +1,7 @@
 // One conversation or one project, opened in place: its columns, and what the chosen one was.
 import { usd } from '../../../costs/units/amounts.mjs'
 import { sumOf } from './check.mjs'
-import { levelOf, TIMES } from '../../../costs/overview/spikes-data.mjs'
+import { dearest, levelOf, TIMES } from '../../../costs/overview/spikes-data.mjs'
 import { many, n, TOOLS } from '../../../costs/words.mjs'
 import { anatomy, columns, inside, podium, room, txt } from '../elements/columns.mjs'
 import { button, el, facts, head, titled } from '../elements/dom.mjs'
@@ -88,7 +88,8 @@ export function talkView(data, tool, start, close) {
   const back = button('Previous spike', () => go(prior())),
     next = button('Next spike', () => go(after())),
     where = el('span'),
-    told = el('div')
+    told = el('div'),
+    asked = el('div', 'asked')
   const [name, meaning] = titled(
     '',
     [
@@ -109,7 +110,14 @@ export function talkView(data, tool, start, close) {
     where.textContent = spikes.includes(at) ? `Spike ${spikes.indexOf(at) + 1} of ${spikes.length}` : 'Not a spike'
     const { prompt } = at,
       later = prompt.index > 0,
-      why = whyOf(at, tool)
+      why = whyOf(at, tool),
+      top = talk.prompts.every(p => p.cost <= prompt.cost)
+    // The prompt of the open call, ahead of any single call.
+    asked.replaceChildren(
+      el('h3', '', BY[prompt.by] + (top ? ', the most expensive one' : '')),
+      el('p', 'text', prompt.text || 'No text in the log'),
+      el('p', '', `${many(prompt.calls.length, 'call')} · ${usd(prompt.cost)} of ${usd(talk.cost)}`),
+    )
     // The answer first. Then who asked for it, and what the call did.
     const list = facts([
       [
@@ -123,7 +131,6 @@ export function talkView(data, tool, start, close) {
           why.result ? resultOf(why.result, at.raw.file, tool, !!why.biggest) : null,
         ),
       ],
-      [later ? BY[prompt.by] : 'First prompt', prompt.text || 'No text in the log'],
       ...(later ? [['First prompt', talk.first.text || 'No text in the log']] : []),
       ...(at.did ? [['What it did', at.did]] : []),
     ])
@@ -164,6 +171,7 @@ export function talkView(data, tool, start, close) {
     'div',
     'talk',
     head('Conversation', talk.title, `${talk.where} · ${many(calls.length, 'call')} · ${usd(talk.cost)}`, close),
+    asked,
     chartTitle(
       spikes.length ? `${many(spikes.length, 'call spike')}, ${usd(held)}` : 'No call spikes',
       `Each column is one call, oldest first. Click any to see what it was. Dashed line: ${TIMES}x the average, ${usd(line)}.`,
@@ -199,15 +207,10 @@ export function projectView(data, tool, project, close) {
       pick: i => {
         shut()
         chart.redraw(i)
-        open = talkView(
-          data,
-          tool,
-          talks[i].calls.reduce((a, b) => (b.cost > a.cost ? b : a)),
-          () => {
-            shut()
-            chart.redraw(null)
-          },
-        )
+        open = talkView(data, tool, dearest(talks[i]), () => {
+          shut()
+          chart.redraw(null)
+        })
         box.after(open)
         bring(open, 'nearest')
       },

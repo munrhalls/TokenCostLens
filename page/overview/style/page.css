@@ -47,4 +47,14 @@ tr:last-child td { font-weight: 500; border: 0; }
   #small p { margin: 0; max-width: 440px; font-size: 19px; text-wrap: balance; }
   #small code { padding: 8px 20px; border: 1px solid #333; border-radius: 99px; font-size: 15px; }
   #small .invite { font-size: 14px; color: #b4b4b4; }
+  #small:has(.brief) img { width: 64px; height: 64px; }
+  #small .brief { width: 100%; max-width: 440px; overflow-wrap: anywhere; }
+  .brief h1 { margin: 0; font-size: 19px; }
+  .brief h2 { margin: 24px 0 4px; font-size: 15px; color: #b4b4b4; font-weight: 300; }
+  #small .brief p { margin: 0 auto; font-size: 15px; color: #b4b4b4; }
+  .brief .amount { font-size: 40px; line-height: 1.3; font-weight: 400; }
+  .brief ol { margin: 0; padding: 0; list-style: none; text-align: left; font-size: 15px; }
+  .brief li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid #333; }
+  .brief li span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #small .brief li b { font-size: 15px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
 }

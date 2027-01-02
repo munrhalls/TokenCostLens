@@ -117,7 +117,7 @@ async function lineOf(file, line) {
   } catch {
     /* gone since it was read */
   }
-  return { ok: false, text: 'This line is no longer in the trace.' }
+  return { ok: false, text: 'This line is no longer in the log.' }
 }
 
 const keep = found => {

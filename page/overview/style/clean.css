@@ -160,7 +160,7 @@ html[data-tool] {
   .list .pies { margin-top: 24px; }
   .list .talk { margin: 8px 0 16px; }
 
-  /* Kinds: spikes summed up, incomplete traces */
+  /* Kinds: spikes summed up, incomplete logs */
   .sorts { margin-top: 12px; }
   .sorts, .gaps { --label: clamp(320px, 38vw, 460px); }
   .gaps { --bar: clamp(90px, 100vw - 940px, 180px); }

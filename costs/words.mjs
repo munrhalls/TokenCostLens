@@ -28,4 +28,4 @@ export const median = l => {
 // The last part of a path, of either system. Nothing for an empty path or '/'.
 export const lastPart = path => path.split(/[\\/]/).filter(Boolean).pop()
 // The name of a project: its folder, or the path itself when that has no last part, such as '/'.
-export const folderName = (cwd, none = 'No folder in the trace') => (cwd ? (lastPart(cwd) ?? cwd) : none)
+export const folderName = (cwd, none = 'No folder in the log') => (cwd ? (lastPart(cwd) ?? cwd) : none)

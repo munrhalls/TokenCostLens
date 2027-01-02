@@ -140,7 +140,7 @@ export function explain({ hits, at }, side) {
     el(
       'p',
       '',
-      'Your traces give the dollars of every call, but not its quota. One moment gives both: when Claude Code says the limit is reached, all 100 units are used.',
+      'Your logs give the dollars of every call, but not its quota. One moment gives both: when Claude Code says the limit is reached, all 100 units are used.',
     ),
     own
       ? chain(
@@ -159,7 +159,7 @@ export function explain({ hits, at }, side) {
       : el(
           'p',
           'plain',
-          `Your traces show fewer than ${NEEDS.hits} such moments. Until then this page uses the usage meter of another Claude Pro account, ${MEASURED.middle}.`,
+          `Your logs show fewer than ${NEEDS.hits} such moments. Until then this page uses the usage meter of another Claude Pro account, ${MEASURED.middle}.`,
         ),
   )
   if (hits.length > 1)
@@ -197,7 +197,7 @@ export function explain({ hits, at }, side) {
           'div',
           'box',
           el('b', '', NAMES[k]),
-          el('small', '', by(k) ? `${dollars(by(k))}, ${pct(by(k), total)} of yours` : 'None in your traces'),
+          el('small', '', by(k) ? `${dollars(by(k))}, ${pct(by(k), total)} of yours` : 'None in your logs'),
           el('span', 'times', `× ${WEIGHT[k]}`),
         ),
       ),
@@ -237,7 +237,7 @@ export function explain({ hits, at }, side) {
     el(
       'p',
       'plain',
-      'Use that is not in these traces, such as claude.ai or another computer, counts toward the limit but can’t be seen here. Then $1 looks like more units than it is.',
+      'Use that is not in these logs, such as claude.ai or another computer, counts toward the limit but can’t be seen here. Then $1 looks like more units than it is.',
     ),
   )
 

@@ -11,7 +11,7 @@ import { lineOf } from '../../traces.mjs'
 // The sum behind one call: each token count under its name in the trace, times its list price. Then where both were read.
 const aboutSum = tool => [
   [
-    'Trace',
+    'Log',
     `The file ${TOOLS[tool].name} writes on this computer while it works, one line per step. The token counts are in the line of this call.`,
   ],
   ['List price', 'What the same tokens cost through the API. It is not what a subscription charges.'],
@@ -35,7 +35,7 @@ function marked(text, fields) {
 }
 // One line of a trace: where it is, and a button that shows it in place.
 // `open` shows it at once. `explain` gets the counts as they stand in the line, and opens what they mean.
-export function traceLine(file, line, fields, { title = 'The line in the trace', explain = null, open = false } = {}) {
+export function traceLine(file, line, fields, { title = 'The line in the log', explain = null, open = false } = {}) {
   const raw = el('pre'),
     about = explain && button('Explain this', () => explain([...raw.querySelectorAll('b')].map(b => b.textContent)))
   if (about) {
@@ -77,7 +77,7 @@ export function sumOf(c, tool) {
   const cached = tool === 'codex' ? c.tokens.cacheRead + c.tokens.cacheWrite5m : 0
   const named = (name, field, i) =>
     el('span', '', name, el('small', '', i === 3 && cached ? `${field}: ${n(c.tokens.input + cached)}, less ${n(cached)} cached` : field))
-  const table = el('table', '', row('th', 'Kind, and its name in the trace', 'Tokens', 'Price per million', 'Cost'))
+  const table = el('table', '', row('th', 'Kind, and its name in the log', 'Tokens', 'Price per million', 'Cost'))
   TOKENS.forEach((k, i) => {
     if (c.tokens[k]) table.append(row('td', named(ROW[tool][i], field[i], i), n(c.tokens[k]), '$' + rate(c.rates[i]), money(dollars[i])))
   })

@@ -28,7 +28,7 @@ function invent(home) {
         // The last Claude Code call costs far more than all the others: a spike at every level.
         events.push({ kind: 'prompt', text }, call(`${tool}-${i}-${k}`, tool === 'claude' && i === 6 && k === 6 ? 600000 : 100 * (i + 1) * (k + 1), model))
       }
-      // A call before any prompt, one without a price, and one cost without a call: these belong in Incomplete traces.
+      // A call before any prompt, one without a price, and one cost without a call: these belong in Incomplete logs.
       if (i === 0) events.unshift(call(tool + '-early', 50, model))
       if (i === 1) events.push(call(tool + '-unpriced', 50, 'an-unknown-model'))
       const lines = textOf(write({ tool, folder: '/work/' + word, minute: i, sub: false, events, extra: i === 2 ? 5 : null }))

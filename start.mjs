@@ -22,7 +22,7 @@ tcl is short for tokencostlens: both names do the same.
   tcl today        costs since midnight
   tcl week         costs since Monday
   tcl month        costs since the 1st
-  tcl all          all costs in your traces
+  tcl all          all costs in your logs
 
   tcl simple       more or less than before? Today, this week and this month
                    next to the ones before: cost, and cost per prompt
@@ -41,7 +41,7 @@ tcl is short for tokencostlens: both names do the same.
   --version        print the version
   --help           print this help
 
-It reads the traces in ~/.claude/projects, ~/.codex/sessions and
+It reads the logs in ~/.claude/projects, ~/.codex/sessions and
 ~/.codex/archived_sessions, and the conversation names in
 ~/.codex/session_index.jsonl, or under CLAUDE_CONFIG_DIR and CODEX_HOME.
 From ~/.claude.json it takes only the name of your plan and your usage limits:

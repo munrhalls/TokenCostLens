@@ -151,15 +151,15 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
   const gaps = page.locator('.gaps'), kind = name => gaps.locator('.kind', { hasText: name }), known = usd(cost(TALKS[0].turns[0][1])), late = cost(callsOf(TALKS.at(-1)))
   const rows = await gaps.locator('.sort').evaluateAll(l => l.map(r => [r.querySelector('.what b').textContent, r.querySelector('.track b').textContent, r.querySelector('.track span').textContent]))
   assert.deepEqual(rows, [
-    ['Calls missing from the trace', '$0.75', 'not in the total · 1 conversation'],
+    ['Calls missing from the log', '$0.75', 'not in the total · 1 conversation'],
     ['No public price', '12,345 tokens', 'not in the total · 1 call'],
     ['No readable prompt', known, 'in the total · 1 call'],
     ['Damaged lines', 'Unknown cost', 'not in the total · 1 line'],
   ])
   assert.equal(await gaps.locator('.lead').innerText(), `Not in the total of ${await page.locator('.intro .total').innerText()}: $0.75, 1 call without a price and any cost in 1 damaged line.`)
   const openItem = async name => { await kind(name).locator('.sort').click(); await kind(name).locator('.names a').click(); return kind(name).locator('.names + .slot') }
-  const missing = await openItem('Calls missing from the trace')
-  assert.deepEqual(await missing.locator('td').allInnerTexts(), ['Its own total for the conversation', usd(late + .75), 'The calls in the trace', usd(late), 'Missing from the trace', '$0.75'])
+  const missing = await openItem('Calls missing from the log')
+  assert.deepEqual(await missing.locator('td').allInnerTexts(), ['Its own total for the conversation', usd(late + .75), 'The calls in the log', usd(late), 'Missing from the log', '$0.75'])
   await missing.getByRole('button', { name: 'Show the line' }).click()
   assert.match(await missing.locator('pre b').innerText(), /^"totalCostUSD":\d+\.?\d*$/)
   const unpriced = await openItem('No public price')
@@ -174,14 +174,14 @@ test('Every Claude Code amount on the Costs page is the hand-made sum of its cal
   // In a chosen time the page says which kinds it can't show.
   await page.locator('.intro .when').click()
   await page.getByRole('button', { name: 'Today' }).click()
-  assert.equal(await gaps.innerText().then(s => s.split('\n').at(-1)), 'Only under All time, because the trace gives them no time: calls missing from the trace and damaged lines.')
+  assert.equal(await gaps.innerText().then(s => s.split('\n').at(-1)), 'Only under All time, because the log gives them no time: calls missing from the log and damaged lines.')
 })
 
 test('Calls without a price are never reported as no traces.', async t => {
   const page = await open(t, [{ file: 'shop/new', folder: '/work/garden', unpriced: 5000, turns: [] }])
   if (!page) return
   const text = await page.locator('main').innerText()
-  assert.doesNotMatch(text, /No traces found/)
+  assert.doesNotMatch(text, /No logs found/)
   assert.match(text, /5,000 tokens\s*not in the total · 1 call/)
 })
 

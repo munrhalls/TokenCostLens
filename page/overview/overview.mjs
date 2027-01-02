@@ -3,15 +3,17 @@
 import { clearRanges, dollars, unit, usd } from '/costs/units/amounts.mjs'
 import { everyCall, priceNews } from '/costs/costs.mjs'
 import { built, overview, peakDay, peakHour, TOP } from '/costs/overview/data.mjs'
+import { levelOf } from '/costs/overview/spikes-data.mjs'
 import { TOOLS as NAMED } from '/costs/words.mjs'
 import { codexQuota, convert, quotaOf } from '/costs/units/quota.mjs'
 import { TOOLS, charts, effortBars } from '/page/overview/sections/totals/charts.mjs'
 import { el } from '/page/overview/elements/dom.mjs'
+import { choiceOf, daysOf, keptView, remember } from '/page/overview/kept.mjs'
 import { explain, explainCodex } from '/page/overview/sections/quota/explainer.mjs'
 import { gaps } from '/page/overview/sections/totals/gaps.mjs'
 import { list } from '/page/overview/sections/totals/list.mjs'
 import { showQuota, unitBar, unitSwitch } from '/page/overview/sections/quota/quota.mjs'
-import { bring, smooth, smoothClicks } from '/page/overview/elements/smooth.mjs'
+import { bring, place, smooth, smoothClicks } from '/page/overview/elements/smooth.mjs'
 import { details, detailsUrl, section } from '/page/overview/sections/spikes/spikes.mjs'
 import { LEVEL, terms } from '/page/overview/elements/terms.mjs'
 import { newestTool, readAll, website } from '/page/traces.mjs'
@@ -36,6 +38,10 @@ let sides = null,
   ever = [],
   slice = null,
   opened = ''
+// What was left last time. The kept time is for a new arrival only, and waits until every log is read.
+const view = keptView()
+let later = history.state || new URLSearchParams(location.search).get('time') === 'today' ? null : view.time,
+  seen
 // The time slice, one for both tools. It opens under the line that was clicked: the band's or the bar's.
 const timebar = el('div', 'timebar')
 timebar.hidden = true
@@ -43,7 +49,27 @@ document.querySelector('.appbar').after(timebar)
 const previous = []
 // Every chosen time is a step in the browser's history, kept in the entry itself, so Back, Forward and Reload bring it back.
 const same = (a, b) => a?.from === b?.from && a?.to === b?.to && a?.limit === b?.limit
-const note = how => history[how + 'State']({ time: slice, previous: [...previous] }, '')
+const note = how => {
+  if (how === 'push') left[here] = scrollY
+  const { id = Math.random(), y = scrollY } = (how === 'replace' && history.state) || {}
+  history[how + 'State']({ time: slice, previous: [...previous], id, y }, '')
+  here = id
+}
+// So is the place on the page: saved when scrolling stops, and before a click that may lead away.
+// Back and Forward don't wait for that: when they come, the page still stands where it was left.
+const left = {} // the place of every step left since the page was loaded
+let here = null,
+  resting = 0,
+  back = null // the place to return to, when Back or Forward brought us here
+const keep = () => {
+  clearTimeout(resting)
+  if (history.state && history.state.y !== scrollY) history.replaceState({ ...history.state, y: scrollY }, '')
+}
+addEventListener('scroll', () => {
+  clearTimeout(resting)
+  resting = setTimeout(keep, 100)
+})
+addEventListener('click', keep, true)
 // Both tools as they are shown: in dollars, or the chosen one in quota units.
 let inUnits = null
 const shownSides = () => inUnits ?? built(records)
@@ -72,7 +98,11 @@ if (!history.state && new URLSearchParams(location.search).get('time') === 'toda
 }
 note('replace')
 addEventListener('popstate', () => {
+  clearTimeout(resting)
+  left[here] = scrollY
+  back = history.state && (left[history.state.id] ?? history.state.y)
   if (!history.state) return note('replace') // a link: the same time on another page
+  here = history.state.id
   const time = recall()
   if (same(time, slice)) return
   // With another address too, the page is drawn by hashchange, which comes right after.
@@ -84,9 +114,9 @@ addEventListener('popstate', () => {
   else turn(time)
 })
 let shown = ''
-// Each tab starts in dollars and remembers its own choice.
+// Each tool starts in dollars, or as it was left, and remembers its own choice.
 const quota = { claude: null, codex: null },
-  quotaOn = { claude: false, codex: false }
+  quotaOn = { ...view.quota }
 const bar = unitBar(
   () => setUnit(false),
   () => (chosen() === 'codex' ? explainCodex(quota.codex, built(records).codex) : explain(quota.claude, built(records).claude)),
@@ -188,6 +218,8 @@ const follow = s => {
     cost = usd(tool ? costIn(tool, s) : 0)
   for (const b of document.querySelectorAll('.when')) b.textContent = named(s)
   for (const e of document.querySelectorAll('.intro .total, .timebar .sum')) e.textContent = cost
+  // The conversation is that of the time before, until the new one is picked.
+  for (const e of document.querySelectorAll('.topone')) e.style.visibility = 'hidden'
 }
 // A time in which this tool made no calls.
 const none = id => {
@@ -283,9 +315,69 @@ function placeTime(id, total) {
 }
 // The address: #tool, or #tool/level and #tool/level/number for the cost spikes behind it.
 const parts = () => location.hash.slice(1).split('/')
-const chosen = () => (TOOLS[parts()[0]] ? parts()[0] : newest)
+const chosen = () => (TOOLS[parts()[0]] ? parts()[0] : (view.tool ?? newest))
+
+const firstDay = () => new Date(Math.min(...ever.map(t => t.start))).setHours(0, 0, 0, 0)
+function comeBack() {
+  if (!later || progress || !ever.length) return
+  const s = later === 'five' || later === 'week' ? limitSlice(later) : daysOf(later, firstDay())
+  later = null
+  if (s && !slice) {
+    turn(s)
+    note('replace')
+  }
+}
+// The choices only. While logs are read, only a tool named by the address is certain.
+function rememberView(id) {
+  if (progress && !TOOLS[parts()[0]]) return
+  remember({ tool: id, quota: { ...keptView().quota, [id]: quotaOn[id] } })
+  if (progress || !ever.length || slice === seen) return
+  seen = slice
+  remember({ time: choiceOf(slice, firstDay()) })
+}
+
+// The most expensive conversation, beside the total. It is the first of its spikes.
+function topOne(id, d) {
+  const { name, cost } = levelOf(d.spikes, 'conversations').shown[0]
+  const a = el('a', 'topone', el('span', '', 'Most expensive conversation'), el('b', 'name', name), el('b', '', usd(cost)))
+  a.href = detailsUrl(id, 'conversations', 0)
+  a.title = name
+  return a
+}
+
+// Below 900 px this stands in for the page: the total and the 3 most expensive conversations. A wider window leaves it empty.
+const narrow = matchMedia('(width < 900px)')
+narrow.addEventListener('change', () => brief(chosen(), sides?.[chosen()]))
+function brief(id, d) {
+  const box = document.querySelector('#small .brief'),
+    title = el('h1', '', TOOLS[id].title)
+  if (!narrow.matches) return box.replaceChildren()
+  if (progress) return box.replaceChildren(title, el('p', 'reading', progress))
+  const time = el('p', '', period()),
+    left = [d?.unread ? `${d.unread}: press Update` : null, d?.unpriced].filter(Boolean).map(s => el('p', '', s))
+  if (!(d?.total > 0)) {
+    const why =
+      ever.some(t => t.id === id) && slice
+        ? `No ${NAMED[id].name} costs in this time.`
+        : d?.incomplete.length || d?.unpriced
+          ? 'No costs to add up.'
+          : `No ${NAMED[id].name} logs found.`
+    return box.replaceChildren(title, time, el('p', '', why), ...left)
+  }
+  const rows = d.conversations.slice(0, 3).map(c => el('li', '', el('span', '', c.name), el('b', '', usd(c.cost))))
+  box.replaceChildren(
+    title,
+    time,
+    el('div', 'amount', usd(d.total)),
+    el('p', '', unit.quota ? 'Quota units, estimated from list price' : 'API list price'),
+    ...left,
+    el('h2', '', 'Most expensive conversations'),
+    el('ol', '', ...rows),
+  )
+}
 
 function show() {
+  comeBack()
   clearRanges()
   shown = parts().join('/')
   document.documentElement.toggleAttribute('data-sliced', !!slice)
@@ -309,6 +401,8 @@ function show() {
   const d = sides?.[id],
     tool = { ...TOOLS[id], slices: TOOLS[id].models(d?.split ?? {}) }
   document.documentElement.dataset.tool = id
+  rememberView(id)
+  brief(id, d)
   for (const page of ['how', 'about']) document.getElementById(page).href = `/page/${page}.html#${id}`
   document.getElementById('trends').href = '/simple#' + id
   document.title = tool.title + ' · TokenCostLens'
@@ -372,6 +466,7 @@ function show() {
         )
       : null,
     some && !progress ? el('div', 'checked', priceLine(id)) : null,
+    some && !progress ? topOne(id, d) : null,
   )
   // The longer effort chart of the two tools sets the distances of both, so nothing moves when you switch.
   const rows = Math.max(0, ...Object.values(sides ?? {}).map(s => Object.keys(s.effort).length))
@@ -421,8 +516,7 @@ async function load() {
     records = now.records
     progress = `Reading your logs: ${records.length} of ${now.files}`
     if (now.late && !sides) update()
-    const at = document.querySelector('.range')
-    if (at) at.textContent = progress
+    for (const at of document.querySelectorAll('.range, .reading')) at.textContent = progress
   })
   records = end.records
   Object.assign(folders, end.folders)
@@ -438,15 +532,20 @@ async function load() {
     .map(([k, tool]) => ({ id: k, ...tool, calls: all[k].calls, start: all[k].start, end: all[k].end }))
     .filter(t => t.calls.length)
   update(slice || inUnits ? undefined : all)
+  // After a reload, or Back from another page. The website first adds its line about the saved logs.
+  setTimeout(() => history.state?.y && scrollTo({ top: history.state.y, behavior: 'instant' }))
 }
-// From the details of a spike back to the section they were opened from, any other way to the top.
+// Back and Forward return to the place that was left. A link leads to the top, and from the details of a spike to their section.
 addEventListener('hashchange', e => {
   const was = new URL(e.oldURL).hash.split('/'),
-    now = parts()
+    now = parts(),
+    y = back
+  back = null
   smooth(() => {
     scrollTo(0, 0)
     show()
-    if (was.length > 1 && now.length < 2 && was[0] === '#' + now[0]) app.querySelector('.spikes')?.scrollIntoView()
+    if (y !== null) place(y)
+    else if (was.length > 1 && now.length < 2 && was[0] === '#' + now[0]) app.querySelector('.spikes')?.scrollIntoView()
   })
 })
 progress = 'Reading your logs'

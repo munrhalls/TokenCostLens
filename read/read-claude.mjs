@@ -76,6 +76,9 @@ export function readClaude(text, file) {
         input: count(u.input_tokens),
         output: count(u.output_tokens),
       }
+      // A duration this reader doesn't know would be priced at nothing.
+      if (c && tokens.cacheWrite5m + tokens.cacheWrite1h < u.cache_creation_input_tokens)
+        throw Error('The cache writes by duration on this line add up to less than their total')
       const now = {
         key,
         line,

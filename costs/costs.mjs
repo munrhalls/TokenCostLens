@@ -52,8 +52,10 @@ export const LONG = { over: 272000, times: [2, 2, 2, 2, 1.5] }
 export const FAST_TIMES = 2
 
 // The cost of one call: rates per million and dollars in the order of KINDS, then the web search fee.
-export function price({ model, tokens, speed, geo, searches = 0, time }) {
+export function price({ model, tokens, speed, geo, tier, searches = 0, time }) {
   const none = { cost: null, rates: null, dollars: null, notes: [] }
+  // No price is published here for a Codex service tier other than the standard one.
+  if (tier) return none
   const name = model.replace(/-(\d{8}|\d{4}-\d\d-\d\d)$/, ''),
     counts = KINDS.map(k => tokens[k]),
     notes = []
@@ -171,6 +173,14 @@ function side(records, tool) {
     priced = [],
     jumps = [],
     incomplete = { total: 0, noCall: [], noPrompt: [], noPrice: [], damaged: [] }
+  // A call can be in two files, one copy unfinished: the one with the most output counts, on a tie the earliest.
+  const best = new Map()
+  for (const r of records)
+    if (r.tool === tool)
+      for (const c of r.calls) {
+        const key = c.key ?? r.file + ' ' + c.line
+        if (!(best.get(key)?.call.tokens.output >= c.tokens.output)) best.set(key, { call: c, file: r.file })
+      }
   // What the calls of a conversation cost with those of its subagents, each call once: Claude Code's own total covers both.
   const whole = new Map(),
     counted = new Set(),
@@ -181,7 +191,7 @@ function side(records, tool) {
         const key = r.session + ' ' + (c.key ?? r.file + ' ' + c.line)
         if (counted.has(key)) continue
         counted.add(key)
-        const { cost } = price(c)
+        const { cost } = price(best.get(c.key ?? r.file + ' ' + c.line).call)
         if (cost == null) unpriced.set(r.session, (unpriced.get(r.session) ?? 0) + 1)
         else whole.set(r.session, (whole.get(r.session) ?? 0) + cost)
       }
@@ -215,7 +225,12 @@ function side(records, tool) {
     // The call before, kept apart for a subagent whose lines stand in the same file.
     const last = [null, null]
     const all = whole.get(r.session) ?? 0
-    r.calls.forEach((raw, i) => {
+    r.calls.forEach((own, i) => {
+      const key = own.key ?? file + ' ' + own.line,
+        copy = best.get(key)
+      // The counts and lines come from the best copy. Its place in this conversation stays.
+      const { time, prompt: asked, turn, main, by, typed, queued } = own,
+        raw = copy.call === own ? own : { ...copy.call, time, prompt: asked, turn, main, by, typed, queued }
       const at = raw.main === undefined ? 0 : 1,
         before = last[at],
         p = price(raw),
@@ -226,10 +241,11 @@ function side(records, tool) {
         conversation: id,
         session: r.session || id,
         number,
-        file,
+        file: copy.file,
         line: raw.line,
         model: raw.model,
         effort: raw.effort ?? '',
+        tier: raw.tier ?? null,
         by: raw.by,
         tokens: raw.tokens,
         fields: raw.fields ?? {},
@@ -264,7 +280,6 @@ function side(records, tool) {
         // Seconds the cache lives: a call that only reads keeps the life of the write before it.
         life: raw.tokens.cacheWrite1h ? 3600 : raw.tokens.cacheWrite5m ? 300 : (before?.life ?? 300),
       }
-      const key = raw.key ?? file + ' ' + raw.line
       if (seen.has(key)) {
         conversation.copies++
         return

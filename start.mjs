@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The command. It uses only old syntax before the version check, so that an old Node can still say what is wrong.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 function stop(why) {
@@ -15,6 +15,9 @@ tcl is short for tokencostlens: both names do the same.
 
   tcl              open your costs in the browser. Ctrl+C stops it
   tcl open         open your costs in the browser, set to today
+                   Both use http://127.0.0.1:4777, or a free port if it is
+                   taken. In a terminal, one key then prints today, week,
+                   month, last or simple, or turns the live line on or off
 
   tcl last         cost of the last answered prompt
   tcl chat         cost of the current conversation. Outside Claude Code and
@@ -55,7 +58,7 @@ month and all. tcl last shows the start of the prompt, tcl chat the title,
 tcl simple only amounts.`
 
 const args = process.argv.slice(2)
-let port = 0,
+let port,
   open = true,
   json = false,
   help = false,
@@ -118,6 +121,12 @@ if (!help && ((quota && !prints) || (json && command))) {
   process.exit(2)
 }
 
+// Started with `&`, reading a key would suspend the app. `ps` marks what is in front with a +. Windows has no such thing.
+const inFront = () => {
+  if (process.platform === 'win32') return true
+  const { stdout } = spawnSync('ps', ['-o', 'stat=', '-p', String(process.pid)], { encoding: 'utf8' })
+  return !stdout?.trim() || stdout.includes('+')
+}
 const failed = e =>
   stop(
     e.code === 'EADDRINUSE'
@@ -137,12 +146,15 @@ else if (command === 'line')
 else if (prints) import('./terminal/print.mjs').then(m => m.print(command, quota)).catch(failed)
 else
   import('./server.mjs')
-    .then(m => m.serve(port))
+    // The same address every time, so that a bookmark keeps working. Taken: any free port.
+    .then(m => (port === undefined ? m.serve(4777).catch(() => m.serve(0)) : m.serve(port)))
     .then(at => {
       const url = 'http://127.0.0.1:' + at + '/',
         costs = url + 'costs' + (command === 'open' ? '?time=today' : '')
       console.log('TokenCostLens: ' + costs)
-      console.log('Ctrl+C stops it.')
+      // Keys are read only when a person is there. Pipes and scripts get these two lines.
+      if (process.stdin.isTTY && process.stdout.isTTY && inFront()) import('./terminal/menu.mjs').then(m => m.menu()).catch(failed)
+      else console.log('Ctrl+C stops it.')
       if (!open) return
       const opener = { darwin: ['open', costs], win32: ['cmd', '/c', 'start', '', costs] }[process.platform] || ['xdg-open', costs]
       // Without a browser to open, the address above is still there to click.

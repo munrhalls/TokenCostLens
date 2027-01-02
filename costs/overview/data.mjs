@@ -33,7 +33,8 @@ function gapsOf(tool, { noCall, noPrice, noPrompt, damaged, unread }, talks, bui
   const talkOf = new Map(talks.flatMap(t => t.every.map(c => [c, t]))),
     bySession = new Map(talks.flatMap(t => t.every.map(c => [c.session, t])))
   const most = (l, f) => l.reduce((a, b) => (f(b) > f(a) ? b : a)),
-    models = [...new Set(noPrice.map(c => c.model || 'calls without a model name'))]
+    tiers = noPrice.filter(c => c.tier).length,
+    models = [...new Set(noPrice.filter(c => !c.tier).map(c => c.model || 'calls without a model name'))]
   return [
     noCall.length && {
       kind: 'noCall',
@@ -57,7 +58,8 @@ function gapsOf(tool, { noCall, noPrice, noPrompt, damaged, unread }, talks, bui
       count: tokens(noPrice),
       counted: false,
       models,
-      reviews: models.every(isReview),
+      tiers, // how many calls are in a Codex service tier that this app doesn't price, such as fast mode
+      reviews: !tiers && models.every(isReview),
       items: [...group(noPrice, c => c.session)]
         .map(([session, l]) => {
           const top = most(l, c => tokens([c])),

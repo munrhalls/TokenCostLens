@@ -10,6 +10,8 @@ const LEVELS = ['Projects', 'Conversations', 'Prompts', 'Calls']
 
 export const cost = list => list.reduce((t, x) => t + x.cost, 0)
 export const biggest = list => list.reduce((a, b) => (b.cost > a.cost ? b : a))
+// The call a conversation opens at: the most expensive one of its most expensive prompt.
+export const dearest = talk => biggest(biggest(talk.prompts).calls)
 // What a call's cost is made of, in the order of every `kinds` list here, and which of its `tokens` each part comes from.
 export const PARTS = ['read', 'write', 'exp1h', 'exp5m', 'input', 'output', 'resent']
 const COUNT = { read: 0, write: 1, exp1h: 1, exp5m: 1, input: 2, output: 3, resent: 2 }
@@ -17,7 +19,7 @@ export const mainPart = call => {
   const part = PARTS[call.kinds.indexOf(Math.max(...call.kinds))]
   return { part, tokens: call.tokens[COUNT[part]] }
 }
-const kindsOf = calls => PARTS.map((_, j) => calls.reduce((t, c) => t + c.kinds[j], 0))
+export const kindsOf = calls => PARTS.map((_, j) => calls.reduce((t, c) => t + c.kinds[j], 0))
 export const cut = (s, max) => (s.length <= max ? s : s.slice(0, max).replace(/\s+\S*$/, '') + ' …')
 export const clean = s =>
   (s.match(/<summary>([^]*?)<\/summary>/)?.[1] ?? s.replace(/<[^>]+>/g, ' '))
@@ -141,7 +143,7 @@ export function spikesOf(talks, split) {
         time: byTime[0].calls[0].time,
       }
     }),
-    Conversations: all.map(t => item(t, t.title, t.where, t.calls)),
+    Conversations: all.map(t => ({ ...item(t, t.title, t.where, t.calls), open: dearest(t) })),
     Prompts: all.flatMap(t =>
       t.prompts.map(p => ({ ...item(t, p.name, p.name.slice(0, 40) === t.title.slice(0, 40) ? t.where : t.title, p.calls), prompt: p })),
     ),

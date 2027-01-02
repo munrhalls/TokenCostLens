@@ -104,3 +104,19 @@ test('A dated GPT-5.5 call uses the base rates. A cache write without a rate sta
   assert.deepEqual(calls.map(c => c.cost), [0.036])
   assert.deepEqual(incomplete.noPrice.map(c => c.line), [3])
 })
+
+test('A call under a tier other than the standard one has no price, and a later line keeps its tier.', () => {
+  const usage = { input_tokens: 0, output_tokens: 1000 }
+  const tier = service_tier => ({ type: 'event_msg', payload: { type: 'thread_settings_applied', thread_settings: { service_tier } } })
+  const record = trace([
+    prompt('a', 'Plant'), tier('default'), call('a', 'one', usage),
+    tier('fast'), call('a', 'two', usage),
+    tier('priority'), call('a', 'one', usage), call('a', 'three', usage),
+    tier('default'), call('a', 'two', usage), call('a', 'four', usage)
+  ])
+  const { calls, total, found, incomplete } = build([record]).codex
+  assert.deepEqual(calls.map(c => c.number), [1, 4])
+  assert.deepEqual(incomplete.noPrice.map(c => c.number).sort(), [2, 3])
+  assert.equal(total, 0.08)
+  assert.equal(found, 0.08)
+})

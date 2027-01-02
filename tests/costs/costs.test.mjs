@@ -195,3 +195,18 @@ test('Every kind of cost has a row, and every part of a spike its words.', () =>
   for (const kind of Object.keys(KINDS)) assert.ok(shown.includes(kind), `${kind} is in no row`)
   for (const part of PARTS) assert.ok(SORT[part]?.[1], `${part} has no words`)
 })
+
+test('A call in two files costs what its finished copy says, once, in the earlier conversation.', () => {
+  const record = (file, timestamp, output_tokens) => readClaude([
+    { type: 'user', timestamp, promptSource: 'typed', message: { role: 'user', content: 'Plant' } },
+    ...(output_tokens > 1 ? [{ type: 'mode' }] : []),
+    { type: 'assistant', timestamp, requestId: 'r', message: { id: 'm', model: 'claude-opus-5-6', content: [], usage: { input_tokens: 0, output_tokens } } }
+  ].map(l => JSON.stringify(l)).join('\n'), file)
+  const early = record('/a/early.jsonl', '2026-12-30T10:00:00Z', 1),
+    late = record('/a/late.jsonl', '2026-12-30T11:00:00Z', 100000)
+  for (const records of [[early, late], [late, early]]) {
+    const { calls, total } = build(records).claude
+    assert.equal(total, 2)
+    assert.deepEqual(calls.map(c => [c.id, c.cost, c.file, c.line, c.time]), [['early/1', 2, '/a/late.jsonl', 3, Date.parse('2026-12-30T10:00:00Z')]])
+  }
+})

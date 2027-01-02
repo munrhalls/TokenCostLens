@@ -204,7 +204,7 @@ const start = id => {
     link = other && el('a', '', `See your ${other.name} costs`)
   if (link) link.href = '#' + other.id
   if (website) {
-    const add = el('button', 'pill', `Open your ${NAMED[id].name} folder`)
+    const add = el('button', 'pill', `Add ${NAMED[id].name}`)
     add.type = 'button'
     add.onclick = () => website.add(id)
     return el('p', 'none', `No ${NAMED[id].name} traces opened yet. `, add, ' ', link ?? null)
